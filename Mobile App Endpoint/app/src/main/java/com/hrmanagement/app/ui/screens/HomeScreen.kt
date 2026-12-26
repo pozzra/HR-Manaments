@@ -69,45 +69,74 @@ fun HomeScreen(
                         shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
                     )
                     .statusBarsPadding()
-                    .padding(horizontal = 18.dp, vertical = 20.dp)
+                    .padding(horizontal = 18.dp, vertical = 18.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    UserAvatar(
-                        avatarUrl = user?.avatarUrl,
-                        initials = user?.initials ?: "HR",
-                        size = 48.dp
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = if (isKh) "សួស្តី, ${user?.name ?: ""}" else "Hello, ${user?.name ?: "Employee"}",
-                            color = Color.White,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 18.sp
-                        )
-                        Text(
-                            text = "${home?.company?.name ?: "HR Management"} · ${user?.role ?: ""}",
-                            color = Color(0xFFBFDBFE),
-                            fontSize = 12.sp
-                        )
-                    }
-                    IconButton(onClick = onRefresh) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = Color.White)
-                    }
-                    BadgedBox(
-                        badge = {
-                            if (state.unreadNotifications > 0) {
-                                Badge(containerColor = RedText) {
-                                    Text("${state.unreadNotifications}", color = Color.White)
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            CompanyLogoImage(
+                                logoUrl = state.companyLogo,
+                                size = 28.dp,
+                                cornerRadius = 8.dp,
+                                elevation = 2.dp
+                            )
+                            Text(
+                                text = home?.company?.name ?: state.companyName,
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp
+                            )
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = onRefresh) {
+                                Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = Color.White)
+                            }
+                            BadgedBox(
+                                badge = {
+                                    if (state.unreadNotifications > 0) {
+                                        Badge(containerColor = RedText) {
+                                            Text("${state.unreadNotifications}", color = Color.White)
+                                        }
+                                    }
+                                }
+                            ) {
+                                IconButton(onClick = onOpenNotifications) {
+                                    Icon(Icons.Default.Notifications, contentDescription = "Notifications", tint = Color.White)
                                 }
                             }
                         }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(onClick = onOpenNotifications) {
-                            Icon(Icons.Default.Notifications, contentDescription = "Notifications", tint = Color.White)
+                        UserAvatar(
+                            avatarUrl = user?.avatarUrl,
+                            initials = user?.initials ?: "HR",
+                            size = 48.dp
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isKh) "សួស្តី, ${user?.name ?: ""}" else "Hello, ${user?.name ?: "Employee"}",
+                                color = Color.White,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 18.sp
+                            )
+                            Text(
+                                text = "${user?.role ?: "Employee"} · ${user?.department ?: ""}",
+                                color = Color(0xFFBFDBFE),
+                                fontSize = 12.sp
+                            )
                         }
                     }
                 }

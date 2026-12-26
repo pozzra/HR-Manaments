@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { createContext, useContext, useEffect, useReducer, useRef, useState } from "react";
@@ -91,78 +92,78 @@ type Action =
   | { type: "HYDRATE"; payload: HRAdminState }
   | { type: "SET_LANGUAGE"; language: AppLanguage }
   | {
-      type: "ADD_USER";
-      user: Omit<EmployeeUser, "id" | "lastMobileLogin" | "todayAttendance">;
-    }
+    type: "ADD_USER";
+    user: Omit<EmployeeUser, "id" | "lastMobileLogin" | "todayAttendance">;
+  }
   | { type: "UPDATE_USER"; id: string; patch: Partial<EmployeeUser> }
   | { type: "DELETE_USER"; id: string }
   | { type: "RESET_PASSWORD"; id: string }
   | { type: "FORCE_LOGOUT"; id: string }
   | { type: "SET_USER_ATTENDANCE"; id: string; status: DayStatus }
   | {
-      type: "SET_USER_CALENDAR_DAY";
-      userId: string;
-      dateKey: string;
-      dayType: "Working" | "DayOff";
-    }
+    type: "SET_USER_CALENDAR_DAY";
+    userId: string;
+    dateKey: string;
+    dayType: "Working" | "DayOff";
+  }
   | {
-      type: "APPLY_ROLE_DAY_OFF";
-      userId: string;
-      year: number;
-      monthIndex: number;
-    }
+    type: "APPLY_ROLE_DAY_OFF";
+    userId: string;
+    year: number;
+    monthIndex: number;
+  }
   | {
-      type: "ADD_LATE_REQUEST";
-      request: Omit<LateRequest, "id" | "status">;
-    }
+    type: "ADD_LATE_REQUEST";
+    request: Omit<LateRequest, "id" | "status">;
+  }
   | {
-      type: "UPDATE_LATE_REQUEST";
-      id: string;
-      status: "Approved" | "Rejected";
-      adminNote?: string;
-    }
+    type: "UPDATE_LATE_REQUEST";
+    id: string;
+    status: "Approved" | "Rejected";
+    adminNote?: string;
+  }
   | { type: "SAVE_GEOFENCE"; geofence: HRAdminState["geofence"] }
   | { type: "ADD_HOLIDAY"; holiday: Omit<HolidayItem, "id"> }
   | { type: "DELETE_HOLIDAY"; id: string }
   | {
-      type: "UPDATE_LEAVE_STATUS";
-      id: string;
-      status: "Approved" | "Rejected";
-      adminComment?: string;
-    }
+    type: "UPDATE_LEAVE_STATUS";
+    id: string;
+    status: "Approved" | "Rejected";
+    adminComment?: string;
+  }
   | {
-      type: "UPDATE_LEAVE_QUOTAS";
-      userId: string;
-      quotas: EmployeeUser["leaveQuotas"];
-    }
+    type: "UPDATE_LEAVE_QUOTAS";
+    userId: string;
+    quotas: EmployeeUser["leaveQuotas"];
+  }
   | {
-      type: "ADD_TICKET";
-      ticket: Omit<HelpDeskTicket, "id" | "createdAt" | "replies">;
-    }
+    type: "ADD_TICKET";
+    ticket: Omit<HelpDeskTicket, "id" | "createdAt" | "replies">;
+  }
   | { type: "UPDATE_TICKET"; id: string; patch: Partial<HelpDeskTicket> }
   | { type: "DELETE_TICKET"; id: string }
   | {
-      type: "ADD_TICKET_REPLY";
-      id: string;
-      message: string;
-      imageUrl?: string;
-      voiceUrl?: string;
-    }
+    type: "ADD_TICKET_REPLY";
+    id: string;
+    message: string;
+    imageUrl?: string;
+    voiceUrl?: string;
+  }
   | {
-      type: "UPDATE_TICKET_REPLY";
-      id: string;
-      replyId: string;
-      message: string;
-    }
+    type: "UPDATE_TICKET_REPLY";
+    id: string;
+    replyId: string;
+    message: string;
+  }
   | {
-      type: "DELETE_TICKET_REPLY";
-      id: string;
-      replyId: string;
-    }
+    type: "DELETE_TICKET_REPLY";
+    id: string;
+    replyId: string;
+  }
   | {
-      type: "ADD_NOTIFICATION";
-      notif: Omit<NotificationItem, "id" | "time" | "unread">;
-    }
+    type: "ADD_NOTIFICATION";
+    notif: Omit<NotificationItem, "id" | "time" | "unread">;
+  }
   | { type: "MARK_NOTIFICATION_READ"; id: string }
   | { type: "MARK_ALL_NOTIFICATIONS_READ" }
   | { type: "DELETE_NOTIFICATION"; id: string }
@@ -173,44 +174,44 @@ type Action =
   | { type: "UPDATE_ROLE"; id: string; patch: Partial<SystemRole> }
   | { type: "DELETE_ROLE"; id: string }
   | {
-      type: "CREATE_QR";
-      label: string;
-      officeName: string;
-      latitude?: number;
-      longitude?: number;
-      radiusKm?: number;
-      expiresInHours: number;
-      workStartTime?: string;
-      workEndTime?: string;
-      qrType?: "Auto" | "Check-In" | "Check-Out";
-    }
+    type: "CREATE_QR";
+    label: string;
+    officeName: string;
+    latitude?: number;
+    longitude?: number;
+    radiusKm?: number;
+    expiresInHours: number;
+    workStartTime?: string;
+    workEndTime?: string;
+    qrType?: "Auto" | "Check-In" | "Check-Out";
+  }
   | { type: "TOGGLE_QR"; id: string }
   | { type: "DELETE_QR"; id: string }
   | {
-      type: "SCAN_QR";
-      token: string;
-      userId: string;
-      userName: string;
-      deviceDate: string;
-      deviceTime: string;
-      deviceInfo: string;
-      deviceLat?: number;
-      deviceLng?: number;
-      distanceKm?: number;
-      forceAction?: "Auto" | "Check-In" | "Check-Out";
-    }
+    type: "SCAN_QR";
+    token: string;
+    userId: string;
+    userName: string;
+    deviceDate: string;
+    deviceTime: string;
+    deviceInfo: string;
+    deviceLat?: number;
+    deviceLng?: number;
+    distanceKm?: number;
+    forceAction?: "Auto" | "Check-In" | "Check-Out";
+  }
   | {
-      type: "ADD_WORK_TASK";
-      task: Omit<WorkTask, "id" | "status" | "progress" | "updatedAt">;
-    }
+    type: "ADD_WORK_TASK";
+    task: Omit<WorkTask, "id" | "status" | "progress" | "updatedAt">;
+  }
   | {
-      type: "UPDATE_WORK_PROGRESS";
-      id: string;
-      status: WorkTaskStatus;
-      progress: number;
-      progressNote?: string;
-      actorName: string;
-    }
+    type: "UPDATE_WORK_PROGRESS";
+    id: string;
+    status: WorkTaskStatus;
+    progress: number;
+    progressNote?: string;
+    actorName: string;
+  }
   | { type: "DELETE_WORK_TASK"; id: string }
   | { type: "SAVE_SETTINGS"; settings: SystemSettings }
   | { type: "LOG_ACTIVITY"; action: string; category: ActivityLogItem["category"] }
@@ -222,10 +223,10 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
       const loadedRoles =
         action.payload.roles && action.payload.roles.length > 0
           ? action.payload.roles.map((r) =>
-              r.isSystemDefault && !r.permissions.includes("work")
-                ? { ...r, permissions: [...r.permissions, "work" as RolePermissionKey] }
-                : r
-            )
+            r.isSystemDefault && !r.permissions.includes("work")
+              ? { ...r, permissions: [...r.permissions, "work" as RolePermissionKey] }
+              : r
+          )
           : DEFAULT_ROLES;
       return {
         ...EMPTY_HR_STATE,
@@ -325,12 +326,12 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
           users: state.users.map((u) =>
             u.id === action.userId
               ? {
-                  ...u,
-                  calendarDays: {
-                    ...(u.calendarDays || {}),
-                    [action.dateKey]: action.dayType,
-                  },
-                }
+                ...u,
+                calendarDays: {
+                  ...(u.calendarDays || {}),
+                  [action.dateKey]: action.dayType,
+                },
+              }
               : u
           ),
         },
@@ -388,17 +389,16 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
       const target = state.lateRequests.find((l) => l.id === action.id);
       const notif: NotificationItem | null = target
         ? {
-            id: `N-${Date.now()}`,
-            title: `Late Request ${action.status}`,
-            message: `${target.date} (${target.expectedTime})${
-              action.adminNote ? ` · Note: ${action.adminNote}` : ""
+          id: `N-${Date.now()}`,
+          title: `Late Request ${action.status}`,
+          message: `${target.date} (${target.expectedTime})${action.adminNote ? ` · Note: ${action.adminNote}` : ""
             }`,
-            target: target.employeeName,
-            type: action.status === "Approved" ? "Announcement" : "Alert",
-            time: "Just now",
-            unread: true,
-            linkTo: "/attendance",
-          }
+          target: target.employeeName,
+          type: action.status === "Approved" ? "Announcement" : "Alert",
+          time: "Just now",
+          unread: true,
+          linkTo: "/attendance",
+        }
         : null;
       return withActivity(
         {
@@ -562,8 +562,8 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
         (action.voiceUrl
           ? "Sent a voice message"
           : action.imageUrl
-          ? "Sent an image"
-          : "New reply");
+            ? "Sent an image"
+            : "New reply");
       return withActivity(
         {
           ...state,
@@ -596,13 +596,13 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
           tickets: state.tickets.map((t) =>
             t.id === action.id
               ? {
-                  ...t,
-                  replies: t.replies.map((r) =>
-                    r.id === action.replyId
-                      ? { ...r, message: action.message }
-                      : r
-                  ),
-                }
+                ...t,
+                replies: t.replies.map((r) =>
+                  r.id === action.replyId
+                    ? { ...r, message: action.message }
+                    : r
+                ),
+              }
               : t
           ),
         },
@@ -617,9 +617,9 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
           tickets: state.tickets.map((t) =>
             t.id === action.id
               ? {
-                  ...t,
-                  replies: t.replies.filter((r) => r.id !== action.replyId),
-                }
+                ...t,
+                replies: t.replies.filter((r) => r.id !== action.replyId),
+              }
               : t
           ),
         },
@@ -810,10 +810,10 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
           ? qr.qrType
           : action.forceAction === "Check-In" ||
             action.forceAction === "Check-Out"
-          ? action.forceAction
-          : lastTodayLog?.action === "Check-In"
-          ? "Check-Out"
-          : "Check-In";
+            ? action.forceAction
+            : lastTodayLog?.action === "Check-In"
+              ? "Check-Out"
+              : "Check-In";
 
       let attendanceStatus: DayStatus = "Present";
       let note = "";
@@ -865,10 +865,10 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
       const updatedUsers = state.users.map((u) =>
         u.id === action.userId
           ? {
-              ...u,
-              todayAttendance: attendanceStatus,
-              lastMobileLogin: `${resolvedAction} ${action.deviceDate} ${action.deviceTime}`,
-            }
+            ...u,
+            todayAttendance: attendanceStatus,
+            lastMobileLogin: `${resolvedAction} ${action.deviceDate} ${action.deviceTime}`,
+          }
           : u
       );
 
@@ -936,21 +936,20 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
           workTasks: (state.workTasks || []).map((w) =>
             w.id === action.id
               ? {
-                  ...w,
-                  status: action.status,
-                  progress: action.progress,
-                  progressNote: action.progressNote ?? w.progressNote,
-                  updatedAt: nowStr(),
-                }
+                ...w,
+                status: action.status,
+                progress: action.progress,
+                progressNote: action.progressNote ?? w.progressNote,
+                updatedAt: nowStr(),
+              }
               : w
           ),
           notifications: [
             {
               id: `N-${Date.now()}`,
               title: `Work ${action.status}: ${target?.title || action.id}`,
-              message: `${action.actorName} updated progress to ${action.progress}%${
-                action.progressNote ? ` — ${action.progressNote}` : ""
-              }`,
+              message: `${action.actorName} updated progress to ${action.progress}%${action.progressNote ? ` — ${action.progressNote}` : ""
+                }`,
               target: "HR Admin",
               type: "IT Update",
               time: "Just now",
@@ -1172,23 +1171,23 @@ export function HRStoreProvider({ children }: { children: React.ReactNode }) {
     const os = ua.includes("Windows NT 10.0")
       ? "Windows 10/11"
       : ua.includes("Windows")
-      ? "Windows PC"
-      : ua.includes("Android")
-      ? "Android Mobile"
-      : ua.includes("iPhone")
-      ? "iPhone iOS"
-      : ua.includes("Mac")
-      ? "macOS"
-      : "Linux";
+        ? "Windows PC"
+        : ua.includes("Android")
+          ? "Android Mobile"
+          : ua.includes("iPhone")
+            ? "iPhone iOS"
+            : ua.includes("Mac")
+              ? "macOS"
+              : "Linux";
     const browser = ua.includes("Edg")
       ? "Edge"
       : ua.includes("Chrome")
-      ? "Chrome"
-      : ua.includes("Firefox")
-      ? "Firefox"
-      : ua.includes("Safari")
-      ? "Safari"
-      : "Web Browser";
+        ? "Chrome"
+        : ua.includes("Firefox")
+          ? "Firefox"
+          : ua.includes("Safari")
+            ? "Safari"
+            : "Web Browser";
 
     const pad = (n: number) => String(n).padStart(2, "0");
     const d = new Date();
@@ -1351,15 +1350,15 @@ export function HRStoreProvider({ children }: { children: React.ReactNode }) {
   const visibleNotifications = isAdminOrHr
     ? state.notifications
     : state.notifications.filter((n) => {
-        const tgt = n.target.toLowerCase();
-        const myName = auth.adminName.toLowerCase();
-        const myDept = (currentUserRecord?.department || "").toLowerCase();
-        const isAnnouncementAll =
-          n.type === "Announcement" && tgt === "all mobile users";
-        const isTargetedToMe = tgt === myName;
-        const isTargetedToMyDept = myDept !== "" && tgt === myDept;
-        return isAnnouncementAll || isTargetedToMe || isTargetedToMyDept;
-      });
+      const tgt = n.target.toLowerCase();
+      const myName = auth.adminName.toLowerCase();
+      const myDept = (currentUserRecord?.department || "").toLowerCase();
+      const isAnnouncementAll =
+        n.type === "Announcement" && tgt === "all mobile users";
+      const isTargetedToMe = tgt === myName;
+      const isTargetedToMyDept = myDept !== "" && tgt === myDept;
+      return isAnnouncementAll || isTargetedToMe || isTargetedToMyDept;
+    });
 
   return (
     <HRStoreContext.Provider

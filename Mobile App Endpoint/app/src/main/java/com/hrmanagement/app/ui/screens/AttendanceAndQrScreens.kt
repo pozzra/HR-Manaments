@@ -18,6 +18,7 @@ import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -27,6 +28,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.LocationOn
@@ -65,6 +68,9 @@ import com.hrmanagement.app.ui.components.StatusBadge
 import com.hrmanagement.app.ui.theme.*
 import com.hrmanagement.app.viewmodel.HrUiState
 import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.TextStyle
+import java.util.Locale
 import java.util.concurrent.Executors
 
 @Composable
@@ -139,7 +145,19 @@ fun AttendanceScreen(
         if (selectedTab == 0) {
             val att = state.attendance
             val dayOffs = att?.defaultDayOffWeekdays ?: listOf(0)
+            val customCal = att?.calendarDays ?: emptyMap()
+            var currentMonth by remember { mutableStateOf(YearMonth.now()) }
+            val today = remember { LocalDate.now() }
             val weekLabels = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
+
+            val daysInMonth = currentMonth.lengthOfMonth()
+            val firstDow = currentMonth.atDay(1).dayOfWeek.value % 7 // 0=Sun..6=Sat
+            val monthDayOffNumbers = (1..daysInMonth).filter { d ->
+                val dateKey = currentMonth.atDay(d).toString()
+                val override = customCal[dateKey]
+                if (override != null) override.equals("DayOff", ignoreCase = true)
+                else (currentMonth.atDay(d).dayOfWeek.value % 7) in dayOffs
+            }
 
             LazyColumn(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
@@ -147,30 +165,131 @@ fun AttendanceScreen(
             ) {
                 item {
                     HrCard {
-                        ProSectionTitle(
-                            title = if (isKh) "កាលវិភាគប្រចាំសប្តាហ៍" else "Weekly Schedule",
-                            trailingText = att?.todayAttendance ?: "Present"
-                        )
-                        Spacer(Modifier.height(10.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            weekLabels.forEachIndexed { idx, day ->
-                                val isOff = idx in dayOffs
-                                Surface(
-                                    color = if (isOff) RedBg else GreenBg,
-                                    shape = RoundedCornerShape(10.dp)
+                            IconButton(onClick = { currentMonth = currentMonth.minusMonths(1) }) {
+                                Icon(Icons.Default.ChevronLeft, contentDescription = "Previous month", tint = NavyPrimary)
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = "${currentMonth.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)} ${currentMonth.year}",
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 15.sp,
+                                    color = TextPrimary
+                                )
+                                Text(
+                                    text = "${monthDayOffNumbers.size} Day Off · ${daysInMonth - monthDayOffNumbers.size} Working",
+                                    fontSize = 11.sp,
+                                    color = AccentBlue,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            IconButton(onClick = { currentMonth = currentMonth.plusMonths(1) }) {
+                                Icon(Icons.Default.ChevronRight, contentDescription = "Next month", tint = NavyPrimary)
+                            }
+                        }
+
+                        Spacer(Modifier.height(8.dp))
+
+                        // Weekday Header
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            weekLabels.forEachIndexed { idx, w ->
+                                Box(
+                                    modifier = Modifier.weight(1f),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Column(
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
-                                    ) {
-                                        Text(day, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = if (isOff) RedText else GreenText)
-                                        Text(if (isOff) "OFF" else "ON", fontSize = 9.sp, color = if (isOff) RedText else GreenText)
+                                    Text(
+                                        text = w,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (idx in dayOffs) RedText else TextSecondary
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.height(6.dp))
+
+                        // Calendar Grid
+                        val totalCells = firstDow + daysInMonth
+                        val rows = (totalCells + 6) / 7
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            for (row in 0 until rows) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    for (col in 0 until 7) {
+                                        val cellIdx = row * 7 + col
+                                        val dayNum = cellIdx - firstDow + 1
+                                        if (dayNum in 1..daysInMonth) {
+                                            val dateObj = currentMonth.atDay(dayNum)
+                                            val dateKey = dateObj.toString()
+                                            val override = customCal[dateKey]
+                                            val isDayOff = if (override != null) {
+                                                override.equals("DayOff", ignoreCase = true)
+                                            } else {
+                                                (dateObj.dayOfWeek.value % 7) in dayOffs
+                                            }
+                                            val isToday = dateObj == today
+
+                                            Surface(
+                                                color = if (isDayOff) RedBg else GreenBg,
+                                                shape = RoundedCornerShape(10.dp),
+                                                border = if (isToday) BorderStroke(1.8.dp, NavyPrimary) else null,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .height(42.dp)
+                                            ) {
+                                                Column(
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.Center
+                                                ) {
+                                                    Text(
+                                                        text = "$dayNum",
+                                                        fontSize = 12.sp,
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                        color = if (isDayOff) RedText else GreenText
+                                                    )
+                                                    Text(
+                                                        text = if (isDayOff) "OFF" else "W",
+                                                        fontSize = 8.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = if (isDayOff) RedText else GreenText
+                                                    )
+                                                }
+                                            }
+                                        } else {
+                                            Spacer(modifier = Modifier.weight(1f).height(42.dp))
+                                        }
                                     }
                                 }
                             }
+                        }
+
+                        Spacer(Modifier.height(10.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                StatusBadge("OFF = Day Off")
+                                StatusBadge("W = Working")
+                            }
+                        }
+                        if (monthDayOffNumbers.isNotEmpty()) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = "Day Off dates: ${monthDayOffNumbers.joinToString(", ")}",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = RedText
+                            )
                         }
                     }
                 }
