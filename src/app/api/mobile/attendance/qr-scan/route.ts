@@ -35,7 +35,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const token = (body.qrToken || "").trim();
+    const rawToken = (body.qrToken || "").trim();
+    const tokenMatch = rawToken.match(/HRQR-[A-Z0-9]+/i);
+    const token = tokenMatch ? tokenMatch[0].toUpperCase() : rawToken;
     if (!token) {
       return jsonError("qrToken is required", 400);
     }
@@ -58,7 +60,7 @@ export async function POST(request: Request) {
         typeof body.longitude !== "number"
       ) {
         return jsonError(
-          "Device GPS coordinates (latitude, longitude) are required",
+          "Location is off or unavailable. Please enable GPS/Location on your phone.",
           400
         );
       }
@@ -98,10 +100,12 @@ export async function POST(request: Request) {
       (l) => l.userId === user.id && l.deviceDate === deviceDate
     );
     const action: "Check-In" | "Check-Out" =
-      body.action ||
-      (todayLogs.some((l) => l.action === "Check-In")
-        ? "Check-Out"
-        : "Check-In");
+      qr.qrType === "Check-In" || qr.qrType === "Check-Out"
+        ? qr.qrType
+        : body.action ||
+          (todayLogs.some((l) => l.action === "Check-In")
+            ? "Check-Out"
+            : "Check-In");
 
     const scanMinutes = toMinutes(deviceTime.slice(0, 5));
     const startMinutes = toMinutes(qr.workStartTime || "08:00");

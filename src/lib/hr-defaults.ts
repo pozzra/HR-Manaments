@@ -73,6 +73,7 @@ export interface AttendanceQRCode {
   expiresAt: string;
   workStartTime: string;
   workEndTime: string;
+  qrType?: "Auto" | "Check-In" | "Check-Out";
   active: boolean;
   scannedBy: QRScanRecord[];
 }

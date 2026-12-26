@@ -1,26 +1,49 @@
 package com.hrmanagement.app
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hrmanagement.app.ui.screens.*
-import com.hrmanagement.app.ui.theme.HrManagementTheme
-import com.hrmanagement.app.ui.theme.NavyPrimary
+import com.hrmanagement.app.ui.theme.*
 import com.hrmanagement.app.viewmodel.HrViewModel
 
 private enum class AppRoute {
@@ -38,7 +61,30 @@ class MainActivity : ComponentActivity() {
                 val state by vm.uiState.collectAsState()
                 val snackbarHostState = remember { SnackbarHostState() }
                 var showSplash by remember { mutableStateOf(true) }
-                var currentRoute by remember { mutableStateOf(AppRoute.HOME) }
+                var currentRoute by remember {
+                    mutableStateOf(
+                        if (intent?.getBooleanExtra("open_notifications", false) == true) {
+                            AppRoute.NOTIFICATIONS
+                        } else {
+                            AppRoute.HOME
+                        }
+                    )
+                }
+
+                val notifPermissionLauncher = rememberLauncherForActivityResult(
+                    ActivityResultContracts.RequestPermission()
+                ) {}
+
+                LaunchedEffect(Unit) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        ContextCompat.checkSelfPermission(
+                            this@MainActivity,
+                            Manifest.permission.POST_NOTIFICATIONS
+                        ) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }
 
                 LaunchedEffect(state.toastMessage) {
                     val msg = state.toastMessage
@@ -69,43 +115,12 @@ class MainActivity : ComponentActivity() {
                                         AppRoute.MORE
                                     )
                                 ) {
-                                    NavigationBar {
-                                        NavigationBarItem(
-                                            selected = currentRoute == AppRoute.HOME,
-                                            onClick = { currentRoute = AppRoute.HOME },
-                                            icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
-                                            label = { Text("Home") },
-                                            colors = NavigationBarItemDefaults.colors(selectedIconColor = NavyPrimary, selectedTextColor = NavyPrimary)
-                                        )
-                                        NavigationBarItem(
-                                            selected = currentRoute == AppRoute.ATTENDANCE,
-                                            onClick = { currentRoute = AppRoute.ATTENDANCE },
-                                            icon = { Icon(Icons.Default.CalendarMonth, contentDescription = "Attendance") },
-                                            label = { Text("Attendance") },
-                                            colors = NavigationBarItemDefaults.colors(selectedIconColor = NavyPrimary, selectedTextColor = NavyPrimary)
-                                        )
-                                        NavigationBarItem(
-                                            selected = currentRoute == AppRoute.LEAVE,
-                                            onClick = { currentRoute = AppRoute.LEAVE },
-                                            icon = { Icon(Icons.Default.EventNote, contentDescription = "Leave") },
-                                            label = { Text("Leave") },
-                                            colors = NavigationBarItemDefaults.colors(selectedIconColor = NavyPrimary, selectedTextColor = NavyPrimary)
-                                        )
-                                        NavigationBarItem(
-                                            selected = currentRoute == AppRoute.HELP_DESK,
-                                            onClick = { currentRoute = AppRoute.HELP_DESK },
-                                            icon = { Icon(Icons.Default.SupportAgent, contentDescription = "Help Desk") },
-                                            label = { Text("Help Desk") },
-                                            colors = NavigationBarItemDefaults.colors(selectedIconColor = NavyPrimary, selectedTextColor = NavyPrimary)
-                                        )
-                                        NavigationBarItem(
-                                            selected = currentRoute == AppRoute.MORE,
-                                            onClick = { currentRoute = AppRoute.MORE },
-                                            icon = { Icon(Icons.Default.Menu, contentDescription = "More") },
-                                            label = { Text("More") },
-                                            colors = NavigationBarItemDefaults.colors(selectedIconColor = NavyPrimary, selectedTextColor = NavyPrimary)
-                                        )
-                                    }
+                                    FloatingBottomNavBar(
+                                        currentRoute = currentRoute,
+                                        isKh = state.language == "KH",
+                                        unreadCount = state.unreadNotifications,
+                                        onSelect = { currentRoute = it }
+                                    )
                                 }
                             }
                         ) { innerPadding ->
@@ -186,6 +201,118 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                             }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private data class NavTabItem(
+    val route: AppRoute,
+    val labelEn: String,
+    val labelKh: String,
+    val icon: ImageVector
+)
+
+@Composable
+private fun FloatingBottomNavBar(
+    currentRoute: AppRoute,
+    isKh: Boolean,
+    unreadCount: Int,
+    onSelect: (AppRoute) -> Unit
+) {
+    val tabs = listOf(
+        NavTabItem(AppRoute.HOME, "Home", "ទំព័រដើម", Icons.Default.Home),
+        NavTabItem(AppRoute.ATTENDANCE, "Attend", "វត្តមាន", Icons.Default.CalendarMonth),
+        NavTabItem(AppRoute.LEAVE, "Leave", "ឈប់សម្រាក", Icons.Default.EventNote),
+        NavTabItem(AppRoute.HELP_DESK, "Support", "ជំនួយ", Icons.Default.SupportAgent),
+        NavTabItem(AppRoute.MORE, "More", "បន្ថែម", Icons.Default.GridView)
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.Transparent)
+            .navigationBarsPadding()
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(26.dp),
+            color = SurfaceWhite,
+            shadowElevation = 10.dp,
+            border = BorderStroke(1.dp, BorderSlate),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                tabs.forEach { tab ->
+                    val selected = currentRoute == tab.route
+                    val scale by animateFloatAsState(
+                        targetValue = if (selected) 1.05f else 1f,
+                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                        label = "navScale"
+                    )
+                    val contentColor by animateColorAsState(
+                        targetValue = if (selected) Color.White else TextSecondary,
+                        label = "navText"
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .scale(scale)
+                            .clip(RoundedCornerShape(20.dp))
+                            .then(
+                                if (selected) {
+                                    Modifier.background(
+                                        Brush.horizontalGradient(listOf(NavyPrimary, AccentBlue))
+                                    )
+                                } else {
+                                    Modifier
+                                }
+                            )
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) { onSelect(tab.route) }
+                            .padding(vertical = 8.dp, horizontal = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Box {
+                                Icon(
+                                    imageVector = tab.icon,
+                                    contentDescription = tab.labelEn,
+                                    tint = contentColor,
+                                    modifier = Modifier.size(21.dp)
+                                )
+                                if (tab.route == AppRoute.MORE && unreadCount > 0) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .align(Alignment.TopEnd)
+                                            .background(RedText, shape = RoundedCornerShape(50))
+                                    )
+                                }
+                            }
+                            Text(
+                                text = if (isKh) tab.labelKh else tab.labelEn,
+                                color = contentColor,
+                                fontSize = 10.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }

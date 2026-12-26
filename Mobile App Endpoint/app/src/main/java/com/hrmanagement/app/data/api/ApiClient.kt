@@ -1,7 +1,6 @@
 package com.hrmanagement.app.data.api
 
 import com.hrmanagement.app.data.local.TokenStore
-import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -11,13 +10,33 @@ import java.util.concurrent.TimeUnit
 
 object ApiClient {
 
-    fun create(
+    @Volatile
+    private var cachedToken: String? = null
+
+    @Volatile
+    private var cachedBaseUrl: String? = null
+
+    @Volatile
+    private var cachedService: HrApiService? = null
+
+    fun setToken(token: String?) {
+        cachedToken = token
+    }
+
+    @Synchronized
+    fun getService(
         tokenStore: TokenStore,
         baseUrl: String,
         onUnauthorized: () -> Unit
     ): HrApiService {
+        val normalizedUrl = if (baseUrl.endsWith("/")) baseUrl else "$baseUrl/"
+        val existing = cachedService
+        if (existing != null && cachedBaseUrl == normalizedUrl) {
+            return existing
+        }
+
         val authInterceptor = Interceptor { chain ->
-            val token = runBlocking { tokenStore.getToken() }
+            val token = cachedToken
             val reqBuilder = chain.request().newBuilder()
             if (!token.isNullOrBlank()) {
                 reqBuilder.addHeader("Authorization", "Bearer $token")
@@ -30,23 +49,25 @@ object ApiClient {
         }
 
         val logging = HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BODY
+            level = HttpLoggingInterceptor.Level.BASIC
         }
 
         val client = OkHttpClient.Builder()
             .addInterceptor(authInterceptor)
             .addInterceptor(logging)
-            .connectTimeout(20, TimeUnit.SECONDS)
-            .readTimeout(20, TimeUnit.SECONDS)
+            .connectTimeout(12, TimeUnit.SECONDS)
+            .readTimeout(12, TimeUnit.SECONDS)
             .build()
 
-        val normalizedUrl = if (baseUrl.endsWith("/")) baseUrl else "$baseUrl/"
-
-        return Retrofit.Builder()
+        val service = Retrofit.Builder()
             .baseUrl(normalizedUrl)
             .client(client)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(HrApiService::class.java)
+
+        cachedBaseUrl = normalizedUrl
+        cachedService = service
+        return service
     }
 }

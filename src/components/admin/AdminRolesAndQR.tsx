@@ -515,6 +515,7 @@ export function QRAttendanceSection({
   const [qrRadiusKm, setQrRadiusKm] = useState(state.geofence.radiusKm);
   const [workStartTime, setWorkStartTime] = useState("08:00");
   const [workEndTime, setWorkEndTime] = useState("17:00");
+  const [qrType, setQrType] = useState<"Auto" | "Check-In" | "Check-Out">("Auto");
   const [expiresHours] = useState(12);
 
   // Live Device Clock, Device Info & GPS State
@@ -786,7 +787,7 @@ export function QRAttendanceSection({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-6 gap-3 text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-7 gap-3 text-xs">
             <input
               type="text"
               value={label}
@@ -801,6 +802,23 @@ export function QRAttendanceSection({
               placeholder="Office Location"
               className="bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3.5 py-2.5"
             />
+            <select
+              value={qrType}
+              onChange={(e) =>
+                setQrType(e.target.value as "Auto" | "Check-In" | "Check-Out")
+              }
+              className="bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2.5 font-semibold"
+            >
+              <option value="Auto">
+                {isKh ? "ស្វ័យប្រវត្តិ (ចូល/ចេញ)" : "Auto (In / Out)"}
+              </option>
+              <option value="Check-In">
+                {isKh ? "ស្កេនចូល (Check-In)" : "Check-In Only"}
+              </option>
+              <option value="Check-Out">
+                {isKh ? "ស្កេនចេញ (Check-Out)" : "Check-Out Only"}
+              </option>
+            </select>
             <label className="flex items-center gap-1.5 bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2">
               <span className="text-slate-500 font-semibold">In:</span>
               <input
@@ -833,13 +851,63 @@ export function QRAttendanceSection({
                   expiresInHours: expiresHours,
                   workStartTime,
                   workEndTime,
+                  qrType,
                 });
-                onNotify("Generated Location-Locked QR Code");
+                onNotify(`Generated ${qrType} QR Code`);
               }}
               className="px-4 py-2.5 rounded-xl bg-[#0C2D6B] hover:bg-[#1E50A2] text-white font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />{" "}
               {isKh ? "បង្កើត QR Code" : "Generate QR"}
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <p className="text-[11px] text-slate-500">
+              {isKh
+                ? "បង្កើត QR 2 ផ្សេងគ្នា (Check-In និង Check-Out) ក្នុងពេលតែមួយ:"
+                : "Need separate wall posters? Create 2 QR codes (Check-In & Check-Out) in one click:"}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                const off = officeName.trim() || "Head Office";
+                dispatch({
+                  type: "CREATE_QR",
+                  label: `${off} — Check-In`,
+                  officeName: off,
+                  latitude: qrLat,
+                  longitude: qrLng,
+                  radiusKm: qrRadiusKm,
+                  expiresInHours: expiresHours,
+                  workStartTime,
+                  workEndTime,
+                  qrType: "Check-In",
+                });
+                dispatch({
+                  type: "CREATE_QR",
+                  label: `${off} — Check-Out`,
+                  officeName: off,
+                  latitude: qrLat,
+                  longitude: qrLng,
+                  radiusKm: qrRadiusKm,
+                  expiresInHours: expiresHours,
+                  workStartTime,
+                  workEndTime,
+                  qrType: "Check-Out",
+                });
+                onNotify(
+                  isKh
+                    ? "បានបង្កើត QR ទាំង 2 (Check-In និង Check-Out)"
+                    : "Generated 2 QR Codes (Check-In & Check-Out)"
+                );
+              }}
+              className="px-4 py-2 rounded-xl bg-[#E8F5E9] hover:bg-emerald-200/70 text-[#22543D] border border-emerald-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            >
+              <QrCode className="w-3.5 h-3.5" />
+              {isKh
+                ? "+ បង្កើត QR 2 (Check-In & Check-Out)"
+                : "+ Create 2 QR (Check-In & Check-Out)"}
             </button>
           </div>
 
@@ -1093,19 +1161,32 @@ export function QRAttendanceSection({
                 key={qr.id}
                 className="bg-white rounded-2xl p-5 border border-[#E2E8F0] shadow-xs card-hover flex flex-col items-center text-center space-y-3"
               >
-                <div className="w-full flex items-center justify-between text-xs">
+                <div className="w-full flex items-center justify-between text-xs gap-1.5">
                   <span className="font-mono font-bold text-[#0C2D6B]">
                     {qr.token}
                   </span>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                      qr.active
-                        ? "bg-[#E8F5E9] text-[#22543D]"
-                        : "bg-[#FEE8E6] text-[#C53030]"
-                    }`}
-                  >
-                    {qr.active ? "Active" : "Inactive"}
-                  </span>
+                  <div className="flex items-center gap-1">
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        qr.qrType === "Check-In"
+                          ? "bg-blue-50 text-[#1E50A2]"
+                          : qr.qrType === "Check-Out"
+                          ? "bg-[#FFF8E7] text-[#B7791F]"
+                          : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {qr.qrType || "Auto"}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                        qr.active
+                          ? "bg-[#E8F5E9] text-[#22543D]"
+                          : "bg-[#FEE8E6] text-[#C53030]"
+                      }`}
+                    >
+                      {qr.active ? "Active" : "Inactive"}
+                    </span>
+                  </div>
                 </div>
 
                 <QRCanvasImage

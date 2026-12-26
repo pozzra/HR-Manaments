@@ -54,22 +54,71 @@
   ],
   "qrCodes": [
     {
-      "id": "QR-0720",
-      "label": "Daily Check-In / Check-Out",
+      "id": "QR-0392",
+      "label": "Head Office — Check-Out",
       "officeName": "Head Office",
       "latitude": 11.5564,
       "longitude": 104.9282,
       "radiusKm": 0.2,
-      "token": "HRQR-9SMS81",
-      "createdAt": "04:56 PM",
+      "token": "HRQR-IHS1GW",
+      "createdAt": "08:47 PM",
       "expiresAt": "Valid for 12h",
       "workStartTime": "08:00",
       "workEndTime": "17:00",
+      "qrType": "Check-Out",
+      "active": true,
+      "scannedBy": []
+    },
+    {
+      "id": "QR-0392",
+      "label": "Head Office — Check-In",
+      "officeName": "Head Office",
+      "latitude": 11.5564,
+      "longitude": 104.9282,
+      "radiusKm": 0.2,
+      "token": "HRQR-U98L14",
+      "createdAt": "08:47 PM",
+      "expiresAt": "Valid for 12h",
+      "workStartTime": "08:00",
+      "workEndTime": "17:00",
+      "qrType": "Check-In",
       "active": true,
       "scannedBy": []
     }
   ],
   "qrLogs": [
+    {
+      "id": "SCAN-1798291623251",
+      "qrId": "QR-2183",
+      "qrToken": "HRQR-JIN08F",
+      "userId": "USR-5936",
+      "userName": "SITH",
+      "action": "Check-Out",
+      "deviceDate": "2026-12-26",
+      "deviceTime": "20:27:03",
+      "deviceInfo": "HUAWEI ANE-LX2 (Android 9)",
+      "deviceLat": 11.5398639,
+      "deviceLng": 104.899678,
+      "distanceKm": 3.6106,
+      "attendanceStatus": "Present",
+      "note": "On time (Check-Out)"
+    },
+    {
+      "id": "SCAN-1798291618381",
+      "qrId": "QR-2183",
+      "qrToken": "HRQR-JIN08F",
+      "userId": "USR-5936",
+      "userName": "SITH",
+      "action": "Check-In",
+      "deviceDate": "2026-12-26",
+      "deviceTime": "20:26:58",
+      "deviceInfo": "HUAWEI ANE-LX2 (Android 9)",
+      "deviceLat": 11.5398639,
+      "deviceLng": 104.899678,
+      "distanceKm": 3.6106,
+      "attendanceStatus": "Late",
+      "note": "Late by 746 min (Start 08:00)"
+    },
     {
       "id": "SCAN-054680",
       "qrId": "QR-7147",
@@ -129,7 +178,7 @@
         "sickDays": 0
       },
       "id": "USR-5936",
-      "lastMobileLogin": "2026-12-26 12:16:32",
+      "lastMobileLogin": "2026-12-26 13:13:01",
       "todayAttendance": "Present"
     },
     {
@@ -192,7 +241,17 @@
       }
     }
   ],
-  "lateRequests": [],
+  "lateRequests": [
+    {
+      "id": "LATE-1798288647072",
+      "userId": "USR-5936",
+      "employeeName": "SITH",
+      "date": "2026-12-26",
+      "expectedTime": "08:30",
+      "reason": "Bek kong",
+      "status": "Pending"
+    }
+  ],
   "leaveRequests": [],
   "tickets": [
     {
@@ -220,11 +279,133 @@
           "role": "Employee",
           "message": "ok",
           "time": "Just now"
+        },
+        {
+          "id": "R-1798288431494",
+          "author": "HR / IT Admin",
+          "role": "Admin",
+          "message": "done orr not",
+          "time": "07:33 PM"
+        },
+        {
+          "id": "REP-1798288918868",
+          "author": "SITH",
+          "role": "Employee",
+          "message": "done",
+          "time": "Just now"
+        },
+        {
+          "id": "R-1798290232126",
+          "author": "HR / IT Admin",
+          "role": "Admin",
+          "message": "doing",
+          "time": "08:03 PM"
+        },
+        {
+          "id": "R-1798290299070",
+          "author": "HR / IT Admin",
+          "role": "Admin",
+          "message": "hi",
+          "time": "08:04 PM"
+        },
+        {
+          "id": "REP-1798291244064",
+          "author": "SITH",
+          "role": "Employee",
+          "message": "hi",
+          "time": "Just now"
+        },
+        {
+          "id": "R-1798291263431",
+          "author": "HR / IT Admin",
+          "role": "Admin",
+          "message": "doing",
+          "time": "08:21 PM"
         }
       ]
     }
   ],
   "notifications": [
+    {
+      "id": "NOTIF-1798291623251",
+      "title": "QR Check-Out: SITH",
+      "message": "2026-12-26 20:27:03 · Present (On time (Check-Out))",
+      "target": "SITH",
+      "type": "Announcement",
+      "time": "Just now",
+      "unread": false,
+      "linkTo": "/attendance"
+    },
+    {
+      "id": "NOTIF-1798291618381",
+      "title": "QR Check-In: SITH",
+      "message": "2026-12-26 20:26:58 · Late (Late by 746 min (Start 08:00))",
+      "target": "SITH",
+      "type": "Announcement",
+      "time": "Just now",
+      "unread": false,
+      "linkTo": "/attendance"
+    },
+    {
+      "id": "N-1798291263431",
+      "title": "Admin replied on IT-00024",
+      "message": "doing",
+      "target": "Kun amra",
+      "type": "IT Update",
+      "time": "Just now",
+      "unread": false,
+      "linkTo": "/help-desk?q=IT-00024"
+    },
+    {
+      "id": "NOTIF-1798291244064",
+      "title": "SITH replied on IT-00024",
+      "message": "hi",
+      "target": "All Mobile Users",
+      "type": "IT Update",
+      "time": "Just now",
+      "unread": false,
+      "linkTo": "/help-desk"
+    },
+    {
+      "id": "N-1798290299070",
+      "title": "Admin replied on IT-00024",
+      "message": "hi",
+      "target": "Kun amra",
+      "type": "IT Update",
+      "time": "Just now",
+      "unread": true,
+      "linkTo": "/help-desk?q=IT-00024"
+    },
+    {
+      "id": "N-1798290232126",
+      "title": "Admin replied on IT-00024",
+      "message": "doing",
+      "target": "Kun amra",
+      "type": "IT Update",
+      "time": "Just now",
+      "unread": true,
+      "linkTo": "/help-desk?q=IT-00024"
+    },
+    {
+      "id": "NOTIF-1798288918868",
+      "title": "SITH replied on IT-00024",
+      "message": "done",
+      "target": "All Mobile Users",
+      "type": "IT Update",
+      "time": "Just now",
+      "unread": false,
+      "linkTo": "/help-desk"
+    },
+    {
+      "id": "N-1798288431494",
+      "title": "Admin replied on IT-00024",
+      "message": "done orr not",
+      "target": "Kun amra",
+      "type": "IT Update",
+      "time": "Just now",
+      "unread": false,
+      "linkTo": "/help-desk?q=IT-00024"
+    },
     {
       "id": "NOTIF-1798288090940",
       "title": "SITH replied on IT-00024",
@@ -297,14 +478,14 @@
   ],
   "sessions": [
     {
-      "id": "MOB-1798287392948-1sdo4",
+      "id": "MOB-1798290781567-3fluc",
       "userId": "USR-5936",
       "employeeName": "SITH",
       "deviceModel": "HUAWEI ANE-LX2",
       "os": "Android 9",
       "ipAddress": "::ffff:192.168.1.13",
       "location": "Local / Office Network",
-      "loginTime": "2026-12-26 12:16:32"
+      "loginTime": "2026-12-26 13:13:01"
     },
     {
       "id": "SES-334802",
@@ -315,16 +496,6 @@
       "ipAddress": "::ffff:192.168.1.85",
       "location": "Local / Office Network",
       "loginTime": "2026-12-26 17:52:14"
-    },
-    {
-      "id": "SES-945038",
-      "userId": "USR-5936",
-      "employeeName": "SITH",
-      "deviceModel": "Chrome (Windows 10/11)",
-      "os": "Windows 10/11 · Web/Mobile",
-      "ipAddress": "::ffff:192.168.1.85",
-      "location": "Local / Office Network",
-      "loginTime": "2026-12-26 17:45:44"
     },
     {
       "id": "SES-852714",
@@ -338,6 +509,146 @@
     }
   ],
   "activities": [
+    {
+      "id": "ACT-1798292857727-mimq",
+      "actor": "HR Admin",
+      "action": "Deleted Attendance QR QR-5527",
+      "time": "08:47 PM",
+      "category": "attendance"
+    },
+    {
+      "id": "ACT-1798292850392-yqtp",
+      "actor": "HR Admin",
+      "action": "Generated Check-In/Out QR \"Head Office — Check-Out\" at Head Office (0.2 km)",
+      "time": "08:47 PM",
+      "category": "attendance"
+    },
+    {
+      "id": "ACT-1798292850392-c208",
+      "actor": "HR Admin",
+      "action": "Generated Check-In/Out QR \"Head Office — Check-In\" at Head Office (0.2 km)",
+      "time": "08:47 PM",
+      "category": "attendance"
+    },
+    {
+      "id": "ACT-1798292455527-326y",
+      "actor": "HR Admin",
+      "action": "Generated Check-In/Out QR \"Daily Check-In / Check-Out\" at Head Office (0.1 km)",
+      "time": "08:40 PM",
+      "category": "attendance"
+    },
+    {
+      "id": "ACT-1798292454335-cp75",
+      "actor": "HR Admin",
+      "action": "Deleted Attendance QR QR-0807",
+      "time": "08:40 PM",
+      "category": "attendance"
+    },
+    {
+      "id": "ACT-1798292452903-ymk8",
+      "actor": "HR Admin",
+      "action": "Deleted Attendance QR QR-2183",
+      "time": "08:40 PM",
+      "category": "attendance"
+    },
+    {
+      "id": "ACT-1798292450808-okl2",
+      "actor": "HR Admin",
+      "action": "Generated Check-In/Out QR \"Daily Check-In / Check-Out\" at Head Office (0.1 km)",
+      "time": "08:40 PM",
+      "category": "attendance"
+    },
+    {
+      "id": "ACT-1798291632687-8ke6",
+      "actor": "HR Admin",
+      "action": "Deleted Attendance QR QR-0720",
+      "time": "08:27 PM",
+      "category": "attendance"
+    },
+    {
+      "id": "ACT-1798291632095-71k8",
+      "actor": "HR Admin",
+      "action": "Deleted Attendance QR QR-9004",
+      "time": "08:27 PM",
+      "category": "attendance"
+    },
+    {
+      "id": "ACT-1798291623251",
+      "actor": "SITH",
+      "action": "QR Check-Out (Present) via Daily Check-In / Check-Out",
+      "time": "2026-12-26 20:27:03",
+      "category": "attendance"
+    },
+    {
+      "id": "ACT-1798291618381",
+      "actor": "SITH",
+      "action": "QR Check-In (Late) via Daily Check-In / Check-Out",
+      "time": "2026-12-26 20:26:58",
+      "category": "attendance"
+    },
+    {
+      "id": "ACT-1798291602183-i9zv",
+      "actor": "HR Admin",
+      "action": "Generated Check-In/Out QR \"Daily Check-In / Check-Out\" at Head Office (100.35 km)",
+      "time": "08:26 PM",
+      "category": "attendance"
+    },
+    {
+      "id": "ACT-1798291579004-31i7",
+      "actor": "HR Admin",
+      "action": "Generated Check-In/Out QR \"Daily Check-In / Check-Out\" at Head Office (1.35 km)",
+      "time": "08:26 PM",
+      "category": "attendance"
+    },
+    {
+      "id": "ACT-1798291263431-tz1z",
+      "actor": "HR Admin",
+      "action": "Replied on ticket IT-00024",
+      "time": "08:21 PM",
+      "category": "ticket"
+    },
+    {
+      "id": "ACT-1798290781567",
+      "actor": "SITH",
+      "action": "Signed in from mobile app (HUAWEI ANE-LX2)",
+      "time": "2026-12-26 13:13:01",
+      "category": "security"
+    },
+    {
+      "id": "ACT-1798290654255",
+      "actor": "SITH",
+      "action": "Signed out from mobile app",
+      "time": "2026-12-26 13:10:54",
+      "category": "security"
+    },
+    {
+      "id": "ACT-1798290299070-2jev",
+      "actor": "HR Admin",
+      "action": "Replied on ticket IT-00024",
+      "time": "08:04 PM",
+      "category": "ticket"
+    },
+    {
+      "id": "ACT-1798290232126-0unb",
+      "actor": "HR Admin",
+      "action": "Replied on ticket IT-00024",
+      "time": "08:03 PM",
+      "category": "ticket"
+    },
+    {
+      "id": "ACT-1798288647072",
+      "actor": "SITH",
+      "action": "Submitted late arrival request for 2026-12-26 (08:30)",
+      "time": "Just now",
+      "category": "attendance"
+    },
+    {
+      "id": "ACT-1798288431494-mhsk",
+      "actor": "HR Admin",
+      "action": "Replied on ticket IT-00024",
+      "time": "07:33 PM",
+      "category": "ticket"
+    },
     {
       "id": "ACT-1798287392948",
       "actor": "SITH",
@@ -407,153 +718,6 @@
       "action": "Logged in as Kun amra (ROLE-ADMIN)",
       "time": "05:19 PM",
       "category": "security"
-    },
-    {
-      "id": "ACT-1798280370698-5oga",
-      "actor": "HR Admin",
-      "action": "Logged out (sith@gmail.com)",
-      "time": "05:19 PM",
-      "category": "security"
-    },
-    {
-      "id": "ACT-1798279470288-gjvv",
-      "actor": "HR Admin",
-      "action": "BLOCKED QR scan (SITH): Fake GPS detected",
-      "time": "05:04 PM",
-      "category": "security"
-    },
-    {
-      "id": "ACT-1798279417752-bbln",
-      "actor": "HR Admin",
-      "action": "Marked all notifications as read",
-      "time": "05:03 PM",
-      "category": "notification"
-    },
-    {
-      "id": "ACT-1798279411418-xbyg",
-      "actor": "HR Admin",
-      "action": "Logged in as SITH (ROLE-USER)",
-      "time": "05:03 PM",
-      "category": "security"
-    },
-    {
-      "id": "ACT-1798279389524-4dt3",
-      "actor": "HR Admin",
-      "action": "Logged out (sith@gmail.com)",
-      "time": "05:03 PM",
-      "category": "security"
-    },
-    {
-      "id": "ACT-1798279374961-9oiu",
-      "actor": "HR Admin",
-      "action": "Logged in as SITH (ROLE-USER)",
-      "time": "05:02 PM",
-      "category": "security"
-    },
-    {
-      "id": "ACT-1798279363177-ppag",
-      "actor": "HR Admin",
-      "action": "Logged out (kunamra@gmail.com)",
-      "time": "05:02 PM",
-      "category": "security"
-    },
-    {
-      "id": "ACT-1798279345936-sj4f",
-      "actor": "HR Admin",
-      "action": "Created user SITH (IT Support)",
-      "time": "05:02 PM",
-      "category": "user"
-    },
-    {
-      "id": "ACT-1798279278648-qsmc",
-      "actor": "HR Admin",
-      "action": "Applied HR Controller Admin Day-Off schedule to Kun amra",
-      "time": "05:01 PM",
-      "category": "attendance"
-    },
-    {
-      "id": "ACT-1798279277704-2dqi",
-      "actor": "HR Admin",
-      "action": "Applied HR Controller Admin Day-Off schedule to Kun amra",
-      "time": "05:01 PM",
-      "category": "attendance"
-    },
-    {
-      "id": "ACT-1798279274040-fi9n",
-      "actor": "HR Admin",
-      "action": "Set Kun amra 2026-12-07 to Working",
-      "time": "05:01 PM",
-      "category": "attendance"
-    },
-    {
-      "id": "ACT-1798279273322-4vot",
-      "actor": "HR Admin",
-      "action": "Set Kun amra 2026-12-07 to DayOff",
-      "time": "05:01 PM",
-      "category": "attendance"
-    },
-    {
-      "id": "ACT-1798279255788-8ze1",
-      "actor": "HR Admin",
-      "action": "Updated user Kun amra",
-      "time": "05:00 PM",
-      "category": "user"
-    },
-    {
-      "id": "ACT-1798278975568-0d6k",
-      "actor": "HR Admin",
-      "action": "Deleted Attendance QR QR-7147",
-      "time": "04:56 PM",
-      "category": "attendance"
-    },
-    {
-      "id": "ACT-1798278970720-rdli",
-      "actor": "HR Admin",
-      "action": "Generated Check-In/Out QR \"Daily Check-In / Check-Out\" at Head Office (0.2 km)",
-      "time": "04:56 PM",
-      "category": "attendance"
-    },
-    {
-      "id": "ACT-1798278855256-oshh",
-      "actor": "HR Admin",
-      "action": "Updated ticket IT-00024",
-      "time": "04:54 PM",
-      "category": "ticket"
-    },
-    {
-      "id": "ACT-1798278848744-7djq",
-      "actor": "HR Admin",
-      "action": "Replied on ticket IT-00024",
-      "time": "04:54 PM",
-      "category": "ticket"
-    },
-    {
-      "id": "ACT-1798278819433-u6lc",
-      "actor": "HR Admin",
-      "action": "Updated ticket IT-00024",
-      "time": "04:53 PM",
-      "category": "ticket"
-    },
-    {
-      "id": "ACT-1798278795280-0nh9",
-      "actor": "HR Admin",
-      "action": "Updated leave quotas for Kun amra",
-      "time": "04:53 PM",
-      "category": "leave"
-    },
-    {
-      "id": "ACT-1798278766480-kie4",
-      "actor": "HR Admin",
-      "action": "Created ticket IT-00024 for Kun amra",
-      "time": "04:52 PM",
-      "category": "ticket"
-    },
-    {
-      "id": "ACT-1798278302008-i2je",
-      "actor": "HR Admin",
-      "action": "Saved System Settings",
-      "time": "04:45 PM",
-      "category": "settings"
     }
   ],
   "settings": {

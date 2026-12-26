@@ -3,6 +3,7 @@ package com.hrmanagement.app.data.local
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -17,6 +18,7 @@ class TokenStore(private val context: Context) {
         private val KEY_SESSION_ID = stringPreferencesKey("session_id")
         private val KEY_BASE_URL = stringPreferencesKey("base_url")
         private val KEY_LANGUAGE = stringPreferencesKey("language")
+        private val KEY_NOTIFIED_IDS = stringSetPreferencesKey("notified_ids")
         const val DEFAULT_BASE_URL = "http://192.168.1.85:3000/"
     }
 
@@ -58,6 +60,18 @@ class TokenStore(private val context: Context) {
     suspend fun saveLanguage(lang: String) {
         context.dataStore.edit { prefs ->
             prefs[KEY_LANGUAGE] = lang
+        }
+    }
+
+    suspend fun getNotifiedIds(): Set<String> {
+        return context.dataStore.data.map { it[KEY_NOTIFIED_IDS] ?: emptySet() }.first()
+    }
+
+    suspend fun addNotifiedIds(ids: Collection<String>) {
+        if (ids.isEmpty()) return
+        context.dataStore.edit { prefs ->
+            val current = prefs[KEY_NOTIFIED_IDS] ?: emptySet()
+            prefs[KEY_NOTIFIED_IDS] = (current + ids).toList().takeLast(200).toSet()
         }
     }
 

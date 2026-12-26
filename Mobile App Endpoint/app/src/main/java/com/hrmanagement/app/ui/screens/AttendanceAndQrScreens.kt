@@ -5,12 +5,16 @@ import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import android.location.Location
 import android.os.Build
+import android.util.Log
+import android.util.Size as AndroidSize
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.core.*
@@ -48,7 +52,10 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
+import com.google.android.gms.tasks.CancellationTokenSource
+import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import com.hrmanagement.app.ui.components.HrCard
 import com.hrmanagement.app.ui.components.NavyHeader
@@ -251,23 +258,58 @@ fun QrScannerScreen(
         }
     }
 
-    fun fetchLocationAndSend(token: String) {
-        val fused = LocationServices.getFusedLocationProviderClient(context)
-        fused.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
-            .addOnSuccessListener { location: Location? ->
-                val isMock = if (location != null) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        location.isMock
-                    } else {
-                        @Suppress("DEPRECATION")
-                        location.isFromMockProvider
-                    }
-                } else false
+    fun extractQrToken(raw: String): String {
+        val trimmed = raw.trim()
+        val match = Regex("HRQR-[A-Z0-9]+", RegexOption.IGNORE_CASE).find(trimmed)
+        return match?.value?.uppercase() ?: trimmed
+    }
 
-                onSubmitScan(token, location?.latitude, location?.longitude, isMock)
+    fun fetchLocationAndSend(rawValue: String) {
+        val token = extractQrToken(rawValue)
+        Log.d("HR_QR", "Detected QR raw=$rawValue token=$token")
+        val fused = LocationServices.getFusedLocationProviderClient(context)
+        var sent = false
+
+        fun sendWithLocation(location: Location?) {
+            if (sent) return
+            sent = true
+            val isMock = if (location != null) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    location.isMock
+                } else {
+                    @Suppress("DEPRECATION")
+                    location.isFromMockProvider
+                }
+            } else false
+            Log.d("HR_QR", "Submitting QR scan lat=${location?.latitude} lng=${location?.longitude} mock=$isMock")
+            onSubmitScan(token, location?.latitude, location?.longitude, isMock)
+        }
+
+        // First check lastLocation for fast indoor fallback, then try fresh location
+        val cts = CancellationTokenSource()
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            if (!sent) {
+                cts.cancel()
+                fused.lastLocation
+                    .addOnSuccessListener { lastLoc -> sendWithLocation(lastLoc) }
+                    .addOnFailureListener { sendWithLocation(null) }
+            }
+        }, 3000L)
+
+        fused.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, cts.token)
+            .addOnSuccessListener { location: Location? ->
+                if (location != null) {
+                    sendWithLocation(location)
+                } else {
+                    fused.lastLocation
+                        .addOnSuccessListener { lastLoc -> sendWithLocation(lastLoc) }
+                        .addOnFailureListener { sendWithLocation(null) }
+                }
             }
             .addOnFailureListener {
-                onSubmitScan(token, null, null, false)
+                fused.lastLocation
+                    .addOnSuccessListener { lastLoc -> sendWithLocation(lastLoc) }
+                    .addOnFailureListener { sendWithLocation(null) }
             }
     }
 
@@ -291,17 +333,32 @@ fun QrScannerScreen(
             // Fullscreen Camera Viewfinder
             AndroidView(
                 factory = { ctx ->
-                    val previewView = PreviewView(ctx)
+                    val previewView = PreviewView(ctx).apply {
+                        implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+                        scaleType = PreviewView.ScaleType.FILL_CENTER
+                    }
                     val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
                     val executor = Executors.newSingleThreadExecutor()
-                    val scanner = BarcodeScanning.getClient()
+                    val options = BarcodeScannerOptions.Builder()
+                        .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+                        .build()
+                    val scanner = BarcodeScanning.getClient(options)
 
                     cameraProviderFuture.addListener({
                         val cameraProvider = cameraProviderFuture.get()
                         val preview = Preview.Builder().build().also {
                             it.surfaceProvider = previewView.surfaceProvider
                         }
+                        val resolutionSelector = ResolutionSelector.Builder()
+                            .setResolutionStrategy(
+                                ResolutionStrategy(
+                                    AndroidSize(1280, 720),
+                                    ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER
+                                )
+                            )
+                            .build()
                         val analysis = ImageAnalysis.Builder()
+                            .setResolutionSelector(resolutionSelector)
                             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                             .build()
                             .also { imageAnalysis ->
@@ -317,7 +374,9 @@ fun QrScannerScreen(
                                                 val value = barcodes.firstOrNull()?.rawValue
                                                 if (!value.isNullOrBlank() && !scanLocked) {
                                                     scanLocked = true
-                                                    fetchLocationAndSend(value)
+                                                    ContextCompat.getMainExecutor(ctx).execute {
+                                                        fetchLocationAndSend(value)
+                                                    }
                                                 }
                                             }
                                             .addOnCompleteListener { imageProxy.close() }
@@ -521,6 +580,14 @@ fun QrScannerScreen(
                                 StatusBadge(rec.attendanceStatus)
                             }
                             Text(rec.note, fontSize = 13.sp, color = TextSecondary)
+                        } ?: state.lastQrError?.let { err ->
+                            Text(
+                                text = if (isKh) "ស្កេនមិនជោគជ័យ" else "Scan Failed",
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 15.sp,
+                                color = RedText
+                            )
+                            Text(err, fontSize = 13.sp, color = RedText)
                         } ?: run {
                             Text(
                                 text = if (isKh) "ការស្កេនត្រូវបានបញ្ចប់" else "Scan processed",

@@ -165,6 +165,7 @@ type Action =
       expiresInHours: number;
       workStartTime?: string;
       workEndTime?: string;
+      qrType?: "Auto" | "Check-In" | "Check-Out";
     }
   | { type: "TOGGLE_QR"; id: string }
   | { type: "DELETE_QR"; id: string }
@@ -670,6 +671,7 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
         expiresAt: `Valid for ${action.expiresInHours}h`,
         workStartTime: action.workStartTime || "08:00",
         workEndTime: action.workEndTime || "17:00",
+        qrType: action.qrType || "Auto",
         active: true,
         scannedBy: [],
       };
@@ -719,7 +721,10 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
       );
 
       const resolvedAction: "Check-In" | "Check-Out" =
-        action.forceAction === "Check-In" || action.forceAction === "Check-Out"
+        qr.qrType === "Check-In" || qr.qrType === "Check-Out"
+          ? qr.qrType
+          : action.forceAction === "Check-In" ||
+            action.forceAction === "Check-Out"
           ? action.forceAction
           : lastTodayLog?.action === "Check-In"
           ? "Check-Out"
@@ -938,6 +943,7 @@ export function HRStoreProvider({ children }: { children: React.ReactNode }) {
 
   const hydratedRef = useRef(false);
   const skipNextSaveRef = useRef(true);
+  const lastServerSnapshotRef = useRef("");
 
   useEffect(() => {
     try {
@@ -976,9 +982,11 @@ export function HRStoreProvider({ children }: { children: React.ReactNode }) {
               localData.tickets.length > 0 ||
               localData.qrCodes.length > 0);
           skipNextSaveRef.current = !useLocal;
+          const nextState = useLocal ? localData : json.data;
+          lastServerSnapshotRef.current = JSON.stringify(nextState);
           dispatch({
             type: "HYDRATE",
-            payload: useLocal ? localData : json.data,
+            payload: nextState,
           });
           setDbStatus("connected");
         } else if (active) {
@@ -1018,6 +1026,9 @@ export function HRStoreProvider({ children }: { children: React.ReactNode }) {
         });
         const json = (await res.json()) as { ok: boolean };
         if (!cancelled) {
+          if (json.ok) {
+            lastServerSnapshotRef.current = JSON.stringify(state);
+          }
           setDbStatus(json.ok ? "connected" : "error");
         }
       } catch {
@@ -1029,6 +1040,29 @@ export function HRStoreProvider({ children }: { children: React.ReactNode }) {
       cancelled = true;
     };
   }, [state]);
+
+  // Live background sync from /api/hr every 5s so mobile app changes appear without reload
+  useEffect(() => {
+    const interval = setInterval(async () => {
+      if (!hydratedRef.current || document.visibilityState !== "visible") return;
+      try {
+        const res = await fetch("/api/hr", { cache: "no-store" });
+        const json = (await res.json()) as { ok: boolean; data?: HRAdminState };
+        if (json.ok && json.data) {
+          const incomingStr = JSON.stringify(json.data);
+          if (incomingStr !== lastServerSnapshotRef.current) {
+            lastServerSnapshotRef.current = incomingStr;
+            skipNextSaveRef.current = true;
+            dispatch({ type: "HYDRATE", payload: json.data });
+            setDbStatus("connected");
+          }
+        }
+      } catch {
+        // ignore transient poll error
+      }
+    }, 5000);
+    return () => clearInterval(interval);
+  }, []);
 
   // Apply Light / Dark / System theme to <html>
   useEffect(() => {

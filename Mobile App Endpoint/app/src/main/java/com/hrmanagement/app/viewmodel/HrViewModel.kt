@@ -3,13 +3,18 @@ package com.hrmanagement.app.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.hrmanagement.app.HrNotificationBus
 import com.hrmanagement.app.data.local.TokenStore
 import com.hrmanagement.app.data.model.*
 import com.hrmanagement.app.data.repository.HrRepository
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 data class HrUiState(
@@ -29,7 +34,8 @@ data class HrUiState(
     val notifications: List<NotificationItem> = emptyList(),
     val unreadNotifications: Int = 0,
     val sessions: List<ActiveSessionItem> = emptyList(),
-    val lastQrScanResult: QrScanResponse? = null
+    val lastQrScanResult: QrScanResponse? = null,
+    val lastQrError: String? = null
 )
 
 class HrViewModel(application: Application) : AndroidViewModel(application) {
@@ -72,6 +78,21 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             tokenStore.baseUrlFlow.collect { url ->
                 _uiState.update { it.copy(baseUrl = url) }
+            }
+        }
+        viewModelScope.launch {
+            HrNotificationBus.newNotificationEvents.collect {
+                if (_uiState.value.isLoggedIn) {
+                    refreshAll()
+                }
+            }
+        }
+        viewModelScope.launch {
+            while (isActive) {
+                delay(6_000L)
+                if (_uiState.value.isLoggedIn && !_uiState.value.isLoading) {
+                    refreshAll()
+                }
             }
         }
     }
@@ -159,13 +180,43 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun refreshAll() {
-        loadHome()
-        loadAttendance()
-        loadLeave()
-        loadTickets()
-        loadWorkTasks()
-        loadNotifications()
-        loadSessions()
+        viewModelScope.launch {
+            coroutineScope {
+                val homeJob = async { repository.getHome() }
+                val attJob = async { repository.getAttendance() }
+                val leaveJob = async { repository.getLeave() }
+                val ticketJob = async {
+                    val statusParam = if (_uiState.value.ticketStatusFilter == "All") null else _uiState.value.ticketStatusFilter
+                    repository.getTickets(_uiState.value.ticketScope, statusParam)
+                }
+                val workJob = async { repository.getWorkTasks() }
+                val notifJob = async { repository.getNotifications() }
+                val sessJob = async { repository.getSessions() }
+
+                val homeRes = homeJob.await().getOrNull()
+                val attRes = attJob.await().getOrNull()
+                val leaveRes = leaveJob.await().getOrNull()
+                val ticketRes = ticketJob.await().getOrNull()
+                val workRes = workJob.await().getOrNull()
+                val notifRes = notifJob.await().getOrNull()
+                val sessRes = sessJob.await().getOrNull()
+
+                _uiState.update { current ->
+                    current.copy(
+                        home = homeRes ?: current.home,
+                        attendance = attRes ?: current.attendance,
+                        leave = leaveRes ?: current.leave,
+                        tickets = ticketRes ?: current.tickets,
+                        workTasks = workRes?.tasks ?: current.workTasks,
+                        notifications = notifRes?.notifications ?: current.notifications,
+                        unreadNotifications = notifRes?.unreadCount
+                            ?: homeRes?.summary?.unreadNotifications
+                            ?: current.unreadNotifications,
+                        sessions = sessRes?.sessions ?: current.sessions
+                    )
+                }
+            }
+        }
     }
 
     fun loadHome() {
@@ -196,13 +247,14 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
         isMockLocation: Boolean
     ) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
+            _uiState.update { it.copy(isLoading = true, lastQrError = null) }
             repository.submitQrScan(qrToken, latitude, longitude, isMockLocation).fold(
                 onSuccess = { res ->
                     _uiState.update {
                         it.copy(
                             isLoading = false,
                             lastQrScanResult = res,
+                            lastQrError = null,
                             toastMessage = "${res.record?.action}: ${res.record?.attendanceStatus} (${res.record?.note})",
                             isErrorToast = false
                         )
@@ -211,10 +263,13 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
                     loadAttendance()
                 },
                 onFailure = { err ->
+                    val msg = err.message ?: "QR scan failed"
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            toastMessage = err.message ?: "QR scan failed",
+                            lastQrScanResult = null,
+                            lastQrError = msg,
+                            toastMessage = msg,
                             isErrorToast = true
                         )
                     }

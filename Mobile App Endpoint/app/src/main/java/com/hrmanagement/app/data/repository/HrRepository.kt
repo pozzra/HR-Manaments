@@ -16,7 +16,9 @@ class HrRepository(
 
     private suspend fun api(): HrApiService {
         val baseUrl = tokenStore.getBaseUrl()
-        return ApiClient.create(tokenStore, baseUrl, onUnauthorized)
+        val token = tokenStore.getToken()
+        ApiClient.setToken(token)
+        return ApiClient.getService(tokenStore, baseUrl, onUnauthorized)
     }
 
     private fun <T> parseError(response: Response<T>): String {
@@ -53,6 +55,7 @@ class HrRepository(
         val result = safeCall { it.login(req) }
         result.onSuccess { data ->
             if (data.ok && !data.token.isNullOrBlank() && !data.sessionId.isNullOrBlank()) {
+                ApiClient.setToken(data.token)
                 tokenStore.saveSession(data.token, data.sessionId)
             }
         }
@@ -61,6 +64,7 @@ class HrRepository(
 
     suspend fun logout(): Result<GenericResponse> {
         val res = safeCall { it.logout() }
+        ApiClient.setToken(null)
         tokenStore.clearSession()
         return res
     }
