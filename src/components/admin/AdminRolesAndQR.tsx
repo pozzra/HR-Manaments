@@ -35,6 +35,7 @@ const ALL_PERMISSIONS: { key: RolePermissionKey; label: string; kh: string }[] =
   { key: "roles", label: "Manage System Roles", kh: "គ្រប់គ្រងតួនាទី" },
   { key: "security", label: "Security & Sessions", kh: "សុវត្ថិភាព" },
   { key: "settings", label: "System Settings", kh: "ការកំណត់ប្រព័ន្ធ" },
+  { key: "apiGateway", label: "API Gateway (Show / Hide)", kh: "API Gateway (បង្ហាញ / លាក់)" },
 ];
 
 /* -------------------------------------------------------------------------- */

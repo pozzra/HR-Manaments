@@ -15,7 +15,8 @@ export type RolePermissionKey =
   | "settings"
   | "qrAttendance"
   | "roles"
-  | "work";
+  | "work"
+  | "apiGateway";
 
 export type WorkTaskStatus = "Pending" | "Processing" | "Completed";
 
@@ -93,6 +94,7 @@ export const DEFAULT_ROLES: SystemRole[] = [
       "qrAttendance",
       "roles",
       "work",
+      "apiGateway",
     ],
     defaultDayOffWeekdays: [0],
     isSystemDefault: true,

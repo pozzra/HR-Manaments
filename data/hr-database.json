@@ -16,9 +16,13 @@
         "settings",
         "qrAttendance",
         "roles",
-        "work"
+        "work",
+        "apiGateway"
       ],
-      "isSystemDefault": true
+      "isSystemDefault": true,
+      "defaultDayOffWeekdays": [
+        0
+      ]
     },
     {
       "id": "ROLE-HR",
@@ -308,6 +312,13 @@
   ],
   "activities": [
     {
+      "id": "ACT-1798282998107-jx8p",
+      "actor": "HR Admin",
+      "action": "Updated role HR Controller Admin",
+      "time": "06:03 PM",
+      "category": "security"
+    },
+    {
       "id": "ACT-1798282334763-d4ae",
       "actor": "HR Admin",
       "action": "Logged in as Kun amra (ROLE-ADMIN)",
@@ -508,13 +519,6 @@
       "actor": "HR Admin",
       "action": "Saved System Settings",
       "time": "04:45 PM",
-      "category": "settings"
-    },
-    {
-      "id": "ACT-1798278294447-yx0g",
-      "actor": "HR Admin",
-      "action": "Saved System Settings",
-      "time": "04:44 PM",
       "category": "settings"
     }
   ],

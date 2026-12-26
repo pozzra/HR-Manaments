@@ -251,8 +251,9 @@ export function SecuritySessionsSection({
 }: {
   onNotify: (msg: string, variant?: "success" | "error") => void;
 }) {
-  const { state, dispatch } = useHRStore();
+  const { state, dispatch, hasPermission } = useHRStore();
   const t = getT(state.language);
+  const canViewApiGateway = hasPermission("apiGateway");
 
   const [confirmState, setConfirmState] = useState<{
     open: boolean;
@@ -393,8 +394,9 @@ export function SystemSettingsSection({
 }: {
   onNotify: (msg: string, variant?: "success" | "error") => void;
 }) {
-  const { state, dispatch } = useHRStore();
+  const { state, dispatch, hasPermission } = useHRStore();
   const t = getT(state.language);
+  const canViewApiGateway = hasPermission("apiGateway");
 
   const [draft, setDraft] = useState(state.settings);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -674,7 +676,7 @@ export function SystemSettingsSection({
       />
       </div>
 
-      <ApiGatewayPanel onNotify={onNotify} />
+      {canViewApiGateway && <ApiGatewayPanel onNotify={onNotify} />}
     </div>
   );
 }
