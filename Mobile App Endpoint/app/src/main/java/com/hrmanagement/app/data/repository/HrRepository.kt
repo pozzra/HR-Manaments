@@ -121,8 +121,13 @@ class HrRepository(
         it.createTicket(CreateTicketBody(title, supportType, issueType, priority, description))
     }
 
-    suspend fun replyTicket(ticketId: String, message: String): Result<SingleTicketResponse> =
-        safeCall { it.replyTicket(ticketId, ReplyBody(message)) }
+    suspend fun replyTicket(
+        ticketId: String,
+        message: String,
+        imageUrl: String? = null,
+        voiceUrl: String? = null
+    ): Result<SingleTicketResponse> =
+        safeCall { it.replyTicket(ticketId, ReplyBody(message, imageUrl, voiceUrl)) }
 
     suspend fun getWorkTasks(): Result<WorkTasksResponse> = safeCall { it.getWorkTasks() }
 

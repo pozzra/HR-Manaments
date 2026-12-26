@@ -141,7 +141,13 @@ type Action =
     }
   | { type: "UPDATE_TICKET"; id: string; patch: Partial<HelpDeskTicket> }
   | { type: "DELETE_TICKET"; id: string }
-  | { type: "ADD_TICKET_REPLY"; id: string; message: string }
+  | {
+      type: "ADD_TICKET_REPLY";
+      id: string;
+      message: string;
+      imageUrl?: string;
+      voiceUrl?: string;
+    }
   | {
       type: "ADD_NOTIFICATION";
       notif: Omit<NotificationItem, "id" | "time" | "unread">;
@@ -532,8 +538,17 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
         author: "HR / IT Admin",
         role: "Admin" as const,
         message: action.message,
+        ...(action.imageUrl ? { imageUrl: action.imageUrl } : {}),
+        ...(action.voiceUrl ? { voiceUrl: action.voiceUrl } : {}),
         time: nowStr(),
       };
+      const notifMsg =
+        action.message ||
+        (action.voiceUrl
+          ? "Sent a voice message"
+          : action.imageUrl
+          ? "Sent an image"
+          : "New reply");
       return withActivity(
         {
           ...state,
@@ -544,7 +559,7 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
             {
               id: `N-${Date.now()}`,
               title: `Admin replied on ${action.id}`,
-              message: action.message,
+              message: notifMsg,
               target: targetTicket?.requesterName || "All Mobile Users",
               type: "IT Update",
               time: "Just now",

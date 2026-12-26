@@ -220,6 +220,8 @@ data class TicketReply(
     val author: String = "",
     val role: String = "Employee",
     val message: String = "",
+    val imageUrl: String? = null,
+    val voiceUrl: String? = null,
     val time: String = ""
 )
 
@@ -264,7 +266,9 @@ data class SingleTicketResponse(
 )
 
 data class ReplyBody(
-    val message: String
+    val message: String,
+    val imageUrl: String? = null,
+    val voiceUrl: String? = null
 )
 
 data class WorkTask(

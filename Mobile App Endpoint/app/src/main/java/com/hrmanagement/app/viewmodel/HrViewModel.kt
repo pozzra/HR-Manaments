@@ -367,9 +367,14 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun replyTicket(ticketId: String, message: String) {
+    fun replyTicket(
+        ticketId: String,
+        message: String,
+        imageUrl: String? = null,
+        voiceUrl: String? = null
+    ) {
         viewModelScope.launch {
-            repository.replyTicket(ticketId, message).fold(
+            repository.replyTicket(ticketId, message, imageUrl, voiceUrl).fold(
                 onSuccess = {
                     _uiState.update { it.copy(toastMessage = "Reply sent") }
                     loadTickets()

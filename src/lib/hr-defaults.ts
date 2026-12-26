@@ -183,6 +183,8 @@ export interface TicketReply {
   author: string;
   role: "Admin" | "Employee";
   message: string;
+  imageUrl?: string;
+  voiceUrl?: string;
   time: string;
 }
 

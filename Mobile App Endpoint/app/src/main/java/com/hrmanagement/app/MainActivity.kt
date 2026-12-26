@@ -170,7 +170,9 @@ class MainActivity : ComponentActivity() {
                                                 state = state,
                                                 onChangeFilter = vm::loadTickets,
                                                 onCreateTicket = vm::createTicket,
-                                                onReplyTicket = vm::replyTicket
+                                                onReplyTicket = { id, msg, img, voice ->
+                                                    vm.replyTicket(id, msg, img, voice)
+                                                }
                                             )
                                             AppRoute.MORE -> MoreScreen(
                                                 state = state,

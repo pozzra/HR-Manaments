@@ -10,11 +10,17 @@ export async function POST(
     if (!auth.ok) return auth.response;
 
     const { id } = await context.params;
-    const body = (await request.json()) as { message?: string };
+    const body = (await request.json()) as {
+      message?: string;
+      imageUrl?: string;
+      voiceUrl?: string;
+    };
     const message = (body.message || "").trim();
+    const imageUrl = body.imageUrl?.trim() || undefined;
+    const voiceUrl = body.voiceUrl?.trim() || undefined;
 
-    if (!message) {
-      return jsonError("Reply message is required", 400);
+    if (!message && !imageUrl && !voiceUrl) {
+      return jsonError("Reply message, image, or voice is required", 400);
     }
 
     const { db, user } = auth.ctx;
@@ -28,15 +34,20 @@ export async function POST(
       author: user.name,
       role: "Employee" as const,
       message,
+      ...(imageUrl ? { imageUrl } : {}),
+      ...(voiceUrl ? { voiceUrl } : {}),
       time: "Just now",
     };
+
+    const notifText =
+      message || (voiceUrl ? "Sent a voice message" : "Sent an image");
 
     ticket.replies = [...ticket.replies, reply];
     db.notifications = [
       {
         id: `NOTIF-${Date.now()}`,
         title: `${user.name} replied on ${ticket.id}`,
-        message,
+        message: notifText,
         target: "All Mobile Users",
         type: "IT Update",
         time: "Just now",

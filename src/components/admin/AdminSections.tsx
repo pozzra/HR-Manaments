@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   Plus,
   Search,
@@ -17,6 +17,9 @@ import {
   Phone,
   Calendar,
   Camera,
+  ImagePlus,
+  Mic,
+  Square,
 } from "lucide-react";
 import {
   useHRStore,
@@ -1887,7 +1890,56 @@ export function HelpDeskSection({
   const [search, setSearch] = useState(initialSearch);
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
+  const [replyImageUrl, setReplyImageUrl] = useState<string | undefined>(undefined);
+  const [replyVoiceUrl, setReplyVoiceUrl] = useState<string | undefined>(undefined);
+  const [isRecording, setIsRecording] = useState(false);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
   const [deleteTicketId, setDeleteTicketId] = useState<string | null>(null);
+
+  const handleReplyImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setReplyImageUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const toggleVoiceRecording = async () => {
+    if (isRecording) {
+      mediaRecorderRef.current?.stop();
+      setIsRecording(false);
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      audioChunksRef.current = [];
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) audioChunksRef.current.push(ev.data);
+      };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((tr) => tr.stop());
+        const blob = new Blob(audioChunksRef.current, { type: "audio/webm" });
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === "string") {
+            setReplyVoiceUrl(reader.result);
+          }
+        };
+        reader.readAsDataURL(blob);
+      };
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setIsRecording(true);
+    } catch {
+      onNotify("Microphone permission denied or unavailable", "error");
+    }
+  };
 
   // Create Ticket Form
   const [newTitle, setNewTitle] = useState("");
@@ -2241,16 +2293,97 @@ export function HelpDeskSection({
                       <span>{r.author}</span>
                       <span className="text-slate-400">{r.time}</span>
                     </div>
-                    <p className="text-slate-800">{r.message}</p>
+                    {r.message && <p className="text-slate-800">{r.message}</p>}
+                    {r.imageUrl && (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={r.imageUrl}
+                        alt="Attachment"
+                        className="mt-2 max-h-52 rounded-lg border border-slate-200 object-cover"
+                      />
+                    )}
+                    {r.voiceUrl && (
+                      <audio
+                        controls
+                        src={r.voiceUrl}
+                        className="mt-2 w-full h-9"
+                      />
+                    )}
                   </div>
                 ))
               )}
             </div>
 
-            <div className="p-4 border-t border-[#E2E8F0] flex gap-2">
+            {(replyImageUrl || replyVoiceUrl) && (
+              <div className="px-4 pt-2 flex flex-wrap items-center gap-2 border-t border-slate-100">
+                {replyImageUrl && (
+                  <div className="relative">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={replyImageUrl}
+                      alt="Preview"
+                      className="w-14 h-14 rounded-lg object-cover border border-slate-200"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setReplyImageUrl(undefined)}
+                      className="absolute -top-1.5 -right-1.5 bg-rose-600 text-white rounded-full p-0.5 cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                )}
+                {replyVoiceUrl && (
+                  <div className="flex items-center gap-2 bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-2.5 py-1">
+                    <audio controls src={replyVoiceUrl} className="h-8 w-44" />
+                    <button
+                      type="button"
+                      onClick={() => setReplyVoiceUrl(undefined)}
+                      className="text-rose-600 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="p-4 border-t border-[#E2E8F0] flex items-center gap-2">
+              <label
+                title="Attach Image"
+                className="p-2 rounded-xl bg-[#F5F7FB] hover:bg-slate-200/70 border border-[#E2E8F0] text-slate-600 cursor-pointer shrink-0"
+              >
+                <ImagePlus className="w-4 h-4" />
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleReplyImageUpload}
+                  className="hidden"
+                />
+              </label>
+              <button
+                type="button"
+                title={isRecording ? "Stop Recording" : "Record Voice"}
+                onClick={toggleVoiceRecording}
+                className={`p-2 rounded-xl border cursor-pointer shrink-0 ${
+                  isRecording
+                    ? "bg-[#FEE8E6] border-rose-300 text-[#C53030] animate-pulse"
+                    : "bg-[#F5F7FB] hover:bg-slate-200/70 border-[#E2E8F0] text-slate-600"
+                }`}
+              >
+                {isRecording ? (
+                  <Square className="w-4 h-4" />
+                ) : (
+                  <Mic className="w-4 h-4" />
+                )}
+              </button>
               <input
                 type="text"
-                placeholder={t.helpdesk.replyPlaceholder}
+                placeholder={
+                  isRecording
+                    ? "Recording voice..."
+                    : t.helpdesk.replyPlaceholder
+                }
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
                 className="flex-1 bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs"
@@ -2258,13 +2391,18 @@ export function HelpDeskSection({
               <button
                 type="button"
                 onClick={() => {
-                  if (!replyText.trim()) return;
+                  if (!replyText.trim() && !replyImageUrl && !replyVoiceUrl)
+                    return;
                   dispatch({
                     type: "ADD_TICKET_REPLY",
                     id: selectedTicket.id,
                     message: replyText.trim(),
+                    imageUrl: replyImageUrl,
+                    voiceUrl: replyVoiceUrl,
                   });
                   setReplyText("");
+                  setReplyImageUrl(undefined);
+                  setReplyVoiceUrl(undefined);
                   onNotify("Reply sent & notification pushed");
                 }}
                 className="px-4 py-2 rounded-xl bg-[#0C2D6B] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
