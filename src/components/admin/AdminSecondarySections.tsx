@@ -23,6 +23,7 @@ import {
 } from "@/lib/hr-store";
 import { getT } from "@/lib/i18n";
 import { ConfirmModal } from "./ConfirmModal";
+import { ApiGatewayPanel } from "./ApiGatewayPanel";
 
 /* -------------------------------------------------------------------------- */
 /* 6. NOTIFICATIONS & BROADCAST CENTER                                        */
@@ -422,7 +423,8 @@ export function SystemSettingsSection({
   ];
 
   return (
-    <div className="bg-white rounded-2xl p-6 border border-[#E2E8F0] shadow-xs space-y-5 max-w-2xl">
+    <div className="space-y-6">
+      <div className="bg-white rounded-2xl p-6 border border-[#E2E8F0] shadow-xs space-y-5 max-w-2xl">
       <h2 className="text-sm font-bold text-[#0C2D6B]">{t.settings.title}</h2>
 
       {/* Company Logo Upload */}
@@ -670,6 +672,9 @@ export function SystemSettingsSection({
         }}
         onCancel={() => setConfirmReset(false)}
       />
+      </div>
+
+      <ApiGatewayPanel onNotify={onNotify} />
     </div>
   );
 }
