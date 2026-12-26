@@ -26,8 +26,8 @@ A modern, full-stack **HR Admin Controller** web application built with **Next.j
   - **Light**, **Dark**, and **System** theme modes in System Settings.
 - **Persistent Server Database**
   - Local development stores state in `data/hr-database.json` via `/api/hr` (`GET`, `PUT`, `DELETE`).
-  - Vercel stores state in the Supabase `hr_app_state` table because function filesystems are temporary and isolated per instance.
-  - Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in Vercel. Apply `supabase/migrations/20261227000000_create_hr_app_state.sql` in the connected Supabase project's SQL Editor before deploying this storage change. The first request seeds an empty table from `data/hr-database.json`.
+  - Vercel stores state in the Neon Postgres `hr_app_state` table through the Vercel Marketplace integration. The app creates the table automatically and seeds it from `data/hr-database.json` when empty.
+  - Neon’s Free plan has monthly compute, storage, and network limits; see [Neon’s plan details](https://neon.com/docs/introduction/plans).
 
 ---
 

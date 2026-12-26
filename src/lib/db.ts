@@ -1,5 +1,6 @@
 import fs from "fs/promises";
 import path from "path";
+import { neon } from "@neondatabase/serverless";
 import type { HRAdminState } from "./hr-defaults";
 import { EMPTY_HR_STATE } from "./hr-empty";
 
@@ -7,9 +8,7 @@ const IS_VERCEL = process.env.VERCEL === "1";
 const SEED_FILE = path.join(process.cwd(), "data", "hr-database.json");
 const DB_DIR = path.join(process.cwd(), "data");
 const DB_FILE = path.join(DB_DIR, "hr-database.json");
-const SUPABASE_URL = process.env.SUPABASE_URL?.replace(/\/$/, "");
-const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const STATE_TABLE = "hr_app_state";
+const DATABASE_URL = process.env.DATABASE_URL || process.env.POSTGRES_URL;
 const STATE_ID = "primary";
 
 function isUsableDatabase(value: unknown): value is HRAdminState {
@@ -32,71 +31,69 @@ async function readSeedFile(): Promise<HRAdminState | null> {
   }
 }
 
-function requireSupabaseConfig() {
-  if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) {
-    throw new Error(
-      "Persistent database is not configured. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY."
-    );
-  }
-  return { url: SUPABASE_URL, key: SUPABASE_SERVICE_KEY };
-}
-
-async function supabaseRequest<T>(route: string, init?: RequestInit): Promise<T> {
-  const { url, key } = requireSupabaseConfig();
-  const response = await fetch(`${url}/rest/v1/${route}`, {
-    ...init,
-    cache: "no-store",
-    headers: {
-      apikey: key,
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-      ...init?.headers,
-    },
-  });
-
-  if (!response.ok) {
-    // Do not include provider response bodies: they can contain project details.
-    throw new Error(`Persistent database request failed (${response.status}).`);
+function getPostgresClient() {
+  if (!DATABASE_URL) {
+    throw new Error("The Vercel Neon database is not connected to this deployment.");
   }
 
-  if (response.status === 204) return undefined as T;
-  return (await response.json()) as T;
+  return neon(DATABASE_URL);
 }
 
-type StoredStateRow = { data: HRAdminState };
+let schemaReady: Promise<void> | null = null;
 
-async function readSupabaseState(): Promise<HRAdminState | null> {
-  const rows = await supabaseRequest<StoredStateRow[]>(
-    `${STATE_TABLE}?id=eq.${STATE_ID}&select=data`
-  );
-  return rows.length > 0 && isUsableDatabase(rows[0].data)
-    ? rows[0].data
-    : null;
+async function ensureStateTable() {
+  if (!schemaReady) {
+    schemaReady = (async () => {
+      const sql = getPostgresClient();
+      await sql`
+        CREATE TABLE IF NOT EXISTS public.hr_app_state (
+          id TEXT PRIMARY KEY CHECK (id = 'primary'),
+          data JSONB NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+      `;
+    })();
+  }
+
+  try {
+    await schemaReady;
+  } catch (error) {
+    schemaReady = null;
+    throw error;
+  }
 }
 
-async function seedSupabaseState() {
+async function readNeonState(): Promise<HRAdminState | null> {
+  await ensureStateTable();
+  const sql = getPostgresClient();
+  const rows = await sql`
+    SELECT data
+    FROM public.hr_app_state
+    WHERE id = ${STATE_ID}
+    LIMIT 1
+  `;
+  const data = rows[0]?.data as unknown;
+  return isUsableDatabase(data) ? data : null;
+}
+
+async function seedNeonState() {
   const seed = (await readSeedFile()) ?? EMPTY_HR_STATE;
-  await supabaseRequest(
-    `${STATE_TABLE}?on_conflict=id`,
-    {
-      method: "POST",
-      headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
-      body: JSON.stringify({
-        id: STATE_ID,
-        data: seed,
-        updated_at: new Date().toISOString(),
-      }),
-    }
-  );
+  await ensureStateTable();
+  const sql = getPostgresClient();
+  await sql`
+    INSERT INTO public.hr_app_state (id, data, updated_at)
+    VALUES (${STATE_ID}, ${JSON.stringify(seed)}::jsonb, now())
+    ON CONFLICT (id) DO NOTHING
+  `;
 
   // Another function instance may have initialized the row at the same time.
-  return (await readSupabaseState()) ?? seed;
+  return (await readNeonState()) ?? seed;
 }
 
 export async function readDatabase(): Promise<HRAdminState> {
   if (IS_VERCEL) {
-    const stored = await readSupabaseState();
-    return stored ?? seedSupabaseState();
+    const stored = await readNeonState();
+    return stored ?? seedNeonState();
   }
 
   try {
@@ -122,18 +119,14 @@ async function writeLocalDatabase(data: HRAdminState): Promise<void> {
 
 export async function writeDatabase(data: HRAdminState): Promise<void> {
   if (IS_VERCEL) {
-    await supabaseRequest(
-      `${STATE_TABLE}?on_conflict=id`,
-      {
-        method: "POST",
-        headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-        body: JSON.stringify({
-          id: STATE_ID,
-          data,
-          updated_at: new Date().toISOString(),
-        }),
-      }
-    );
+    await ensureStateTable();
+    const sql = getPostgresClient();
+    await sql`
+      INSERT INTO public.hr_app_state (id, data, updated_at)
+      VALUES (${STATE_ID}, ${JSON.stringify(data)}::jsonb, now())
+      ON CONFLICT (id)
+      DO UPDATE SET data = EXCLUDED.data, updated_at = now()
+    `;
     return;
   }
 
