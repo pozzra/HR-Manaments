@@ -8,14 +8,17 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -25,10 +28,10 @@ import com.hrmanagement.app.ui.theme.*
 @Composable
 fun StatusBadge(status: String) {
     val (targetBg, fg) = when (status.lowercase()) {
-        "present", "approved", "active", "open", "completed" -> GreenBg to GreenText
-        "late", "in progress", "pending", "processing" -> YellowBg to YellowText
+        "present", "approved", "active", "open", "completed", "on time" -> GreenBg to GreenText
+        "late", "in progress", "pending", "processing", "medium" -> YellowBg to YellowText
         "absent", "rejected", "urgent", "high", "inactive" -> RedBg to RedText
-        else -> Color(0xFFE2E8F0) to TextPrimary
+        else -> BlueSoftBg to AccentBlue
     }
     val bg by animateColorAsState(targetValue = targetBg, label = "badgeBg")
 
@@ -37,13 +40,24 @@ fun StatusBadge(status: String) {
         shape = RoundedCornerShape(50),
         modifier = Modifier.padding(vertical = 2.dp)
     ) {
-        Text(
-            text = status,
-            color = fg,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-        )
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(fg)
+            )
+            Text(
+                text = status,
+                color = fg,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
     }
 }
 
@@ -56,7 +70,7 @@ fun HrCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp),
         border = BorderStroke(1.dp, BorderSlate)
     ) {
         Column(modifier = Modifier.padding(16.dp), content = content)
@@ -91,7 +105,7 @@ fun AnimatedPressCard(
             },
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp),
         border = BorderStroke(1.dp, BorderSlate)
     ) {
         Column(modifier = Modifier.padding(16.dp), content = content)
@@ -104,37 +118,106 @@ fun NavyHeader(
     subtitle: String? = null,
     trailing: @Composable (() -> Unit)? = null
 ) {
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                Brush.horizontalGradient(
+                Brush.linearGradient(
                     colors = listOf(NavyPrimary, AccentBlue)
-                )
+                ),
+                shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
             )
-            .statusBarsPadding()
-            .padding(horizontal = 18.dp, vertical = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                color = Color.White,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
-            if (!subtitle.isNullOrBlank()) {
-                Spacer(Modifier.height(2.dp))
+        // Subtle decorative glass circles
+        Box(
+            modifier = Modifier
+                .size(110.dp)
+                .align(Alignment.TopEnd)
+                .offset(x = 24.dp, y = (-24).dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.08f))
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 18.dp, vertical = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = subtitle,
-                    color = Color(0xFFBFDBFE),
-                    fontSize = 12.sp
+                    text = title,
+                    color = Color.White,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold
                 )
+                if (!subtitle.isNullOrBlank()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = subtitle,
+                        color = Color(0xFFBFDBFE),
+                        fontSize = 12.sp
+                    )
+                }
+            }
+            if (trailing != null) {
+                trailing()
             }
         }
-        if (trailing != null) {
-            trailing()
+    }
+}
+
+@Composable
+fun ProSectionTitle(title: String, trailingText: String? = null) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 15.sp,
+            color = TextPrimary
+        )
+        if (!trailingText.isNullOrBlank()) {
+            Text(
+                text = trailingText,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = AccentBlue
+            )
+        }
+    }
+}
+
+@Composable
+fun ProEmptyState(
+    icon: ImageVector,
+    title: String,
+    subtitle: String
+) {
+    HrCard {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = BlueSoftBg,
+                modifier = Modifier.size(52.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(icon, contentDescription = null, tint = AccentBlue, modifier = Modifier.size(26.dp))
+                }
+            }
+            Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary)
+            Text(subtitle, fontSize = 12.sp, color = TextSecondary)
         }
     }
 }

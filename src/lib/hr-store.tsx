@@ -369,6 +369,20 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
 
     case "UPDATE_LATE_REQUEST": {
       const target = state.lateRequests.find((l) => l.id === action.id);
+      const notif: NotificationItem | null = target
+        ? {
+            id: `N-${Date.now()}`,
+            title: `Late Request ${action.status}`,
+            message: `${target.date} (${target.expectedTime})${
+              action.adminNote ? ` · Note: ${action.adminNote}` : ""
+            }`,
+            target: target.employeeName,
+            type: action.status === "Approved" ? "Announcement" : "Alert",
+            time: "Just now",
+            unread: true,
+            linkTo: "/attendance",
+          }
+        : null;
       return withActivity(
         {
           ...state,
@@ -377,6 +391,9 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
               ? { ...l, status: action.status, adminNote: action.adminNote }
               : l
           ),
+          notifications: notif
+            ? [notif, ...state.notifications]
+            : state.notifications,
         },
         `${action.status} late request ${action.id} (${target?.employeeName || ""})`,
         "attendance"

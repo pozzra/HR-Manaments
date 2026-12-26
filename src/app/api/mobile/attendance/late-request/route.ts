@@ -33,6 +33,19 @@ export async function POST(request: Request) {
     };
 
     db.lateRequests = [lateReq, ...db.lateRequests];
+    db.notifications = [
+      {
+        id: `NOTIF-${Date.now()}`,
+        title: `Late Request: ${user.name}`,
+        message: `${date} at ${expectedTime} — ${reason}`,
+        target: "All Mobile Users",
+        type: "Alert",
+        time: "Just now",
+        unread: true,
+        linkTo: "/attendance",
+      },
+      ...db.notifications,
+    ];
     db.activities = [
       {
         id: `ACT-${Date.now()}`,

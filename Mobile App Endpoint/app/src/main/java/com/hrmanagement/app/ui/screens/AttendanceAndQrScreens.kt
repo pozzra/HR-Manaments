@@ -59,6 +59,8 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import com.hrmanagement.app.ui.components.HrCard
 import com.hrmanagement.app.ui.components.NavyHeader
+import com.hrmanagement.app.ui.components.ProEmptyState
+import com.hrmanagement.app.ui.components.ProSectionTitle
 import com.hrmanagement.app.ui.components.StatusBadge
 import com.hrmanagement.app.ui.theme.*
 import com.hrmanagement.app.viewmodel.HrUiState
@@ -84,81 +86,133 @@ fun AttendanceScreen(
             title = if (isKh) "វត្តមាន" else "Attendance",
             subtitle = "Today: ${state.attendance?.todayAttendance ?: "Present"}",
             trailing = {
-                IconButton(onClick = onOpenQrScanner) {
-                    Icon(Icons.Default.QrCodeScanner, contentDescription = "QR Scan", tint = Color.White)
+                Surface(
+                    shape = CircleShape,
+                    color = Color.White.copy(alpha = 0.18f),
+                    onClick = onOpenQrScanner
+                ) {
+                    Icon(
+                        Icons.Default.QrCodeScanner,
+                        contentDescription = "QR Scan",
+                        tint = Color.White,
+                        modifier = Modifier.padding(10.dp)
+                    )
                 }
             }
         )
 
-        TabRow(selectedTabIndex = selectedTab, containerColor = SurfaceWhite) {
-            Tab(
-                selected = selectedTab == 0,
-                onClick = { selectedTab = 0 },
-                text = { Text(if (isKh) "កំណត់ត្រាវត្តមាន" else "Attendance") }
-            )
-            Tab(
-                selected = selectedTab == 1,
-                onClick = { selectedTab = 1 },
-                text = { Text(if (isKh) "សំណើមកយឺត" else "Late Requests") }
-            )
+        // Pro Segmented Pill Tabs
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .background(SurfaceWhite, RoundedCornerShape(16.dp))
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            listOf(
+                0 to (if (isKh) "កំណត់ត្រាវត្តមាន" else "Attendance"),
+                1 to (if (isKh) "សំណើមកយឺត" else "Late Requests (${state.attendance?.lateRequests?.size ?: 0})")
+            ).forEach { (idx, label) ->
+                val active = selectedTab == idx
+                Surface(
+                    color = if (active) NavyPrimary else Color.Transparent,
+                    shape = RoundedCornerShape(12.dp),
+                    onClick = { selectedTab = idx },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        modifier = Modifier.padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label,
+                            color = if (active) Color.White else TextSecondary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
         }
 
         if (selectedTab == 0) {
             val att = state.attendance
+            val dayOffs = att?.defaultDayOffWeekdays ?: listOf(0)
+            val weekLabels = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
+
             LazyColumn(
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
                     HrCard {
-                        Text(
-                            text = if (isKh) "ថ្ងៃឈប់សម្រាក & ប្រតិទិន" else "Holidays & Schedule",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
+                        ProSectionTitle(
+                            title = if (isKh) "កាលវិភាគប្រចាំសប្តាហ៍" else "Weekly Schedule",
+                            trailingText = att?.todayAttendance ?: "Present"
                         )
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            weekLabels.forEachIndexed { idx, day ->
+                                val isOff = idx in dayOffs
+                                Surface(
+                                    color = if (isOff) RedBg else GreenBg,
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                                    ) {
+                                        Text(day, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = if (isOff) RedText else GreenText)
+                                        Text(if (isOff) "OFF" else "ON", fontSize = 9.sp, color = if (isOff) RedText else GreenText)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    HrCard {
+                        ProSectionTitle(title = if (isKh) "ថ្ងៃឈប់សម្រាក" else "Company Holidays")
+                        Spacer(Modifier.height(8.dp))
                         val holidays = att?.holidays.orEmpty()
                         if (holidays.isEmpty()) {
                             Text("No upcoming holidays", fontSize = 12.sp, color = TextSecondary)
                         } else {
                             holidays.forEach { h ->
-                                Text("• ${h.date}: ${h.name} (${h.type})", fontSize = 12.sp)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 4.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(h.name, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                    Text(h.date, fontSize = 12.sp, color = AccentBlue, fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
                     }
                 }
 
                 item {
-                    Text(
-                        text = if (isKh) "ប្រវត្តិស្កេន QR" else "QR Scan History",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
-                    )
+                    ProSectionTitle(title = if (isKh) "ប្រវត្តិស្កេន QR" else "QR Scan History")
                 }
 
-                items(att?.qrLogs.orEmpty()) { log ->
-                    HrCard {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("${log.action} · ${log.deviceDate} ${log.deviceTime}", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                Text(log.note, fontSize = 12.sp, color = TextSecondary)
-                            }
-                            StatusBadge(log.attendanceStatus)
-                        }
+                val logs = att?.qrLogs.orEmpty()
+                if (logs.isEmpty()) {
+                    item {
+                        ProEmptyState(
+                            icon = Icons.Default.QrCodeScanner,
+                            title = if (isKh) "មិនទាន់មានកំណត់ត្រាស្កេន" else "No QR Scans Yet",
+                            subtitle = if (isKh) "ចុចស្កេន QR ដើម្បីចូលធ្វើការ" else "Tap the QR button above to clock in or out"
+                        )
                     }
-                }
-            }
-        } else {
-            Box(modifier = Modifier.fillMaxSize()) {
-                LazyColumn(
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(state.attendance?.lateRequests.orEmpty()) { req ->
+                } else {
+                    items(logs) { log ->
                         HrCard {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -166,10 +220,61 @@ fun AttendanceScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text("${req.date} at ${req.expectedTime}", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                    Text(req.reason, fontSize = 12.sp, color = TextSecondary)
+                                    Text("${log.action} · ${log.deviceDate} ${log.deviceTime}", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text(log.note, fontSize = 12.sp, color = TextSecondary)
                                 }
-                                StatusBadge(req.status)
+                                StatusBadge(log.attendanceStatus)
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            Box(modifier = Modifier.fillMaxSize()) {
+                val lateList = state.attendance?.lateRequests.orEmpty()
+                LazyColumn(
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (lateList.isEmpty()) {
+                        item {
+                            ProEmptyState(
+                                icon = Icons.Default.LocationOn,
+                                title = if (isKh) "មិនមានសំណើមកយឺតទេ" else "No Late Requests",
+                                subtitle = if (isKh) "ចុច + ដើម្បីដាក់សំណើមកយឺតទៅ HR" else "Tap + below to submit a late arrival request"
+                            )
+                        }
+                    } else {
+                        items(lateList) { req ->
+                            HrCard {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text("${req.date} · ${req.expectedTime}", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = NavyPrimary)
+                                        Spacer(Modifier.height(2.dp))
+                                        Text(req.reason, fontSize = 12.sp, color = TextPrimary)
+                                    }
+                                    StatusBadge(req.status)
+                                }
+                                if (!req.adminNote.isNullOrBlank()) {
+                                    Spacer(Modifier.height(8.dp))
+                                    Surface(
+                                        color = BlueSoftBg,
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(
+                                            text = "HR Note: ${req.adminNote}",
+                                            fontSize = 12.sp,
+                                            color = AccentBlue,
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.padding(10.dp)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -178,6 +283,7 @@ fun AttendanceScreen(
                     onClick = { showLateDialog = true },
                     containerColor = NavyPrimary,
                     contentColor = Color.White,
+                    shape = RoundedCornerShape(18.dp),
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(16.dp)
@@ -195,7 +301,7 @@ fun AttendanceScreen(
 
         AlertDialog(
             onDismissRequest = { showLateDialog = false },
-            title = { Text(if (isKh) "ដាក់សំណើមកយឺត" else "Submit Late Request") },
+            title = { Text(if (isKh) "ដាក់សំណើមកយឺត" else "Submit Late Request", fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = date, onValueChange = { date = it }, label = { Text("Date (YYYY-MM-DD)") })
@@ -209,7 +315,8 @@ fun AttendanceScreen(
                         onSubmitLateRequest(date, expectedTime, reason)
                         showLateDialog = false
                     },
-                    enabled = reason.isNotBlank()
+                    enabled = reason.isNotBlank(),
+                    colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary)
                 ) { Text("Submit") }
             },
             dismissButton = {

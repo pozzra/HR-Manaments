@@ -5,20 +5,25 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hrmanagement.app.data.model.WorkTask
+import com.hrmanagement.app.ui.components.AnimatedPressCard
 import com.hrmanagement.app.ui.components.HrCard
 import com.hrmanagement.app.ui.components.NavyHeader
+import com.hrmanagement.app.ui.components.ProEmptyState
 import com.hrmanagement.app.ui.components.StatusBadge
 import com.hrmanagement.app.ui.theme.*
 import com.hrmanagement.app.viewmodel.HrUiState
@@ -40,6 +45,7 @@ fun WorkTasksScreen(
     ) {
         NavyHeader(
             title = if (isKh) "ដំណើរការការងារ" else "Work Tasks",
+            subtitle = "${state.workTasks.size} assigned task(s)",
             trailing = {
                 IconButton(onClick = onBack) {
                     Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
@@ -53,31 +59,43 @@ fun WorkTasksScreen(
         ) {
             if (state.workTasks.isEmpty()) {
                 item {
-                    HrCard {
-                        Text("No work tasks assigned.", color = TextSecondary, fontSize = 13.sp)
-                    }
+                    ProEmptyState(
+                        icon = Icons.Default.Assignment,
+                        title = "No Work Tasks",
+                        subtitle = "Tasks assigned by HR/Admin will appear here"
+                    )
                 }
             } else {
                 items(state.workTasks) { task ->
-                    HrCard(modifier = Modifier.clickable { editingTask = task }) {
+                    AnimatedPressCard(onClick = { editingTask = task }) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(task.title, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                            Text(task.title, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, modifier = Modifier.weight(1f), color = NavyPrimary)
                             StatusBadge(task.status)
                         }
                         Spacer(Modifier.height(4.dp))
                         Text(task.description, fontSize = 12.sp, color = TextSecondary)
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(10.dp))
                         LinearProgressIndicator(
                             progress = { (task.progress / 100f).coerceIn(0f, 1f) },
-                            modifier = Modifier.fillMaxWidth(),
-                            color = AccentBlue
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(7.dp)
+                                .clip(RoundedCornerShape(50)),
+                            color = AccentBlue,
+                            trackColor = BackgroundSoft
                         )
-                        Spacer(Modifier.height(4.dp))
-                        Text("${task.progress}% · Due ${task.dueDate}", fontSize = 11.sp, color = TextSecondary)
+                        Spacer(Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("${task.progress}% complete", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AccentBlue)
+                            Text("Due ${task.dueDate}", fontSize = 11.sp, color = TextSecondary)
+                        }
                     }
                 }
             }
@@ -91,7 +109,7 @@ fun WorkTasksScreen(
 
         AlertDialog(
             onDismissRequest = { editingTask = null },
-            title = { Text(task.title) },
+            title = { Text(task.title, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -103,7 +121,7 @@ fun WorkTasksScreen(
                             )
                         }
                     }
-                    Text("Progress: ${progress.roundToInt()}%")
+                    Text("Progress: ${progress.roundToInt()}%", fontWeight = FontWeight.SemiBold)
                     Slider(
                         value = progress,
                         onValueChange = { progress = it },
@@ -121,7 +139,8 @@ fun WorkTasksScreen(
                     onClick = {
                         onUpdateTask(task.id, status, progress.roundToInt(), note)
                         editingTask = null
-                    }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary)
                 ) { Text("Save") }
             },
             dismissButton = {
@@ -147,10 +166,11 @@ fun NotificationsScreen(
     ) {
         NavyHeader(
             title = if (isKh) "ការជូនដំណឹង" else "Notifications",
+            subtitle = "${state.unreadNotifications} unread",
             trailing = {
-                Row {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = onMarkAllRead) {
-                        Text(if (isKh) "អានទាំងអស់" else "Mark all", color = Color.White, fontSize = 12.sp)
+                        Text(if (isKh) "អានទាំងអស់" else "Mark all", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                     IconButton(onClick = onBack) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
@@ -163,24 +183,57 @@ fun NotificationsScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(state.notifications) { item ->
-                HrCard(modifier = Modifier.clickable { onMarkRead(item.id) }) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (item.unread) {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .background(RedText, shape = MaterialTheme.shapes.small)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(item.title, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            Text(item.message, fontSize = 12.sp, color = TextSecondary)
-                            Text("${item.type} · ${item.time}", fontSize = 11.sp, color = AccentBlue)
+            if (state.notifications.isEmpty()) {
+                item {
+                    ProEmptyState(
+                        icon = Icons.Default.Notifications,
+                        title = "All Caught Up",
+                        subtitle = "New announcements and HR alerts will appear here"
+                    )
+                }
+            } else {
+                items(state.notifications) { item ->
+                    HrCard(modifier = Modifier.clickable { onMarkRead(item.id) }) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = if (item.unread) RedBg else BlueSoftBg,
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        Icons.Default.Notifications,
+                                        contentDescription = null,
+                                        tint = if (item.unread) RedText else AccentBlue,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(item.title, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                                    if (item.unread) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(8.dp)
+                                                .clip(CircleShape)
+                                                .background(RedText)
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(2.dp))
+                                Text(item.message, fontSize = 12.sp, color = TextSecondary)
+                                Spacer(Modifier.height(4.dp))
+                                Text("${item.type} · ${item.time}", fontSize = 11.sp, color = AccentBlue, fontWeight = FontWeight.SemiBold)
+                            }
                         }
                     }
                 }
@@ -202,6 +255,7 @@ fun SessionsScreen(
     ) {
         NavyHeader(
             title = "Where You Signed In",
+            subtitle = "${state.sessions.size} active device(s)",
             trailing = {
                 IconButton(onClick = onBack) {
                     Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
@@ -221,11 +275,13 @@ fun SessionsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = s.deviceModel + if (s.isCurrent) " (This device)" else "",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(s.deviceModel, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = NavyPrimary)
+                                if (s.isCurrent) StatusBadge("Current")
+                            }
                             Text("${s.os} · ${s.ipAddress}", fontSize = 12.sp, color = TextSecondary)
                             Text("${s.location ?: "Office"} · ${s.loginTime}", fontSize = 11.sp, color = TextSecondary)
                         }
@@ -259,7 +315,10 @@ fun MoreScreen(
             .fillMaxSize()
             .background(BackgroundSoft)
     ) {
-        NavyHeader(title = if (isKh) "បន្ថែម" else "More")
+        NavyHeader(
+            title = if (isKh) "បន្ថែម" else "More",
+            subtitle = "Profile, tools & settings"
+        )
 
         LazyColumn(
             contentPadding = PaddingValues(16.dp),
@@ -267,20 +326,40 @@ fun MoreScreen(
         ) {
             item {
                 HrCard {
-                    Text(user?.name ?: "Employee", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text("${user?.role ?: ""} · ${user?.department ?: ""}", fontSize = 13.sp, color = AccentBlue)
-                    Spacer(Modifier.height(4.dp))
-                    Text(user?.email ?: "", fontSize = 12.sp, color = TextSecondary)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            shape = CircleShape,
+                            color = NavyPrimary,
+                            modifier = Modifier.size(52.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = user?.initials ?: "HR",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 17.sp
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(user?.name ?: "Employee", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = TextPrimary)
+                            Text("${user?.role ?: ""} · ${user?.department ?: ""}", fontSize = 12.sp, color = AccentBlue, fontWeight = FontWeight.SemiBold)
+                            Text(user?.email ?: "", fontSize = 12.sp, color = TextSecondary)
+                        }
+                    }
                 }
             }
 
             item {
-                MoreMenuItem(Icons.Default.Assignment, if (isKh) "ភារកិច្ចការងារ" else "Work Tasks", onClick = onOpenWorkTasks)
+                MoreMenuItem(Icons.Default.Assignment, if (isKh) "ភារកិច្ចការងារ" else "Work Tasks", GreenBg, GreenText, onClick = onOpenWorkTasks)
             }
             item {
                 MoreMenuItem(
                     Icons.Default.Notifications,
                     if (isKh) "ការជូនដំណឹង (${state.unreadNotifications})" else "Notifications (${state.unreadNotifications})",
+                    RedBg,
+                    RedText,
                     onClick = onOpenNotifications
                 )
             }
@@ -288,6 +367,8 @@ fun MoreScreen(
                 MoreMenuItem(
                     Icons.Default.Devices,
                     "Where You Signed In (${state.sessions.size})",
+                    BlueSoftBg,
+                    AccentBlue,
                     onClick = onOpenSessions
                 )
             }
@@ -295,6 +376,8 @@ fun MoreScreen(
                 MoreMenuItem(
                     Icons.Default.Language,
                     if (isKh) "ភាសា: ខ្មែរ (ប្តូរទៅ EN)" else "Language: EN (Switch to ខ្មែរ)",
+                    YellowBg,
+                    YellowText,
                     onClick = { onLanguageChange(if (isKh) "EN" else "KH") }
                 )
             }
@@ -302,14 +385,20 @@ fun MoreScreen(
                 MoreMenuItem(
                     Icons.Default.Dns,
                     "Server URL: ${state.baseUrl}",
+                    BlueSoftBg,
+                    NavyPrimary,
                     onClick = { showServerDialog = true }
                 )
             }
             item {
+                Spacer(Modifier.height(4.dp))
                 OutlinedButton(
                     onClick = onLogout,
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = RedText),
-                    modifier = Modifier.fillMaxWidth()
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
                 ) {
                     Icon(Icons.Default.Logout, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
@@ -322,7 +411,7 @@ fun MoreScreen(
     if (showServerDialog) {
         AlertDialog(
             onDismissRequest = { showServerDialog = false },
-            title = { Text("Server Base URL") },
+            title = { Text("Server Base URL", fontWeight = FontWeight.Bold) },
             text = {
                 OutlinedTextField(
                     value = serverInput,
@@ -336,7 +425,8 @@ fun MoreScreen(
                     onClick = {
                         onSaveBaseUrl(serverInput)
                         showServerDialog = false
-                    }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary)
                 ) { Text("Save") }
             },
             dismissButton = {
@@ -347,15 +437,29 @@ fun MoreScreen(
 }
 
 @Composable
-private fun MoreMenuItem(icon: ImageVector, title: String, onClick: () -> Unit) {
-    HrCard(modifier = Modifier.clickable(onClick = onClick)) {
+private fun MoreMenuItem(
+    icon: ImageVector,
+    title: String,
+    iconBg: Color,
+    iconTint: Color,
+    onClick: () -> Unit
+) {
+    AnimatedPressCard(onClick = onClick) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(icon, contentDescription = title, tint = NavyPrimary)
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = iconBg,
+                modifier = Modifier.size(38.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(icon, contentDescription = title, tint = iconTint, modifier = Modifier.size(20.dp))
+                }
+            }
             Spacer(Modifier.width(12.dp))
-            Text(title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+            Text(title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.weight(1f), color = TextPrimary)
             Icon(Icons.Default.ChevronRight, contentDescription = null, tint = TextSecondary)
         }
     }

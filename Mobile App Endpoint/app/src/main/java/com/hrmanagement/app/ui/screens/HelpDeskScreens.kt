@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import com.hrmanagement.app.data.model.HelpDeskTicket
 import com.hrmanagement.app.ui.components.HrCard
 import com.hrmanagement.app.ui.components.NavyHeader
+import com.hrmanagement.app.ui.components.ProEmptyState
 import com.hrmanagement.app.ui.components.StatusBadge
 import com.hrmanagement.app.ui.theme.*
 import com.hrmanagement.app.viewmodel.HrUiState
@@ -36,7 +39,6 @@ fun HelpDeskScreen(
     var selectedTicket by remember { mutableStateOf<HelpDeskTicket?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
 
-    // Keep selected ticket fresh when list refreshes
     val freshSelected = selectedTicket?.let { sel ->
         state.tickets?.tickets?.find { it.id == sel.id } ?: sel
     }
@@ -56,20 +58,41 @@ fun HelpDeskScreen(
             .background(BackgroundSoft)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            NavyHeader(title = if (isKh) "ជំនួយបច្ចេកទេស IT" else "Help Desk")
+            NavyHeader(
+                title = if (isKh) "ជំនួយបច្ចេកទេស IT" else "Help Desk",
+                subtitle = "IT Support & Team Queue"
+            )
 
             // Scope Tabs
             val scopes = listOf("my" to "My Requests", "team" to "Team Queue", "assigned" to "Assigned")
-            TabRow(
-                selectedTabIndex = scopes.indexOfFirst { it.first == state.ticketScope }.coerceAtLeast(0),
-                containerColor = SurfaceWhite
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .background(SurfaceWhite, RoundedCornerShape(14.dp))
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 scopes.forEach { (key, label) ->
-                    Tab(
-                        selected = state.ticketScope == key,
+                    val active = state.ticketScope == key
+                    Surface(
+                        color = if (active) NavyPrimary else Color.Transparent,
+                        shape = RoundedCornerShape(10.dp),
                         onClick = { onChangeFilter(key, state.ticketStatusFilter) },
-                        text = { Text(label, fontSize = 12.sp) }
-                    )
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = label,
+                                color = if (active) Color.White else TextSecondary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
                 }
             }
 
@@ -78,7 +101,7 @@ fun HelpDeskScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 listOf("All", "Open", "In Progress", "Resolved").forEach { st ->
@@ -90,23 +113,45 @@ fun HelpDeskScreen(
                 }
             }
 
+            val ticketList = state.tickets?.tickets.orEmpty()
             LazyColumn(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(state.tickets?.tickets.orEmpty()) { ticket ->
-                    HrCard(modifier = Modifier.clickable { selectedTicket = ticket }) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("${ticket.id} · ${ticket.priority}", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = AccentBlue)
-                            StatusBadge(ticket.status)
+                if (ticketList.isEmpty()) {
+                    item {
+                        ProEmptyState(
+                            icon = Icons.Default.SupportAgent,
+                            title = "No Support Tickets",
+                            subtitle = "Tap + below to create a new IT support ticket"
+                        )
+                    }
+                } else {
+                    items(ticketList) { ticket ->
+                        HrCard(modifier = Modifier.clickable { selectedTicket = ticket }) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(ticket.id, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = AccentBlue)
+                                    StatusBadge(ticket.priority)
+                                }
+                                StatusBadge(ticket.status)
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text(ticket.title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TextPrimary)
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                "${ticket.supportType} · ${ticket.issueType} · ${ticket.replies.size} replies",
+                                fontSize = 12.sp,
+                                color = TextSecondary
+                            )
                         }
-                        Spacer(Modifier.height(4.dp))
-                        Text(ticket.title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TextPrimary)
-                        Text("${ticket.supportType} · ${ticket.issueType}", fontSize = 12.sp, color = TextSecondary)
                     }
                 }
             }
@@ -116,6 +161,7 @@ fun HelpDeskScreen(
             onClick = { showCreateDialog = true },
             containerColor = NavyPrimary,
             contentColor = Color.White,
+            shape = RoundedCornerShape(18.dp),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(16.dp)
@@ -132,7 +178,7 @@ fun HelpDeskScreen(
 
         AlertDialog(
             onDismissRequest = { showCreateDialog = false },
-            title = { Text("New Support Ticket") },
+            title = { Text("New Support Ticket", fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") })
@@ -155,7 +201,8 @@ fun HelpDeskScreen(
                         onCreateTicket(title, "IT Support", issueType, priority, desc)
                         showCreateDialog = false
                     },
-                    enabled = title.isNotBlank()
+                    enabled = title.isNotBlank(),
+                    colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary)
                 ) { Text("Create") }
             },
             dismissButton = {
@@ -197,58 +244,89 @@ private fun TicketDetailScreen(
                 HrCard {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Status", fontWeight = FontWeight.Bold)
+                        Text("${ticket.supportType} · ${ticket.issueType}", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         StatusBadge(ticket.status)
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text("Support: ${ticket.supportType}", fontSize = 13.sp)
-                    Text("Issue: ${ticket.issueType}", fontSize = 13.sp)
-                    Text("Priority: ${ticket.priority}", fontSize = 13.sp)
-                    Text("Assigned: ${ticket.assignedTo}", fontSize = 13.sp)
+                    Text("Priority: ${ticket.priority} · Assigned: ${ticket.assignedTo}", fontSize = 12.sp, color = TextSecondary)
                 }
             }
 
             items(ticket.replies) { r ->
-                HrCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                val isAdmin = r.role.equals("Admin", ignoreCase = true)
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = if (isAdmin) Alignment.Start else Alignment.End
+                ) {
+                    Surface(
+                        color = if (isAdmin) SurfaceWhite else NavyPrimary,
+                        shape = RoundedCornerShape(
+                            topStart = 16.dp,
+                            topEnd = 16.dp,
+                            bottomStart = if (isAdmin) 4.dp else 16.dp,
+                            bottomEnd = if (isAdmin) 16.dp else 4.dp
+                        ),
+                        shadowElevation = 1.dp,
+                        modifier = Modifier.widthIn(max = 290.dp)
                     ) {
-                        Text("${r.author} (${r.role})", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = AccentBlue)
-                        Text(r.time, fontSize = 11.sp, color = TextSecondary)
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text(
+                                text = "${r.author} · ${r.time}",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp,
+                                color = if (isAdmin) AccentBlue else Color(0xFFBFDBFE)
+                            )
+                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                text = r.message,
+                                fontSize = 13.sp,
+                                color = if (isAdmin) TextPrimary else Color.White
+                            )
+                        }
                     }
-                    Spacer(Modifier.height(4.dp))
-                    Text(r.message, fontSize = 13.sp)
                 }
             }
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(SurfaceWhite)
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Surface(
+            color = SurfaceWhite,
+            shadowElevation = 6.dp
         ) {
-            OutlinedTextField(
-                value = replyText,
-                onValueChange = { replyText = it },
-                placeholder = { Text("Write a reply...") },
-                modifier = Modifier.weight(1f),
-                singleLine = true
-            )
-            Spacer(Modifier.width(8.dp))
-            IconButton(
-                onClick = {
-                    if (replyText.isNotBlank()) {
-                        onSendReply(replyText.trim())
-                        replyText = ""
-                    }
-                }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.Send, contentDescription = "Send", tint = NavyPrimary)
+                OutlinedTextField(
+                    value = replyText,
+                    onValueChange = { replyText = it },
+                    placeholder = { Text("Write a reply...") },
+                    shape = RoundedCornerShape(24.dp),
+                    modifier = Modifier.weight(1f),
+                    singleLine = true
+                )
+                Spacer(Modifier.width(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = NavyPrimary,
+                    onClick = {
+                        if (replyText.isNotBlank()) {
+                            onSendReply(replyText.trim())
+                            replyText = ""
+                        }
+                    }
+                ) {
+                    Icon(
+                        Icons.Default.Send,
+                        contentDescription = "Send",
+                        tint = Color.White,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
             }
         }
     }
