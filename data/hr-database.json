@@ -129,7 +129,7 @@
         "sickDays": 0
       },
       "id": "USR-5936",
-      "lastMobileLogin": "2026-12-26 17:45:44",
+      "lastMobileLogin": "2026-12-26 12:16:32",
       "todayAttendance": "Present"
     },
     {
@@ -213,11 +213,28 @@
           "role": "Admin",
           "message": "please create data santer and upgande it in 1 hous",
           "time": "04:54 PM"
+        },
+        {
+          "id": "REP-1798288090940",
+          "author": "SITH",
+          "role": "Employee",
+          "message": "ok",
+          "time": "Just now"
         }
       ]
     }
   ],
   "notifications": [
+    {
+      "id": "NOTIF-1798288090940",
+      "title": "SITH replied on IT-00024",
+      "message": "ok",
+      "target": "All Mobile Users",
+      "type": "IT Update",
+      "time": "Just now",
+      "unread": false,
+      "linkTo": "/helpdesk"
+    },
     {
       "title": "Eeverone",
       "message": "Meeting Time 9:00",
@@ -280,6 +297,16 @@
   ],
   "sessions": [
     {
+      "id": "MOB-1798287392948-1sdo4",
+      "userId": "USR-5936",
+      "employeeName": "SITH",
+      "deviceModel": "HUAWEI ANE-LX2",
+      "os": "Android 9",
+      "ipAddress": "::ffff:192.168.1.13",
+      "location": "Local / Office Network",
+      "loginTime": "2026-12-26 12:16:32"
+    },
+    {
       "id": "SES-334802",
       "userId": "USR-7253",
       "employeeName": "Kun amra",
@@ -311,6 +338,13 @@
     }
   ],
   "activities": [
+    {
+      "id": "ACT-1798287392948",
+      "actor": "SITH",
+      "action": "Signed in from mobile app (HUAWEI ANE-LX2)",
+      "time": "2026-12-26 12:16:32",
+      "category": "security"
+    },
     {
       "id": "ACT-1798282998107-jx8p",
       "actor": "HR Admin",

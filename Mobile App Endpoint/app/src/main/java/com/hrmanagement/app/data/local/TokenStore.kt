@@ -1,0 +1,70 @@
+package com.hrmanagement.app.data.local
+
+import android.content.Context
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+private val Context.dataStore by preferencesDataStore(name = "hr_mobile_prefs")
+
+class TokenStore(private val context: Context) {
+
+    companion object {
+        private val KEY_TOKEN = stringPreferencesKey("auth_token")
+        private val KEY_SESSION_ID = stringPreferencesKey("session_id")
+        private val KEY_BASE_URL = stringPreferencesKey("base_url")
+        private val KEY_LANGUAGE = stringPreferencesKey("language")
+        const val DEFAULT_BASE_URL = "http://192.168.1.85:3000/"
+    }
+
+    val tokenFlow: Flow<String?> = context.dataStore.data.map { it[KEY_TOKEN] }
+    val baseUrlFlow: Flow<String> = context.dataStore.data.map {
+        val saved = it[KEY_BASE_URL]
+        if (saved.isNullOrBlank() || saved.contains("10.0.2.2")) {
+            DEFAULT_BASE_URL
+        } else {
+            saved
+        }
+    }
+    val languageFlow: Flow<String> = context.dataStore.data.map {
+        it[KEY_LANGUAGE] ?: "EN"
+    }
+
+    suspend fun getToken(): String? = tokenFlow.first()
+
+    suspend fun getBaseUrl(): String = baseUrlFlow.first()
+
+    suspend fun saveSession(token: String, sessionId: String) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_TOKEN] = token
+            prefs[KEY_SESSION_ID] = sessionId
+        }
+    }
+
+    suspend fun saveBaseUrl(url: String) {
+        var trimmed = url.trim()
+        if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
+            trimmed = "http://$trimmed"
+        }
+        val normalized = if (trimmed.endsWith("/")) trimmed else "$trimmed/"
+        context.dataStore.edit { prefs ->
+            prefs[KEY_BASE_URL] = normalized
+        }
+    }
+
+    suspend fun saveLanguage(lang: String) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_LANGUAGE] = lang
+        }
+    }
+
+    suspend fun clearSession() {
+        context.dataStore.edit { prefs ->
+            prefs.remove(KEY_TOKEN)
+            prefs.remove(KEY_SESSION_ID)
+        }
+    }
+}

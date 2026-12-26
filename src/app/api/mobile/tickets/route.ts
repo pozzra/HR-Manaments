@@ -102,7 +102,7 @@ export async function POST(request: Request) {
         type: "IT Update",
         time: "Just now",
         unread: true,
-        linkTo: "/helpdesk",
+        linkTo: "/help-desk",
       },
       ...db.notifications,
     ];
