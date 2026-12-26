@@ -42,7 +42,7 @@ export async function POST(request: Request) {
         type: "Alert",
         time: "Just now",
         unread: true,
-        linkTo: "/attendance",
+        linkTo: "/attendance?tab=late",
       },
       ...db.notifications,
     ];

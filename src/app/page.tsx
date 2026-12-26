@@ -14,6 +14,7 @@ export default function OverviewPage() {
       employees: "/employees",
       announcements: "/announcements",
       attendance: "/attendance",
+      "attendance?tab=late": "/attendance?tab=late",
       leave: "/leave",
       helpdesk: "/help-desk",
     };

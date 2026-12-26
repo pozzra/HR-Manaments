@@ -30,6 +30,9 @@ export function AdminOverview({ onNavigate, onNotify }: AdminOverviewProps) {
   const pendingLeave = state.leaveRequests.filter(
     (r) => r.status === "Pending"
   ).length;
+  const pendingLate = state.lateRequests.filter(
+    (r) => r.status === "Pending"
+  );
   const openTickets = state.tickets.filter((tk) => tk.status === "Open").length;
   const unreadNotifs = state.notifications.filter((n) => n.unread).length;
 
@@ -79,6 +82,31 @@ export function AdminOverview({ onNavigate, onNotify }: AdminOverviewProps) {
 
   return (
     <div className="space-y-6">
+      {pendingLate.length > 0 && (
+        <div className="bg-[#FFF8E7] border border-amber-300 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs">
+            <p className="font-bold text-[#B7791F]">
+              {state.language === "KH"
+                ? `មានសំណើមកយឺតកំពុងរង់ចាំការអនុម័ត (${pendingLate.length})`
+                : `${pendingLate.length} Pending Late Request(s)`}
+            </p>
+            <p className="text-amber-800 mt-0.5">
+              {pendingLate
+                .slice(0, 3)
+                .map((l) => `${l.employeeName} (${l.date} @ ${l.expectedTime})`)
+                .join(" · ")}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate("attendance?tab=late")}
+            className="px-4 py-2 rounded-xl bg-[#0C2D6B] hover:bg-[#1E50A2] text-white text-xs font-bold cursor-pointer"
+          >
+            {state.language === "KH" ? "ពិនិត្យសំណើមកយឺត →" : "Review Late Requests →"}
+          </button>
+        </div>
+      )}
+
       {/* Header & Quick Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-[#E2E8F0] rounded-2xl p-4 shadow-xs">
         <div>

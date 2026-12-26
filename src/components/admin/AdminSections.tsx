@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Plus,
   Search,
@@ -795,6 +795,15 @@ export function AttendanceSection({
   >(canEditCalendar ? "matrix" : "calendar");
   const [noteById, setNoteById] = useState<Record<string, string>>({});
 
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("tab") === "late") {
+        setSubTab("late");
+      }
+    }
+  }, []);
+
   // Calendar State (Dec 2026 default)
   const [calUserId, setCalUserId] = useState(
     auth.userId || state.users[0]?.id || ""
@@ -882,6 +891,40 @@ export function AttendanceSection({
 
   return (
     <div className="space-y-5">
+      {canEditCalendar &&
+        subTab !== "late" &&
+        visibleLateRequests.some((l) => l.status === "Pending") && (
+          <div className="bg-[#FFF8E7] border border-amber-300 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs">
+              <p className="font-bold text-[#B7791F]">
+                {isKh
+                  ? `មានសំណើមកយឺតកំពុងរង់ចាំការអនុម័ត (${
+                      visibleLateRequests.filter((l) => l.status === "Pending")
+                        .length
+                    })`
+                  : `${
+                      visibleLateRequests.filter((l) => l.status === "Pending")
+                        .length
+                    } Pending Late Request(s) from Employees`}
+              </p>
+              <p className="text-amber-800 mt-0.5">
+                {visibleLateRequests
+                  .filter((l) => l.status === "Pending")
+                  .slice(0, 3)
+                  .map((l) => `${l.employeeName} (${l.date} @ ${l.expectedTime})`)
+                  .join(" · ")}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSubTab("late")}
+              className="px-4 py-2 rounded-xl bg-[#0C2D6B] hover:bg-[#1E50A2] text-white text-xs font-bold cursor-pointer"
+            >
+              {isKh ? "ពិនិត្យ និងអនុម័ត →" : "Review Late Requests →"}
+            </button>
+          </div>
+        )}
+
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-[#E2E8F0] shadow-xs">
         <h2 className="text-sm font-bold text-[#0C2D6B]">
           {t.attendance.title}
