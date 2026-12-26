@@ -5,6 +5,7 @@ import type { HRAdminState } from "./hr-defaults";
 import { EMPTY_HR_STATE } from "./hr-empty";
 
 const IS_VERCEL = process.env.VERCEL === "1";
+const SEED_FILE = path.join(process.cwd(), "data", "hr-database.json");
 const DB_DIR = IS_VERCEL
   ? path.join(os.tmpdir(), "hr-data")
   : path.join(process.cwd(), "data");
@@ -19,7 +20,19 @@ export async function readDatabase(): Promise<HRAdminState> {
       return parsed;
     }
   } catch {
-    // Initialize clean empty database if missing
+    // On Vercel cold start, seed /tmp from bundled data/hr-database.json
+    if (IS_VERCEL) {
+      try {
+        const seedRaw = await fs.readFile(SEED_FILE, "utf-8");
+        const seedParsed = JSON.parse(seedRaw) as HRAdminState;
+        if (seedParsed && Array.isArray(seedParsed.users) && seedParsed.settings) {
+          await writeDatabase(seedParsed);
+          return seedParsed;
+        }
+      } catch {
+        // Ignore if seed file not present
+      }
+    }
   }
   await writeDatabase(EMPTY_HR_STATE);
   return EMPTY_HR_STATE;

@@ -43,8 +43,6 @@ fun LoginScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
-    var showServerDialog by remember { mutableStateOf(false) }
-    var serverUrlInput by remember(state.baseUrl) { mutableStateOf(state.baseUrl) }
     var visible by remember { mutableStateOf(false) }
     val passwordFocusRequester = remember { FocusRequester() }
 
@@ -116,9 +114,6 @@ fun LoginScreen(
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                             )
-                        }
-                        IconButton(onClick = { showServerDialog = true }) {
-                            Icon(Icons.Default.Settings, contentDescription = "Server URL", tint = Color.White)
                         }
                     }
                 }
@@ -233,75 +228,9 @@ fun LoginScreen(
                                 )
                             }
                         }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "API: ${state.baseUrl}",
-                                fontSize = 11.sp,
-                                color = TextSecondary,
-                                modifier = Modifier.weight(1f)
-                            )
-                            TextButton(
-                                onClick = { showServerDialog = true },
-                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
-                            ) {
-                                Text("Change", fontSize = 11.sp, color = AccentBlue, fontWeight = FontWeight.Bold)
-                            }
-                        }
                     }
                 }
             }
         }
-    }
-
-    if (showServerDialog) {
-        AlertDialog(
-            onDismissRequest = { showServerDialog = false },
-            title = { Text("Backend Server URL", fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = serverUrlInput,
-                        onValueChange = { serverUrlInput = it },
-                        label = { Text("https://your-app.vercel.app/") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilterChip(
-                            selected = serverUrlInput.contains("hr-manaments.vercel.app"),
-                            onClick = { serverUrlInput = "https://hr-manaments.vercel.app/" },
-                            label = { Text("Vercel Live", fontSize = 11.sp) }
-                        )
-                        FilterChip(
-                            selected = serverUrlInput.contains("192.168.1.85"),
-                            onClick = { serverUrlInput = "http://192.168.1.85:3000/" },
-                            label = { Text("Wi-Fi LAN", fontSize = 11.sp) }
-                        )
-                        FilterChip(
-                            selected = serverUrlInput.contains("127.0.0.1"),
-                            onClick = { serverUrlInput = "http://127.0.0.1:3000/" },
-                            label = { Text("USB", fontSize = 11.sp) }
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        onSaveBaseUrl(serverUrlInput)
-                        showServerDialog = false
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary)
-                ) { Text("Save") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showServerDialog = false }) { Text("Cancel") }
-            }
-        )
     }
 }
