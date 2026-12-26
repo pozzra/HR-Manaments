@@ -1,0 +1,658 @@
+"use client";
+
+import React, { useState } from "react";
+import {
+  Bell,
+  Trash2,
+  CheckCheck,
+  ShieldAlert,
+  Smartphone,
+  RotateCcw,
+  Save,
+  Send,
+  Sun,
+  Moon,
+  Monitor,
+  Camera,
+} from "lucide-react";
+import {
+  useHRStore,
+  type AppLanguage,
+  type NotificationItem,
+  type ThemeMode,
+} from "@/lib/hr-store";
+import { getT } from "@/lib/i18n";
+import { ConfirmModal } from "./ConfirmModal";
+
+/* -------------------------------------------------------------------------- */
+/* 6. NOTIFICATIONS & BROADCAST CENTER                                        */
+/* -------------------------------------------------------------------------- */
+export function AnnouncementsSection({
+  onNotify,
+}: {
+  onNotify: (msg: string, variant?: "success" | "error") => void;
+}) {
+  const { state, dispatch, auth, hasPermission, visibleNotifications } =
+    useHRStore();
+  const t = getT(state.language);
+  const canBroadcast = hasPermission("users") || auth.roleId === "ROLE-HR";
+
+  const [title, setTitle] = useState("");
+  const [message, setMessage] = useState("");
+  const [target, setTarget] = useState("All Mobile Users");
+  const [type, setType] = useState<NotificationItem["type"]>("Announcement");
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+
+  const departments = Array.from(new Set(state.users.map((u) => u.department)));
+
+  return (
+    <div className="space-y-6">
+      {/* Send Broadcast Form (Admin / HR Only) */}
+      {canBroadcast && (
+        <div className="bg-white rounded-2xl p-6 border border-[#E2E8F0] shadow-xs space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Bell className="w-4 h-4 text-[#0C2D6B]" />
+              <h2 className="text-sm font-bold text-[#0C2D6B]">
+                {t.notifications.title}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                dispatch({ type: "MARK_ALL_NOTIFICATIONS_READ" });
+                onNotify(t.notifications.markAllRead);
+              }}
+              className="text-xs font-semibold text-[#1E50A2] hover:underline flex items-center gap-1 cursor-pointer"
+            >
+              <CheckCheck className="w-3.5 h-3.5" /> {t.notifications.markAllRead}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+            <input
+              type="text"
+              placeholder="Title (EN / ខ្មែរ)..."
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3.5 py-2.5"
+            />
+            <input
+              type="text"
+              placeholder="Broadcast message..."
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              className="bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3.5 py-2.5"
+            />
+            <select
+              value={target}
+              onChange={(e) => setTarget(e.target.value)}
+              className="bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2.5"
+            >
+              <option value="All Mobile Users">All Mobile Users</option>
+              {departments.map((d) => (
+                <option key={d} value={d}>
+                  Dept: {d}
+                </option>
+              ))}
+              {state.users.map((u) => (
+                <option key={u.id} value={u.name}>
+                  User: {u.name}
+                </option>
+              ))}
+            </select>
+            <div className="flex gap-2">
+              <select
+                value={type}
+                onChange={(e) =>
+                  setType(e.target.value as NotificationItem["type"])
+                }
+                className="flex-1 bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2.5"
+              >
+                <option value="Announcement">Announcement</option>
+                <option value="Alert">Alert</option>
+                <option value="IT Update">IT Update</option>
+              </select>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!title.trim()) {
+                    onNotify("Notification title is required", "error");
+                    return;
+                  }
+                  dispatch({
+                    type: "ADD_NOTIFICATION",
+                    notif: {
+                      title: title.trim(),
+                      message:
+                        message.trim() || "Sent from HR Admin Controller",
+                      target,
+                      type,
+                    },
+                  });
+                  setTitle("");
+                  setMessage("");
+                  onNotify("Broadcast notification sent");
+                }}
+                className="px-4 py-2 rounded-xl bg-[#0C2D6B] hover:bg-[#1E50A2] text-white font-semibold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Send className="w-3.5 h-3.5" /> {t.notifications.sendNow}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* History Log (Filtered for Normal Users) */}
+      <div className="bg-white rounded-2xl p-6 border border-[#E2E8F0] shadow-xs space-y-2.5">
+        {!canBroadcast && (
+          <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+            <h2 className="text-sm font-bold text-[#0C2D6B]">
+              {t.notifications.title} ({visibleNotifications.length})
+            </h2>
+            <button
+              type="button"
+              onClick={() => {
+                dispatch({ type: "MARK_ALL_NOTIFICATIONS_READ" });
+                onNotify(t.notifications.markAllRead);
+              }}
+              className="text-xs font-semibold text-[#1E50A2] hover:underline flex items-center gap-1 cursor-pointer"
+            >
+              <CheckCheck className="w-3.5 h-3.5" />{" "}
+              {t.notifications.markAllRead}
+            </button>
+          </div>
+        )}
+
+        {visibleNotifications.length === 0 ? (
+          <p className="text-xs text-slate-400 text-center py-6">
+            No announcements or notifications for you yet.
+          </p>
+        ) : (
+          visibleNotifications.map((n) => (
+            <div
+              key={n.id}
+              className="flex flex-wrap items-center justify-between gap-3 bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-4 py-3 text-xs"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`w-2 h-2 rounded-full shrink-0 ${
+                      n.unread ? "bg-[#C53030]" : "bg-slate-300"
+                    }`}
+                  />
+                  <span className="font-bold text-[#0C2D6B] truncate">
+                    {n.title}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#EBF2FF] text-[#1E50A2]">
+                    {n.type}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-600 pl-4 mt-0.5">
+                  {n.message} ·{" "}
+                  <span className="text-slate-400">
+                    {n.target} · {n.time}
+                  </span>
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {n.unread && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      dispatch({ type: "MARK_NOTIFICATION_READ", id: n.id });
+                      onNotify("Marked notification as read");
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-[#FFF8E7] text-[#B7791F] font-semibold cursor-pointer"
+                  >
+                    {t.notifications.markRead}
+                  </button>
+                )}
+                {canBroadcast && (
+                  <button
+                    type="button"
+                    onClick={() => setDeleteId(n.id)}
+                    className="p-1.5 rounded-lg hover:bg-[#FEE8E6] text-slate-400 hover:text-[#C53030] cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      <ConfirmModal
+        open={!!deleteId}
+        title="Delete Notification"
+        message="Remove this notification from the history log?"
+        confirmLabel={t.common.delete}
+        cancelLabel={t.common.cancel}
+        onConfirm={() => {
+          if (deleteId) {
+            dispatch({ type: "DELETE_NOTIFICATION", id: deleteId });
+            onNotify("Notification deleted");
+          }
+          setDeleteId(null);
+        }}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 7. SECURITY & ACTIVE SESSIONS                                              */
+/* -------------------------------------------------------------------------- */
+export function SecuritySessionsSection({
+  onNotify,
+}: {
+  onNotify: (msg: string, variant?: "success" | "error") => void;
+}) {
+  const { state, dispatch } = useHRStore();
+  const t = getT(state.language);
+
+  const [confirmState, setConfirmState] = useState<{
+    open: boolean;
+    title: string;
+    message: string;
+    action: () => void;
+  }>({ open: false, title: "", message: "", action: () => {} });
+
+  return (
+    <div className="bg-white rounded-2xl p-6 border border-[#E2E8F0] shadow-xs space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <ShieldAlert className="w-4 h-4 text-[#0C2D6B]" />
+          <div>
+            <h2 className="text-sm font-bold text-[#0C2D6B]">
+              {t.security.title}
+            </h2>
+            <p className="text-xs text-slate-500">
+              {state.sessions.length} active Kotlin/Android mobile sessions
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr className="bg-[#F5F7FB] border-b border-[#E2E8F0] text-slate-500 font-semibold">
+              <th className="py-3 px-4">{t.users.fullName}</th>
+              <th className="py-3 px-4">Device Model</th>
+              <th className="py-3 px-4">OS / App</th>
+              <th className="py-3 px-4">IP Address</th>
+              <th className="py-3 px-4">Login Time</th>
+              <th className="py-3 px-4 text-right">{t.common.actions}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {state.sessions.map((s) => (
+              <tr key={s.id}>
+                <td className="py-3 px-4 font-bold text-[#0C2D6B]">
+                  {s.employeeName}
+                </td>
+                <td className="py-3 px-4 font-medium flex items-center gap-1.5">
+                  <Smartphone className="w-3.5 h-3.5 text-[#1E50A2]" />
+                  {s.deviceModel}
+                </td>
+                <td className="py-3 px-4 text-slate-600">{s.os}</td>
+                <td className="py-3 px-4 font-mono text-slate-500">
+                  {s.ipAddress}
+                </td>
+                <td className="py-3 px-4 text-slate-500">{s.loginTime}</td>
+                <td className="py-3 px-4 text-right">
+                  <div className="flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConfirmState({
+                          open: true,
+                          title: t.security.revoke,
+                          message: `Revoke mobile session on ${s.deviceModel} for ${s.employeeName}?`,
+                          action: () => {
+                            dispatch({ type: "REVOKE_SESSION", id: s.id });
+                            onNotify(`Revoked session on ${s.deviceModel}`);
+                            setConfirmState((p) => ({ ...p, open: false }));
+                          },
+                        })
+                      }
+                      className="px-2.5 py-1 rounded-lg bg-[#FEE8E6] text-[#C53030] font-semibold cursor-pointer"
+                    >
+                      {t.security.revoke}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConfirmState({
+                          open: true,
+                          title: t.security.revokeAll,
+                          message: `Revoke ALL active mobile sessions for ${s.employeeName}?`,
+                          action: () => {
+                            dispatch({
+                              type: "REVOKE_ALL_USER_SESSIONS",
+                              userId: s.userId,
+                            });
+                            onNotify(
+                              `Revoked all sessions for ${s.employeeName}`
+                            );
+                            setConfirmState((p) => ({ ...p, open: false }));
+                          },
+                        })
+                      }
+                      className="px-2.5 py-1 rounded-lg border border-[#E2E8F0] text-slate-600 hover:bg-slate-50 font-semibold cursor-pointer"
+                    >
+                      {t.security.revokeAll}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <ConfirmModal
+        open={confirmState.open}
+        title={confirmState.title}
+        message={confirmState.message}
+        confirmLabel={t.common.confirm}
+        cancelLabel={t.common.cancel}
+        onConfirm={confirmState.action}
+        onCancel={() => setConfirmState((p) => ({ ...p, open: false }))}
+      />
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 8. SYSTEM SETTINGS                                                         */
+/* -------------------------------------------------------------------------- */
+export function SystemSettingsSection({
+  onNotify,
+}: {
+  onNotify: (msg: string, variant?: "success" | "error") => void;
+}) {
+  const { state, dispatch } = useHRStore();
+  const t = getT(state.language);
+
+  const [draft, setDraft] = useState(state.settings);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const isKh = state.language === "KH";
+
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setDraft((prev) => ({ ...prev, companyLogo: reader.result as string }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const themeOptions: {
+    id: ThemeMode;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }[] = [
+    { id: "light", label: isKh ? "ភ្លឺ (Light)" : "Light", icon: Sun },
+    { id: "dark", label: isKh ? "ងងឹត (Dark)" : "Dark", icon: Moon },
+    { id: "system", label: isKh ? "តាមប្រព័ន្ធ (System)" : "System", icon: Monitor },
+  ];
+
+  return (
+    <div className="bg-white rounded-2xl p-6 border border-[#E2E8F0] shadow-xs space-y-5 max-w-2xl">
+      <h2 className="text-sm font-bold text-[#0C2D6B]">{t.settings.title}</h2>
+
+      {/* Company Logo Upload */}
+      <div className="flex items-center gap-4 p-3.5 rounded-xl bg-[#F5F7FB] border border-[#E2E8F0]">
+        {draft.companyLogo ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={draft.companyLogo}
+            alt={draft.companyName}
+            className="w-14 h-14 rounded-2xl object-cover border border-[#E2E8F0] bg-white"
+          />
+        ) : (
+          <div className="w-14 h-14 rounded-2xl bg-[#0C2D6B] text-white font-extrabold text-base flex items-center justify-center">
+            {(draft.companyName || "HR")
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((w) => w[0]?.toUpperCase() || "")
+              .join("") || "HR"}
+          </div>
+        )}
+        <div className="space-y-1 text-xs">
+          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0C2D6B] text-white font-semibold cursor-pointer">
+            <Camera className="w-3.5 h-3.5" />
+            <span>{isKh ? "បញ្ចូលឡូហ្គោក្រុមហ៊ុន" : "Upload Company Logo"}</span>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleLogoUpload}
+              className="hidden"
+            />
+          </label>
+          {draft.companyLogo && (
+            <button
+              type="button"
+              onClick={() => setDraft({ ...draft, companyLogo: undefined })}
+              className="ml-2 text-[#C53030] font-semibold hover:underline cursor-pointer"
+            >
+              {isKh ? "លុប" : "Remove"}
+            </button>
+          )}
+          <p className="text-[10.5px] text-slate-500">
+            {isKh
+              ? "ឡូហ្គោនឹងបង្ហាញលើ Sidebar, Login និង QR Code"
+              : "Displayed on Sidebar, Login screen, and QR Attendance posters"}
+          </p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+        <label className="space-y-1">
+          <span className="font-semibold text-slate-600">Company Name</span>
+          <input
+            type="text"
+            value={draft.companyName}
+            onChange={(e) =>
+              setDraft({ ...draft, companyName: e.target.value })
+            }
+            className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2"
+          />
+        </label>
+        <label className="space-y-1">
+          <span className="font-semibold text-slate-600">Support Email</span>
+          <input
+            type="email"
+            value={draft.supportEmail}
+            onChange={(e) =>
+              setDraft({ ...draft, supportEmail: e.target.value })
+            }
+            className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2"
+          />
+        </label>
+      </div>
+
+      <div className="divide-y divide-slate-100 text-xs">
+        <div className="py-3 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-bold text-slate-800">
+              {isKh ? "រូបរាងពណ៌ (Theme Mode)" : "Appearance / Theme Mode"}
+            </p>
+            <p className="text-slate-500">
+              {isKh
+                ? "ជ្រើសរើស Light, Dark ឬតាមប្រព័ន្ធ (System)"
+                : "Choose Light, Dark, or follow your OS System preference"}
+            </p>
+          </div>
+          <div className="flex items-center bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl p-1 gap-1">
+            {themeOptions.map((opt) => {
+              const Icon = opt.icon;
+              const active = (draft.themeMode || "system") === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    const nextSettings = { ...draft, themeMode: opt.id };
+                    setDraft(nextSettings);
+                    dispatch({ type: "SAVE_SETTINGS", settings: nextSettings });
+                    onNotify(
+                      isKh
+                        ? `បានប្តូររូបរាងទៅជា ${opt.label}`
+                        : `Theme switched to ${opt.label}`
+                    );
+                  }}
+                  className={`px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5 cursor-pointer transition ${
+                    active
+                      ? "bg-[#0C2D6B] text-white"
+                      : "text-slate-600 hover:bg-white"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="py-3 flex items-center justify-between">
+          <div>
+            <p className="font-bold text-slate-800">Default App Language</p>
+            <p className="text-slate-500">EN or ខ្មែរ</p>
+          </div>
+          <select
+            value={draft.defaultLanguage}
+            onChange={(e) =>
+              setDraft({
+                ...draft,
+                defaultLanguage: e.target.value as AppLanguage,
+              })
+            }
+            className="bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-1.5 font-semibold"
+          >
+            <option value="EN">English (EN)</option>
+            <option value="KH">ភាសាខ្មែរ (KH)</option>
+          </select>
+        </div>
+
+        <div className="py-3 flex items-center justify-between">
+          <div>
+            <p className="font-bold text-slate-800">
+              Enable Push Notifications Globally
+            </p>
+            <p className="text-slate-500">Broadcast alerts to Android app</p>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              setDraft({
+                ...draft,
+                pushNotificationsEnabled: !draft.pushNotificationsEnabled,
+              })
+            }
+            className={`px-4 py-1.5 rounded-xl font-semibold cursor-pointer ${
+              draft.pushNotificationsEnabled
+                ? "bg-[#E8F5E9] text-[#22543D]"
+                : "bg-slate-200 text-slate-600"
+            }`}
+          >
+            {draft.pushNotificationsEnabled ? "ON" : "OFF"}
+          </button>
+        </div>
+
+        <div className="py-3 flex items-center justify-between">
+          <div>
+            <p className="font-bold text-slate-800">
+              Require Geofence for Mobile Clock-In
+            </p>
+            <p className="text-slate-500">
+              Enforce Head Office radius ({state.geofence.radiusKm} km)
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              setDraft({
+                ...draft,
+                requireGeofenceClockIn: !draft.requireGeofenceClockIn,
+              })
+            }
+            className={`px-4 py-1.5 rounded-xl font-semibold cursor-pointer ${
+              draft.requireGeofenceClockIn
+                ? "bg-[#E8F5E9] text-[#22543D]"
+                : "bg-slate-200 text-slate-600"
+            }`}
+          >
+            {draft.requireGeofenceClockIn ? "ON" : "OFF"}
+          </button>
+        </div>
+
+        <div className="py-3 flex items-center justify-between">
+          <div>
+            <p className="font-bold text-slate-800">Maintenance Mode</p>
+            <p className="text-slate-500">
+              Temporarily pause mobile app logins
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              setDraft({ ...draft, maintenanceMode: !draft.maintenanceMode })
+            }
+            className={`px-4 py-1.5 rounded-xl font-semibold cursor-pointer ${
+              draft.maintenanceMode
+                ? "bg-[#FEE8E6] text-[#C53030]"
+                : "bg-slate-200 text-slate-600"
+            }`}
+          >
+            {draft.maintenanceMode ? "ON" : "OFF"}
+          </button>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+        <button
+          type="button"
+          onClick={() => setConfirmReset(true)}
+          className="px-4 py-2 rounded-xl bg-[#FEE8E6] text-[#C53030] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+        >
+          <RotateCcw className="w-3.5 h-3.5" /> {t.settings.resetDemo}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            dispatch({ type: "SAVE_SETTINGS", settings: draft });
+            onNotify("System settings saved");
+          }}
+          className="px-5 py-2 rounded-xl bg-[#0C2D6B] hover:bg-[#1E50A2] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+        >
+          <Save className="w-3.5 h-3.5" /> {t.settings.saveSettings}
+        </button>
+      </div>
+
+      <ConfirmModal
+        open={confirmReset}
+        title={t.settings.resetDemo}
+        message="Restore all users, tickets, notifications, and settings to initial demo data?"
+        confirmLabel={t.common.confirm}
+        cancelLabel={t.common.cancel}
+        onConfirm={() => {
+          dispatch({ type: "RESET_DEMO" });
+          setDraft(state.settings);
+          setConfirmReset(false);
+          onNotify("Demo data restored");
+        }}
+        onCancel={() => setConfirmReset(false)}
+      />
+    </div>
+  );
+}
