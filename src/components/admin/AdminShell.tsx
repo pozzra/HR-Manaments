@@ -111,6 +111,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       label: t.nav.attendance,
       perm: "attendance",
       icon: CalendarDays,
+      badge:
+        state.lateRequests.filter((l) => l.status === "Pending").length ||
+        undefined,
     },
     {
       href: "/qr-attendance",

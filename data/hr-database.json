@@ -347,6 +347,19 @@
   ],
   "tickets": [
     {
+      "title": "Data Breach",
+      "supportType": "IT Support",
+      "issueType": "Network / VPN",
+      "priority": "High",
+      "status": "Open",
+      "requesterId": "USR-5936",
+      "requesterName": "SITH",
+      "assignedTo": "SITH",
+      "id": "IT-00025",
+      "createdAt": "Just now",
+      "replies": []
+    },
+    {
       "id": "IT-00025",
       "title": "Network",
       "supportType": "IT Support",
@@ -392,6 +405,16 @@
     }
   ],
   "notifications": [
+    {
+      "id": "N-1798294608505",
+      "title": "New ticket IT-00025",
+      "message": "SITH: Data Breach",
+      "target": "IT Support",
+      "type": "IT Update",
+      "time": "Just now",
+      "unread": true,
+      "linkTo": "/help-desk?q=IT-00025"
+    },
     {
       "id": "NOTIF-1798294080766",
       "title": "SITH replied on IT-00025",
@@ -665,6 +688,13 @@
   ],
   "activities": [
     {
+      "id": "ACT-1798294608505-6lo7",
+      "actor": "HR Admin",
+      "action": "Created ticket IT-00025 for SITH",
+      "time": "09:16 PM",
+      "category": "ticket"
+    },
+    {
       "id": "ACT-1798293953432-h22y",
       "actor": "HR Admin",
       "action": "Replied on ticket IT-00025",
@@ -866,13 +896,6 @@
       "action": "Replied on ticket IT-00024",
       "time": "08:51 PM",
       "category": "ticket"
-    },
-    {
-      "id": "ACT-1798292989439-4354",
-      "actor": "HR Admin",
-      "action": "Updated leave quotas for SITH",
-      "time": "08:49 PM",
-      "category": "leave"
     }
   ],
   "settings": {

@@ -20,6 +20,7 @@ import {
   ImagePlus,
   Mic,
   Square,
+  FileAudio,
 } from "lucide-react";
 import {
   useHRStore,
@@ -1321,12 +1322,12 @@ export function AttendanceSection({
             </button>
           </div>
 
-          {state.lateRequests.length === 0 ? (
+          {visibleLateRequests.length === 0 ? (
             <p className="text-xs text-slate-400 text-center py-4">
               No late requests yet.
             </p>
           ) : (
-            state.lateRequests.map((lr) => (
+            visibleLateRequests.map((lr) => (
             <div
               key={lr.id}
               className="flex flex-wrap items-center justify-between gap-3 bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-4 py-3 text-xs"
@@ -1909,10 +1910,33 @@ export function HelpDeskSection({
     reader.readAsDataURL(file);
   };
 
+  const handleReplyAudioUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setReplyVoiceUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const toggleVoiceRecording = async () => {
     if (isRecording) {
       mediaRecorderRef.current?.stop();
       setIsRecording(false);
+      return;
+    }
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.mediaDevices ||
+      !navigator.mediaDevices.getUserMedia
+    ) {
+      onNotify(
+        "Live mic requires localhost or HTTPS. Use the Audio File button next to Mic!",
+        "error"
+      );
       return;
     }
     try {
@@ -1937,7 +1961,10 @@ export function HelpDeskSection({
       recorder.start();
       setIsRecording(true);
     } catch {
-      onNotify("Microphone permission denied or unavailable", "error");
+      onNotify(
+        "Microphone blocked. Use the Audio File button or open http://localhost:3000",
+        "error"
+      );
     }
   };
 
@@ -2291,9 +2318,19 @@ export function HelpDeskSection({
                   >
                     <div className="flex justify-between text-[10px] font-bold text-[#0C2D6B] mb-1">
                       <span>{r.author}</span>
-                      <span className="text-slate-400">{r.time}</span>
+                      <span className="text-slate-500">{r.time}</span>
                     </div>
-                    {r.message && <p className="text-slate-800">{r.message}</p>}
+                    {r.message && (
+                      <p
+                        className={
+                          r.role === "Admin"
+                            ? "!text-slate-900 font-medium"
+                            : "text-slate-800"
+                        }
+                      >
+                        {r.message}
+                      </p>
+                    )}
                     {r.imageUrl && (
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img
@@ -2377,6 +2414,18 @@ export function HelpDeskSection({
                   <Mic className="w-4 h-4" />
                 )}
               </button>
+              <label
+                title="Upload Audio / Voice File"
+                className="p-2 rounded-xl bg-[#F5F7FB] hover:bg-slate-200/70 border border-[#E2E8F0] text-slate-600 cursor-pointer shrink-0"
+              >
+                <FileAudio className="w-4 h-4" />
+                <input
+                  type="file"
+                  accept="audio/*"
+                  onChange={handleReplyAudioUpload}
+                  className="hidden"
+                />
+              </label>
               <input
                 type="text"
                 placeholder={
