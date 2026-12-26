@@ -94,15 +94,7 @@ fun CompanyLogoImage(
     elevation: Dp = 4.dp
 ) {
     val bitmap: Bitmap? = remember(logoUrl) {
-        if (logoUrl.isNullOrBlank()) null
-        else try {
-            val commaIdx = logoUrl.indexOf(',')
-            val b64 = if (commaIdx >= 0) logoUrl.substring(commaIdx + 1) else logoUrl
-            val bytes = Base64.decode(b64, Base64.DEFAULT)
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-        } catch (_: Exception) {
-            null
-        }
+        decodeSafeAvatarOrLogo(logoUrl, maxDim = 256)
     }
 
     Surface(
@@ -350,15 +342,7 @@ fun UserAvatar(
     bgColor: Color = Color.White.copy(alpha = 0.2f)
 ) {
     val bitmap: Bitmap? = remember(avatarUrl) {
-        if (avatarUrl.isNullOrBlank()) null
-        else try {
-            val commaIdx = avatarUrl.indexOf(',')
-            val b64 = if (commaIdx >= 0) avatarUrl.substring(commaIdx + 1) else avatarUrl
-            val bytes = Base64.decode(b64, Base64.DEFAULT)
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-        } catch (_: Exception) {
-            null
-        }
+        decodeSafeAvatarOrLogo(avatarUrl, maxDim = 256)
     }
 
     Surface(
@@ -385,5 +369,24 @@ fun UserAvatar(
                 )
             }
         }
+    }
+}
+
+private fun decodeSafeAvatarOrLogo(dataUri: String?, maxDim: Int): Bitmap? {
+    if (dataUri.isNullOrBlank()) return null
+    return try {
+        val commaIdx = dataUri.indexOf(',')
+        val b64 = if (commaIdx >= 0) dataUri.substring(commaIdx + 1) else dataUri
+        val bytes = Base64.decode(b64, Base64.DEFAULT)
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        var sample = 1
+        while (bounds.outWidth / sample > maxDim * 2 || bounds.outHeight / sample > maxDim * 2) {
+            sample *= 2
+        }
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+    } catch (_: Throwable) {
+        null
     }
 }

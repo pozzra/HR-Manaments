@@ -102,9 +102,13 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             while (isActive) {
-                delay(6_000L)
+                delay(5_000L)
                 if (_uiState.value.isLoggedIn && !_uiState.value.isLoading) {
                     refreshAll()
+                } else if (!_uiState.value.isLoggedIn) {
+                    try {
+                        repository.getCompanyBranding()
+                    } catch (_: Exception) {}
                 }
             }
         }
@@ -199,42 +203,50 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
 
     fun refreshAll() {
         viewModelScope.launch {
-            coroutineScope {
-                val homeJob = async { repository.getHome() }
-                val attJob = async { repository.getAttendance() }
-                val leaveJob = async { repository.getLeave() }
-                val ticketJob = async {
-                    val statusParam = if (_uiState.value.ticketStatusFilter == "All") null else _uiState.value.ticketStatusFilter
-                    repository.getTickets(_uiState.value.ticketScope, statusParam)
-                }
-                val workJob = async { repository.getWorkTasks() }
-                val notifJob = async { repository.getNotifications() }
-                val sessJob = async { repository.getSessions() }
+            try {
+                coroutineScope {
+                    val homeJob = async { repository.getHome() }
+                    val attJob = async { repository.getAttendance() }
+                    val leaveJob = async { repository.getLeave() }
+                    val ticketJob = async {
+                        val statusParam = if (_uiState.value.ticketStatusFilter == "All") null else _uiState.value.ticketStatusFilter
+                        repository.getTickets(_uiState.value.ticketScope, statusParam)
+                    }
+                    val workJob = async { repository.getWorkTasks() }
+                    val notifJob = async { repository.getNotifications() }
+                    val sessJob = async { repository.getSessions() }
 
-                val homeRes = homeJob.await().getOrNull()
-                val attRes = attJob.await().getOrNull()
-                val leaveRes = leaveJob.await().getOrNull()
-                val ticketRes = ticketJob.await().getOrNull()
-                val workRes = workJob.await().getOrNull()
-                val notifRes = notifJob.await().getOrNull()
-                val sessRes = sessJob.await().getOrNull()
+                    val homeRes = homeJob.await().getOrNull()
+                    val attRes = attJob.await().getOrNull()
+                    val leaveRes = leaveJob.await().getOrNull()
+                    val ticketRes = ticketJob.await().getOrNull()
+                    val workRes = workJob.await().getOrNull()
+                    val notifRes = notifJob.await().getOrNull()
+                    val sessRes = sessJob.await().getOrNull()
 
-                _uiState.update { current ->
-                    current.copy(
-                        home = homeRes ?: current.home,
-                        companyName = homeRes?.company?.name ?: current.companyName,
-                        companyLogo = homeRes?.company?.logo ?: current.companyLogo,
-                        attendance = attRes ?: current.attendance,
-                        leave = leaveRes ?: current.leave,
-                        tickets = ticketRes ?: current.tickets,
-                        workTasks = workRes?.tasks ?: current.workTasks,
-                        notifications = notifRes?.notifications ?: current.notifications,
-                        unreadNotifications = notifRes?.unreadCount
-                            ?: homeRes?.summary?.unreadNotifications
-                            ?: current.unreadNotifications,
-                        sessions = sessRes?.sessions ?: current.sessions
-                    )
+                    homeRes?.company?.let { comp ->
+                        tokenStore.saveCompanyBranding(comp.name, comp.logo)
+                    }
+
+                    _uiState.update { current ->
+                        current.copy(
+                            home = homeRes ?: current.home,
+                            companyName = homeRes?.company?.name ?: current.companyName,
+                            companyLogo = homeRes?.company?.logo ?: current.companyLogo,
+                            attendance = attRes ?: current.attendance,
+                            leave = leaveRes ?: current.leave,
+                            tickets = ticketRes ?: current.tickets,
+                            workTasks = workRes?.tasks ?: current.workTasks,
+                            notifications = notifRes?.notifications ?: current.notifications,
+                            unreadNotifications = notifRes?.unreadCount
+                                ?: homeRes?.summary?.unreadNotifications
+                                ?: current.unreadNotifications,
+                            sessions = sessRes?.sessions ?: current.sessions
+                        )
+                    }
                 }
+            } catch (_: Exception) {
+                // Keep existing state safely on transient reload error
             }
         }
     }

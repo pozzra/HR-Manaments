@@ -29,9 +29,19 @@ object ApiClient {
         baseUrl: String,
         onUnauthorized: () -> Unit
     ): HrApiService {
-        val normalizedUrl = if (baseUrl.endsWith("/")) baseUrl else "$baseUrl/"
+        val safeUrl = try {
+            var u = baseUrl.trim()
+            if (!u.startsWith("http://") && !u.startsWith("https://")) {
+                u = "http://$u"
+            }
+            if (!u.endsWith("/")) u = "$u/"
+            java.net.URL(u)
+            u
+        } catch (_: Exception) {
+            TokenStore.DEFAULT_BASE_URL
+        }
         val existing = cachedService
-        if (existing != null && cachedBaseUrl == normalizedUrl) {
+        if (existing != null && cachedBaseUrl == safeUrl) {
             return existing
         }
 
@@ -60,13 +70,13 @@ object ApiClient {
             .build()
 
         val service = Retrofit.Builder()
-            .baseUrl(normalizedUrl)
+            .baseUrl(safeUrl)
             .client(client)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(HrApiService::class.java)
 
-        cachedBaseUrl = normalizedUrl
+        cachedBaseUrl = safeUrl
         cachedService = service
         return service
     }
