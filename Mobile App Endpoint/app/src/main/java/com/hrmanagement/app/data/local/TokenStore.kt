@@ -21,6 +21,7 @@ class TokenStore(private val context: Context) {
         private val KEY_NOTIFIED_IDS = stringSetPreferencesKey("notified_ids")
         private val KEY_COMPANY_NAME = stringPreferencesKey("company_name")
         private val KEY_COMPANY_LOGO = stringPreferencesKey("company_logo")
+        private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
         const val DEFAULT_BASE_URL = "http://192.168.1.85:3000/"
     }
 
@@ -41,6 +42,9 @@ class TokenStore(private val context: Context) {
     }
     val companyLogoFlow: Flow<String?> = context.dataStore.data.map {
         it[KEY_COMPANY_LOGO]
+    }
+    val themeModeFlow: Flow<String> = context.dataStore.data.map {
+        it[KEY_THEME_MODE] ?: "system"
     }
 
     suspend fun getToken(): String? = tokenFlow.first()
@@ -68,6 +72,12 @@ class TokenStore(private val context: Context) {
     suspend fun saveLanguage(lang: String) {
         context.dataStore.edit { prefs ->
             prefs[KEY_LANGUAGE] = lang
+        }
+    }
+
+    suspend fun saveThemeMode(mode: String) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_THEME_MODE] = mode
         }
     }
 

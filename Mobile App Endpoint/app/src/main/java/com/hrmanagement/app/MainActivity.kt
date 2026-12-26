@@ -69,9 +69,9 @@ class MainActivity : ComponentActivity() {
             pendingDeepLink = intent
         }
         setContent {
-            HrManagementTheme {
-                val vm: HrViewModel = viewModel()
-                val state by vm.uiState.collectAsState()
+            val vm: HrViewModel = viewModel()
+            val state by vm.uiState.collectAsState()
+            HrManagementTheme(themeMode = state.themeMode) {
                 val snackbarHostState = remember { SnackbarHostState() }
                 var showSplash by remember {
                     mutableStateOf(intent?.getBooleanExtra("open_notifications", false) != true)
@@ -229,7 +229,7 @@ class MainActivity : ComponentActivity() {
                                                 onOpenNotifications = { currentRoute = AppRoute.NOTIFICATIONS },
                                                 onOpenSessions = { currentRoute = AppRoute.SESSIONS },
                                                 onLanguageChange = vm::setLanguage,
-                                                onSaveBaseUrl = vm::saveBaseUrl,
+                                                onThemeModeChange = vm::setThemeMode,
                                                 onLogout = vm::logout
                                             )
                                             AppRoute.WORK_TASKS -> WorkTasksScreen(

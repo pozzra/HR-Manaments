@@ -1,5 +1,6 @@
 package com.hrmanagement.app.ui.screens
 
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -299,13 +300,13 @@ fun MoreScreen(
     onOpenNotifications: () -> Unit,
     onOpenSessions: () -> Unit,
     onLanguageChange: (String) -> Unit,
-    onSaveBaseUrl: (String) -> Unit,
+    onThemeModeChange: (String) -> Unit,
     onLogout: () -> Unit
 ) {
     val isKh = state.language == "KH"
     val user = state.home?.user
-    var showServerDialog by remember { mutableStateOf(false) }
-    var serverInput by remember(state.baseUrl) { mutableStateOf(state.baseUrl) }
+    val deviceName = "${Build.MANUFACTURER} ${Build.MODEL}".trim()
+    val deviceOs = "Android ${Build.VERSION.RELEASE}"
 
     Column(
         modifier = Modifier
@@ -313,13 +314,13 @@ fun MoreScreen(
             .background(BackgroundSoft)
     ) {
         NavyHeader(
-            title = if (isKh) "បន្ថែម" else "More",
-            subtitle = "Profile, tools & settings"
+            title = if (isKh) "បន្ថែម និងការកំណត់" else "More & Settings",
+            subtitle = if (isKh) "ប្រវត្តិរូប ឧបករណ៍ និងការកំណត់" else "Profile, device & appearance"
         )
 
         LazyColumn(
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
                 HrCard {
@@ -340,6 +341,155 @@ fun MoreScreen(
                 }
             }
 
+            // Current Device Login Card
+            item {
+                AnimatedPressCard(onClick = onOpenSessions) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = BlueSoftBg,
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Devices, contentDescription = null, tint = AccentBlue, modifier = Modifier.size(21.dp))
+                            }
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isKh) "ឧបករណ៍កំពុងចូលប្រើ" else "Signed-In Device",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = "$deviceName · $deviceOs",
+                                fontSize = 12.sp,
+                                color = AccentBlue,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = if (isKh) "${state.sessions.size} ឧបករណ៍សកម្ម" else "${state.sessions.size} active session(s) · Tap to manage",
+                                fontSize = 11.sp,
+                                color = TextSecondary
+                            )
+                        }
+                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = TextSecondary)
+                    }
+                }
+            }
+
+            // Appearance (Light / Dark / System) Switcher
+            item {
+                HrCard {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(Icons.Default.Palette, contentDescription = null, tint = AccentBlue, modifier = Modifier.size(18.dp))
+                        Text(
+                            text = if (isKh) "រូបរាង (Theme)" else "Appearance",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = TextPrimary
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(BackgroundSoft, RoundedCornerShape(14.dp))
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        listOf(
+                            Triple("light", if (isKh) "ភ្លឺ" else "Light", Icons.Default.LightMode),
+                            Triple("dark", if (isKh) "ងងឹត" else "Dark", Icons.Default.DarkMode),
+                            Triple("system", if (isKh) "ប្រព័ន្ធ" else "System", Icons.Default.SettingsBrightness)
+                        ).forEach { (mode, label, icon) ->
+                            val selected = state.themeMode.equals(mode, ignoreCase = true)
+                            Surface(
+                                color = if (selected) NavyPrimary else Color.Transparent,
+                                shape = RoundedCornerShape(10.dp),
+                                onClick = { onThemeModeChange(mode) },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(vertical = 9.dp),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        icon,
+                                        contentDescription = label,
+                                        tint = if (selected) Color.White else TextSecondary,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Spacer(Modifier.width(5.dp))
+                                    Text(
+                                        text = label,
+                                        color = if (selected) Color.White else TextSecondary,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Language Switcher (EN | KH)
+            item {
+                HrCard {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(Icons.Default.Language, contentDescription = null, tint = YellowText, modifier = Modifier.size(18.dp))
+                        Text(
+                            text = if (isKh) "ភាសា (Language)" else "Language",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = TextPrimary
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(BackgroundSoft, RoundedCornerShape(14.dp))
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        listOf("EN" to "English (EN)", "KH" to "ភាសាខ្មែរ (KH)").forEach { (code, label) ->
+                            val selected = state.language == code
+                            Surface(
+                                color = if (selected) NavyPrimary else Color.Transparent,
+                                shape = RoundedCornerShape(10.dp),
+                                onClick = { onLanguageChange(code) },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Box(
+                                    modifier = Modifier.padding(vertical = 9.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = label,
+                                        color = if (selected) Color.White else TextSecondary,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             item {
                 MoreMenuItem(Icons.Default.Assignment, if (isKh) "ភារកិច្ចការងារ" else "Work Tasks", GreenBg, GreenText, onClick = onOpenWorkTasks)
             }
@@ -350,33 +500,6 @@ fun MoreScreen(
                     RedBg,
                     RedText,
                     onClick = onOpenNotifications
-                )
-            }
-            item {
-                MoreMenuItem(
-                    Icons.Default.Devices,
-                    "Where You Signed In (${state.sessions.size})",
-                    BlueSoftBg,
-                    AccentBlue,
-                    onClick = onOpenSessions
-                )
-            }
-            item {
-                MoreMenuItem(
-                    Icons.Default.Language,
-                    if (isKh) "ភាសា: ខ្មែរ (ប្តូរទៅ EN)" else "Language: EN (Switch to ខ្មែរ)",
-                    YellowBg,
-                    YellowText,
-                    onClick = { onLanguageChange(if (isKh) "EN" else "KH") }
-                )
-            }
-            item {
-                MoreMenuItem(
-                    Icons.Default.Dns,
-                    "Server URL: ${state.baseUrl}",
-                    BlueSoftBg,
-                    NavyPrimary,
-                    onClick = { showServerDialog = true }
                 )
             }
             item {
@@ -395,33 +518,6 @@ fun MoreScreen(
                 }
             }
         }
-    }
-
-    if (showServerDialog) {
-        AlertDialog(
-            onDismissRequest = { showServerDialog = false },
-            title = { Text("Server Base URL", fontWeight = FontWeight.Bold) },
-            text = {
-                OutlinedTextField(
-                    value = serverInput,
-                    onValueChange = { serverInput = it },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        onSaveBaseUrl(serverInput)
-                        showServerDialog = false
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary)
-                ) { Text("Save") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showServerDialog = false }) { Text("Cancel") }
-            }
-        )
     }
 }
 

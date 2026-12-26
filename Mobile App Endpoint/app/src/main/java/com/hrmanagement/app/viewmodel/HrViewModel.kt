@@ -21,6 +21,7 @@ data class HrUiState(
     val isLoggedIn: Boolean = false,
     val isLoading: Boolean = false,
     val language: String = "EN",
+    val themeMode: String = "system",
     val baseUrl: String = TokenStore.DEFAULT_BASE_URL,
     val companyName: String = "HR Management",
     val companyLogo: String? = null,
@@ -89,6 +90,11 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         viewModelScope.launch {
+            tokenStore.themeModeFlow.collect { mode ->
+                _uiState.update { it.copy(themeMode = mode) }
+            }
+        }
+        viewModelScope.launch {
             tokenStore.baseUrlFlow.collect { url ->
                 _uiState.update { it.copy(baseUrl = url) }
             }
@@ -121,6 +127,12 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
     fun setLanguage(lang: String) {
         viewModelScope.launch {
             tokenStore.saveLanguage(lang)
+        }
+    }
+
+    fun setThemeMode(mode: String) {
+        viewModelScope.launch {
+            tokenStore.saveThemeMode(mode)
         }
     }
 
