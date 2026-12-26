@@ -19,6 +19,8 @@ class TokenStore(private val context: Context) {
         private val KEY_BASE_URL = stringPreferencesKey("base_url")
         private val KEY_LANGUAGE = stringPreferencesKey("language")
         private val KEY_NOTIFIED_IDS = stringSetPreferencesKey("notified_ids")
+        private val KEY_COMPANY_NAME = stringPreferencesKey("company_name")
+        private val KEY_COMPANY_LOGO = stringPreferencesKey("company_logo")
         const val DEFAULT_BASE_URL = "http://192.168.1.85:3000/"
     }
 
@@ -33,6 +35,12 @@ class TokenStore(private val context: Context) {
     }
     val languageFlow: Flow<String> = context.dataStore.data.map {
         it[KEY_LANGUAGE] ?: "EN"
+    }
+    val companyNameFlow: Flow<String> = context.dataStore.data.map {
+        it[KEY_COMPANY_NAME] ?: "HR Management"
+    }
+    val companyLogoFlow: Flow<String?> = context.dataStore.data.map {
+        it[KEY_COMPANY_LOGO]
     }
 
     suspend fun getToken(): String? = tokenFlow.first()
@@ -72,6 +80,17 @@ class TokenStore(private val context: Context) {
         context.dataStore.edit { prefs ->
             val current = prefs[KEY_NOTIFIED_IDS] ?: emptySet()
             prefs[KEY_NOTIFIED_IDS] = (current + ids).toList().takeLast(200).toSet()
+        }
+    }
+
+    suspend fun saveCompanyBranding(name: String, logo: String?) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_COMPANY_NAME] = name
+            if (!logo.isNullOrBlank()) {
+                prefs[KEY_COMPANY_LOGO] = logo
+            } else {
+                prefs.remove(KEY_COMPANY_LOGO)
+            }
         }
     }
 

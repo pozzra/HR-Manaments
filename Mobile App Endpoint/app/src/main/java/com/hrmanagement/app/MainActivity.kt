@@ -12,11 +12,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -140,7 +143,11 @@ class MainActivity : ComponentActivity() {
                     label = "splashTransition"
                 ) { isSplashing ->
                     if (isSplashing) {
-                        SplashScreen(onFinished = { showSplash = false })
+                        SplashScreen(
+                            companyName = state.companyName,
+                            companyLogo = state.companyLogo,
+                            onFinished = { showSplash = false }
+                        )
                     } else {
                         Scaffold(
                             snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -171,9 +178,12 @@ class MainActivity : ComponentActivity() {
                                         onLanguageChange = vm::setLanguage
                                     )
                                 } else {
-                                    Crossfade(
+                                    AnimatedContent(
                                         targetState = currentRoute,
-                                        animationSpec = tween(110),
+                                        transitionSpec = {
+                                            (fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 16 }) togetherWith
+                                                fadeOut(tween(150))
+                                        },
                                         label = "routeTransition"
                                     ) { route ->
                                         when (route) {
@@ -295,9 +305,17 @@ private fun FloatingBottomNavBar(
             ) {
                 tabs.forEach { tab ->
                     val selected = currentRoute == tab.route
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (selected) 1.16f else 1f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        ),
+                        label = "navIconScale"
+                    )
                     val contentColor by animateColorAsState(
                         targetValue = if (selected) Color.White else TextSecondary,
-                        animationSpec = tween(120),
+                        animationSpec = tween(180),
                         label = "navText"
                     )
 
@@ -325,7 +343,7 @@ private fun FloatingBottomNavBar(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
-                            Box {
+                            Box(modifier = Modifier.scale(iconScale)) {
                                 Icon(
                                     imageVector = tab.icon,
                                     contentDescription = tab.labelEn,

@@ -74,6 +74,12 @@ data class CompanyInfo(
     val maintenanceMode: Boolean = false
 )
 
+data class CompanyBrandingResponse(
+    val ok: Boolean = false,
+    val companyName: String = "HR Management",
+    val companyLogo: String? = null
+)
+
 data class GeofenceConfig(
     val officeName: String = "Head Office",
     val latitude: Double = 11.5564,

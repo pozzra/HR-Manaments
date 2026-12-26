@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hrmanagement.app.data.model.WorkTask
 import com.hrmanagement.app.ui.components.AnimatedPressCard
+import com.hrmanagement.app.ui.components.AnimatedProgressBar
 import com.hrmanagement.app.ui.components.HrCard
 import com.hrmanagement.app.ui.components.NavyHeader
 import com.hrmanagement.app.ui.components.ProEmptyState
@@ -80,14 +81,9 @@ fun WorkTasksScreen(
                         Spacer(Modifier.height(4.dp))
                         Text(task.description, fontSize = 12.sp, color = TextSecondary)
                         Spacer(Modifier.height(10.dp))
-                        LinearProgressIndicator(
-                            progress = { (task.progress / 100f).coerceIn(0f, 1f) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(7.dp)
-                                .clip(RoundedCornerShape(50)),
-                            color = AccentBlue,
-                            trackColor = BackgroundSoft
+                        AnimatedProgressBar(
+                            targetProgress = task.progress / 100f,
+                            barColor = AccentBlue
                         )
                         Spacer(Modifier.height(6.dp))
                         Row(

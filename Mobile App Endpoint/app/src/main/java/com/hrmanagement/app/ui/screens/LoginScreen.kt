@@ -27,6 +27,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hrmanagement.app.ui.components.AnimatedEntrance
+import com.hrmanagement.app.ui.components.CompanyLogoImage
 import com.hrmanagement.app.ui.theme.*
 import com.hrmanagement.app.viewmodel.HrUiState
 
@@ -74,27 +76,20 @@ fun LoginScreen(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.weight(1f)
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = Color.White,
-                            modifier = Modifier.size(44.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.Badge,
-                                    contentDescription = "HR Logo",
-                                    tint = NavyPrimary,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
-                        }
+                        CompanyLogoImage(
+                            logoUrl = state.companyLogo,
+                            size = 46.dp,
+                            cornerRadius = 14.dp,
+                            elevation = 4.dp
+                        )
                         Column {
                             Text(
-                                text = "HR Management",
+                                text = state.companyName.ifBlank { "HR Management" },
                                 color = Color.White,
-                                fontSize = 20.sp,
+                                fontSize = 18.sp,
                                 fontWeight = FontWeight.ExtraBold
                             )
                             Text(

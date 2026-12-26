@@ -3,10 +3,16 @@ package com.hrmanagement.app.ui.components
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -14,6 +20,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -31,11 +39,114 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hrmanagement.app.ui.theme.*
+import kotlinx.coroutines.delay
+
+@Composable
+fun AnimatedEntrance(
+    delayMillis: Int = 0,
+    content: @Composable () -> Unit
+) {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (delayMillis > 0) delay(delayMillis.toLong())
+        visible = true
+    }
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(380, easing = FastOutSlowInEasing)) +
+            slideInVertically(tween(380, easing = FastOutSlowInEasing)) { it / 8 } +
+            scaleIn(initialScale = 0.96f, animationSpec = tween(380, easing = FastOutSlowInEasing))
+    ) {
+        content()
+    }
+}
+
+@Composable
+fun AnimatedProgressBar(
+    targetProgress: Float,
+    barColor: Color,
+    trackColor: Color = BackgroundSoft,
+    height: Dp = 7.dp
+) {
+    var start by remember { mutableStateOf(false) }
+    LaunchedEffect(targetProgress) { start = true }
+    val animated by animateFloatAsState(
+        targetValue = if (start) targetProgress.coerceIn(0f, 1f) else 0f,
+        animationSpec = tween(durationMillis = 750, easing = FastOutSlowInEasing),
+        label = "progressAnim"
+    )
+    LinearProgressIndicator(
+        progress = { animated },
+        color = barColor,
+        trackColor = trackColor,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(RoundedCornerShape(50))
+    )
+}
+
+@Composable
+fun CompanyLogoImage(
+    logoUrl: String?,
+    size: Dp = 48.dp,
+    cornerRadius: Dp = 14.dp,
+    elevation: Dp = 4.dp
+) {
+    val bitmap: Bitmap? = remember(logoUrl) {
+        if (logoUrl.isNullOrBlank()) null
+        else try {
+            val commaIdx = logoUrl.indexOf(',')
+            val b64 = if (commaIdx >= 0) logoUrl.substring(commaIdx + 1) else logoUrl
+            val bytes = Base64.decode(b64, Base64.DEFAULT)
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    Surface(
+        shape = RoundedCornerShape(cornerRadius),
+        color = Color.White,
+        shadowElevation = elevation,
+        modifier = Modifier.size(size)
+    ) {
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = "Company Logo",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(cornerRadius))
+            )
+        } else {
+            Box(contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        imageVector = Icons.Default.Badge,
+                        contentDescription = "HR Logo",
+                        tint = NavyPrimary,
+                        modifier = Modifier.size(size * 0.45f)
+                    )
+                    if (size >= 72.dp) {
+                        Text(
+                            text = "HR",
+                            color = AccentBlue,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 15.sp
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 fun StatusBadge(status: String) {
     val (targetBg, fg) = when (status.lowercase()) {
-        "present", "approved", "active", "open", "completed", "on time" -> GreenBg to GreenText
+        "present", "approved", "active", "open", "completed", "on time", "current" -> GreenBg to GreenText
         "late", "in progress", "pending", "processing", "medium" -> YellowBg to YellowText
         "absent", "rejected", "urgent", "high", "inactive" -> RedBg to RedText
         else -> BlueSoftBg to AccentBlue
@@ -92,8 +203,11 @@ fun AnimatedPressCard(
 ) {
     var pressed by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.96f else 1f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        targetValue = if (pressed) 0.95f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
         label = "cardScale"
     )
 
@@ -135,7 +249,6 @@ fun NavyHeader(
                 shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
             )
     ) {
-        // Subtle decorative glass circles
         Box(
             modifier = Modifier
                 .size(110.dp)

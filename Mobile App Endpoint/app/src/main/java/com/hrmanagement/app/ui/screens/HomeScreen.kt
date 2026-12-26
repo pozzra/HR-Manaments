@@ -23,7 +23,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hrmanagement.app.ui.components.AnimatedEntrance
 import com.hrmanagement.app.ui.components.AnimatedPressCard
+import com.hrmanagement.app.ui.components.CompanyLogoImage
 import com.hrmanagement.app.ui.components.HrCard
 import com.hrmanagement.app.ui.components.StatusBadge
 import com.hrmanagement.app.ui.components.UserAvatar
@@ -113,10 +115,7 @@ fun HomeScreen(
         }
 
         item {
-            AnimatedVisibility(
-                visible = visible,
-                enter = fadeIn(tween(450)) + slideInVertically(tween(450)) { it / 6 }
-            ) {
+            AnimatedEntrance(delayMillis = 40) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -132,15 +131,12 @@ fun HomeScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = BackgroundSoft,
-                                    modifier = Modifier.size(40.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Default.LocationOn, contentDescription = null, tint = AccentBlue)
-                                    }
-                                }
+                                CompanyLogoImage(
+                                    logoUrl = state.companyLogo,
+                                    size = 42.dp,
+                                    cornerRadius = 12.dp,
+                                    elevation = 2.dp
+                                )
                                 Spacer(Modifier.width(10.dp))
                                 Column {
                                     Text(

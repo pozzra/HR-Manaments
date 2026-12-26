@@ -45,6 +45,16 @@ class HrRepository(
         }
     }
 
+    suspend fun getCompanyBranding(): Result<CompanyBrandingResponse> {
+        val res = safeCall { it.getCompanyBranding() }
+        res.onSuccess { data ->
+            if (data.ok) {
+                tokenStore.saveCompanyBranding(data.companyName, data.companyLogo)
+            }
+        }
+        return res
+    }
+
     suspend fun login(email: String, password: String): Result<LoginResponse> {
         val req = LoginRequest(
             email = email.trim(),

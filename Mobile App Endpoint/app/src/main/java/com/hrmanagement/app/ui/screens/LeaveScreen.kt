@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hrmanagement.app.ui.components.AnimatedProgressBar
 import com.hrmanagement.app.ui.components.HrCard
 import com.hrmanagement.app.ui.components.NavyHeader
 import com.hrmanagement.app.ui.components.ProEmptyState
@@ -205,14 +206,9 @@ private fun QuotaBarRow(label: String, used: Int, total: Int, barColor: Color) {
             Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
             Text("$used / $total days", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = NavyPrimary)
         }
-        LinearProgressIndicator(
-            progress = { ratio },
-            color = barColor,
-            trackColor = BackgroundSoft,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(7.dp)
-                .clip(RoundedCornerShape(50))
+        AnimatedProgressBar(
+            targetProgress = ratio,
+            barColor = barColor
         )
     }
 }

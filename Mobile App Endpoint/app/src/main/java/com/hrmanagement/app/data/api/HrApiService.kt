@@ -6,6 +6,9 @@ import retrofit2.http.*
 
 interface HrApiService {
 
+    @GET("api/mobile/company")
+    suspend fun getCompanyBranding(): Response<CompanyBrandingResponse>
+
     @POST("api/mobile/auth/login")
     suspend fun login(@Body body: LoginRequest): Response<LoginResponse>
 

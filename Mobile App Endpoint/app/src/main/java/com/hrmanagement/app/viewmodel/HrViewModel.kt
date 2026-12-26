@@ -22,6 +22,8 @@ data class HrUiState(
     val isLoading: Boolean = false,
     val language: String = "EN",
     val baseUrl: String = TokenStore.DEFAULT_BASE_URL,
+    val companyName: String = "HR Management",
+    val companyLogo: String? = null,
     val toastMessage: String? = null,
     val isErrorToast: Boolean = false,
     val home: HomeResponse? = null,
@@ -66,6 +68,7 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
             val token = tokenStore.getToken()
             val url = tokenStore.getBaseUrl()
             _uiState.update { it.copy(isLoggedIn = !token.isNullOrBlank(), baseUrl = url) }
+            repository.getCompanyBranding()
             if (!token.isNullOrBlank()) {
                 refreshAll()
             }
@@ -73,6 +76,16 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             tokenStore.languageFlow.collect { lang ->
                 _uiState.update { it.copy(language = lang) }
+            }
+        }
+        viewModelScope.launch {
+            tokenStore.companyNameFlow.collect { name ->
+                _uiState.update { it.copy(companyName = name) }
+            }
+        }
+        viewModelScope.launch {
+            tokenStore.companyLogoFlow.collect { logo ->
+                _uiState.update { it.copy(companyLogo = logo) }
             }
         }
         viewModelScope.launch {
@@ -133,10 +146,15 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
             result.fold(
                 onSuccess = { res ->
                     if (res.ok) {
+                        res.settings?.let { s ->
+                            tokenStore.saveCompanyBranding(s.companyName, s.companyLogo)
+                        }
                         _uiState.update {
                             it.copy(
                                 isLoggedIn = true,
                                 isLoading = false,
+                                companyName = res.settings?.companyName ?: it.companyName,
+                                companyLogo = res.settings?.companyLogo ?: it.companyLogo,
                                 toastMessage = "Welcome, ${res.user?.name ?: ""}"
                             )
                         }
@@ -204,6 +222,8 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
                 _uiState.update { current ->
                     current.copy(
                         home = homeRes ?: current.home,
+                        companyName = homeRes?.company?.name ?: current.companyName,
+                        companyLogo = homeRes?.company?.logo ?: current.companyLogo,
                         attendance = attRes ?: current.attendance,
                         leave = leaveRes ?: current.leave,
                         tickets = ticketRes ?: current.tickets,
