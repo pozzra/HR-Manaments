@@ -151,6 +151,7 @@ type Action =
   | { type: "DELETE_NOTIFICATION"; id: string }
   | { type: "REVOKE_SESSION"; id: string }
   | { type: "REVOKE_ALL_USER_SESSIONS"; userId: string }
+  | { type: "RECORD_SESSION"; session: ActiveSessionItem }
   | { type: "ADD_ROLE"; role: Omit<SystemRole, "id"> }
   | { type: "UPDATE_ROLE"; id: string; patch: Partial<SystemRole> }
   | { type: "DELETE_ROLE"; id: string }
@@ -609,6 +610,18 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
       );
     }
 
+    case "RECORD_SESSION": {
+      return {
+        ...state,
+        sessions: [action.session, ...state.sessions],
+        users: state.users.map((u) =>
+          u.id === action.session.userId
+            ? { ...u, lastMobileLogin: action.session.loginTime }
+            : u
+        ),
+      };
+    }
+
     case "ADD_ROLE": {
       const newRole: SystemRole = {
         ...action.role,
@@ -1032,6 +1045,72 @@ export function HRStoreProvider({ children }: { children: React.ReactNode }) {
     return () => mq.removeEventListener("change", applyTheme);
   }, [state.settings.themeMode]);
 
+  const detectDeviceAndRecordSession = (
+    userId: string,
+    employeeName: string
+  ) => {
+    const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+    const os = ua.includes("Windows NT 10.0")
+      ? "Windows 10/11"
+      : ua.includes("Windows")
+      ? "Windows PC"
+      : ua.includes("Android")
+      ? "Android Mobile"
+      : ua.includes("iPhone")
+      ? "iPhone iOS"
+      : ua.includes("Mac")
+      ? "macOS"
+      : "Linux";
+    const browser = ua.includes("Edg")
+      ? "Edge"
+      : ua.includes("Chrome")
+      ? "Chrome"
+      : ua.includes("Firefox")
+      ? "Firefox"
+      : ua.includes("Safari")
+      ? "Safari"
+      : "Web Browser";
+
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const d = new Date();
+    const loginTime = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(
+      d.getDate()
+    )} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+
+    fetch("/api/session-info", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((info: { ok?: boolean; ipAddress?: string; location?: string }) => {
+        dispatch({
+          type: "RECORD_SESSION",
+          session: {
+            id: `SES-${Date.now().toString().slice(-6)}`,
+            userId,
+            employeeName,
+            deviceModel: `${browser} (${os})`,
+            os: `${os} · Web/Mobile`,
+            ipAddress: info.ipAddress || "127.0.0.1",
+            location: info.location || "Office Network",
+            loginTime,
+          },
+        });
+      })
+      .catch(() => {
+        dispatch({
+          type: "RECORD_SESSION",
+          session: {
+            id: `SES-${Date.now().toString().slice(-6)}`,
+            userId,
+            employeeName,
+            deviceModel: `${browser} (${os})`,
+            os: `${os} · Web/Mobile`,
+            ipAddress: "127.0.0.1",
+            location: "Office Network",
+            loginTime,
+          },
+        });
+      });
+  };
+
   const login = (identifier: string, password: string) => {
     const cleanId = identifier.trim().toLowerCase();
     if (!cleanId || !password.trim()) {
@@ -1063,6 +1142,7 @@ export function HRStoreProvider({ children }: { children: React.ReactNode }) {
         action: "Logged in as HR Controller Admin (ROLE-ADMIN)",
         category: "security",
       });
+      detectDeviceAndRecordSession("ADMIN", "HR Controller Admin");
       return { ok: true };
     }
 
@@ -1104,6 +1184,7 @@ export function HRStoreProvider({ children }: { children: React.ReactNode }) {
         action: `Logged in as ${matchedUser.name} (${resolvedRoleId})`,
         category: "security",
       });
+      detectDeviceAndRecordSession(matchedUser.id, matchedUser.name);
       return { ok: true };
     }
 

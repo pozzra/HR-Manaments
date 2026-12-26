@@ -215,6 +215,7 @@ export interface ActiveSessionItem {
   deviceModel: string;
   os: string;
   ipAddress: string;
+  location?: string;
   loginTime: string;
 }
 

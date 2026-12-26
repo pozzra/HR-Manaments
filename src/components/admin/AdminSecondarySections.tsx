@@ -270,7 +270,7 @@ export function SecuritySessionsSection({
               {t.security.title}
             </h2>
             <p className="text-xs text-slate-500">
-              {state.sessions.length} active Kotlin/Android mobile sessions
+              {state.sessions.length} active device sessions
             </p>
           </div>
         </div>
@@ -284,25 +284,41 @@ export function SecuritySessionsSection({
               <th className="py-3 px-4">Device Model</th>
               <th className="py-3 px-4">OS / App</th>
               <th className="py-3 px-4">IP Address</th>
+              <th className="py-3 px-4">Location</th>
               <th className="py-3 px-4">Login Time</th>
               <th className="py-3 px-4 text-right">{t.common.actions}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {state.sessions.map((s) => (
-              <tr key={s.id}>
-                <td className="py-3 px-4 font-bold text-[#0C2D6B]">
-                  {s.employeeName}
+            {state.sessions.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={7}
+                  className="py-6 text-center text-slate-400 text-xs"
+                >
+                  No active sessions yet. Sign in to record device session.
                 </td>
-                <td className="py-3 px-4 font-medium flex items-center gap-1.5">
-                  <Smartphone className="w-3.5 h-3.5 text-[#1E50A2]" />
-                  {s.deviceModel}
-                </td>
-                <td className="py-3 px-4 text-slate-600">{s.os}</td>
-                <td className="py-3 px-4 font-mono text-slate-500">
-                  {s.ipAddress}
-                </td>
-                <td className="py-3 px-4 text-slate-500">{s.loginTime}</td>
+              </tr>
+            ) : (
+              state.sessions.map((s) => (
+                <tr key={s.id}>
+                  <td className="py-3 px-4 font-bold text-[#0C2D6B]">
+                    {s.employeeName}
+                  </td>
+                  <td className="py-3 px-4 font-medium flex items-center gap-1.5">
+                    <Smartphone className="w-3.5 h-3.5 text-[#1E50A2]" />
+                    {s.deviceModel}
+                  </td>
+                  <td className="py-3 px-4 text-slate-600">{s.os}</td>
+                  <td className="py-3 px-4 font-mono text-slate-500">
+                    {s.ipAddress}
+                  </td>
+                  <td className="py-3 px-4 text-slate-600">
+                    📍 {s.location || "Office Network"}
+                  </td>
+                  <td className="py-3 px-4 font-mono text-slate-500">
+                    {s.loginTime}
+                  </td>
                 <td className="py-3 px-4 text-right">
                   <div className="flex items-center justify-end gap-1.5">
                     <button
@@ -349,7 +365,8 @@ export function SecuritySessionsSection({
                   </div>
                 </td>
               </tr>
-            ))}
+            ))
+            )}
           </tbody>
         </table>
       </div>

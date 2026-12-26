@@ -15,7 +15,8 @@
         "security",
         "settings",
         "qrAttendance",
-        "roles"
+        "roles",
+        "work"
       ],
       "isSystemDefault": true
     },
@@ -28,7 +29,8 @@
         "attendance",
         "leave",
         "notifications",
-        "qrAttendance"
+        "qrAttendance",
+        "work"
       ],
       "isSystemDefault": true
     },
@@ -40,7 +42,8 @@
         "overview",
         "attendance",
         "notifications",
-        "qrAttendance"
+        "qrAttendance",
+        "work"
       ],
       "isSystemDefault": true
     }
@@ -90,6 +93,7 @@
       "note": "Late by 15 min (Start 08:00)"
     }
   ],
+  "workTasks": [],
   "geofence": {
     "officeName": "Head Office",
     "latitude": 11.5564,
@@ -263,6 +267,20 @@
   ],
   "sessions": [],
   "activities": [
+    {
+      "id": "ACT-1798280386762-ez5w",
+      "actor": "HR Admin",
+      "action": "Logged in as Kun amra (ROLE-ADMIN)",
+      "time": "05:19 PM",
+      "category": "security"
+    },
+    {
+      "id": "ACT-1798280370698-5oga",
+      "actor": "HR Admin",
+      "action": "Logged out (sith@gmail.com)",
+      "time": "05:19 PM",
+      "category": "security"
+    },
     {
       "id": "ACT-1798279470288-gjvv",
       "actor": "HR Admin",
@@ -457,20 +475,6 @@
       "actor": "HR Admin",
       "action": "Saved System Settings",
       "time": "04:32 PM",
-      "category": "settings"
-    },
-    {
-      "id": "ACT-1798277475895-inqs",
-      "actor": "HR Admin",
-      "action": "Saved System Settings",
-      "time": "04:31 PM",
-      "category": "settings"
-    },
-    {
-      "id": "ACT-1798277474336-nlg9",
-      "actor": "HR Admin",
-      "action": "Saved System Settings",
-      "time": "04:31 PM",
       "category": "settings"
     }
   ],
