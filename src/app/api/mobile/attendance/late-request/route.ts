@@ -38,7 +38,7 @@ export async function POST(request: Request) {
         id: `NOTIF-${Date.now()}`,
         title: `Late Request: ${user.name}`,
         message: `${date} at ${expectedTime} — ${reason}`,
-        target: "All Mobile Users",
+        target: user.name,
         type: "Alert",
         time: "Just now",
         unread: true,

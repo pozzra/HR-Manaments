@@ -48,7 +48,7 @@ export async function POST(
         id: `NOTIF-${Date.now()}`,
         title: `${user.name} replied on ${ticket.id}`,
         message: notifText,
-        target: "All Mobile Users",
+        target: ticket.requesterName || user.name,
         type: "IT Update",
         time: "Just now",
         unread: true,

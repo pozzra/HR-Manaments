@@ -12,14 +12,21 @@ export async function GET(request: Request) {
     const scope = url.searchParams.get("scope") || "my";
     const statusFilter = url.searchParams.get("status");
 
+    const isAdminOrHr =
+      user.roleId === "ROLE-ADMIN" || user.roleId === "ROLE-HR";
+
     let tickets =
-      scope === "team"
+      scope === "team" && isAdminOrHr
         ? db.tickets
         : scope === "assigned"
         ? db.tickets.filter(
             (t) => t.assignedTo.toLowerCase() === user.name.toLowerCase()
           )
-        : db.tickets.filter((t) => t.requesterId === user.id);
+        : db.tickets.filter(
+            (t) =>
+              t.requesterId === user.id ||
+              t.assignedTo.toLowerCase() === user.name.toLowerCase()
+          );
 
     if (statusFilter && statusFilter !== "All") {
       tickets = tickets.filter((t) => t.status === statusFilter);
@@ -98,7 +105,7 @@ export async function POST(request: Request) {
         id: `NOTIF-${Date.now()}`,
         title: `New ticket ${id}`,
         message: `${user.name}: ${ticket.supportType} - ${title}`,
-        target: "All Mobile Users",
+        target: user.name,
         type: "IT Update",
         time: "Just now",
         unread: true,
