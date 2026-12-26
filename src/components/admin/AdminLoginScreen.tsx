@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Lock, User, LogIn } from "lucide-react";
 import { useHRStore } from "@/lib/hr-store";
 
@@ -11,6 +11,7 @@ export function AdminLoginScreen() {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const passwordInputRef = useRef<HTMLInputElement>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -96,8 +97,16 @@ export function AdminLoginScreen() {
               <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
+                autoFocus
+                autoComplete="username"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    passwordInputRef.current?.focus();
+                  }
+                }}
                 placeholder={isKh ? "ឈ្មោះ ឬ email@company.com" : "username or email@company.com"}
                 className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl pl-10 pr-3.5 py-2.5 text-slate-900"
               />
@@ -111,7 +120,9 @@ export function AdminLoginScreen() {
             <div className="relative">
               <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
+                ref={passwordInputRef}
                 type="password"
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
