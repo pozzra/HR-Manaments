@@ -58,8 +58,11 @@ object NotificationHelper {
         ensureChannel(context)
 
         val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra("open_notifications", true)
+            putExtra("notification_id", item.id)
+            putExtra("notification_title", item.title)
+            putExtra("notification_link", item.linkTo ?: "")
         }
         val pendingIntent = PendingIntent.getActivity(
             context,

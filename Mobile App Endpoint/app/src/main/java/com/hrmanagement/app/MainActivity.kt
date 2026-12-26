@@ -1,6 +1,7 @@
 package com.hrmanagement.app
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -52,23 +53,63 @@ private enum class AppRoute {
 }
 
 class MainActivity : ComponentActivity() {
+
+    private var pendingDeepLink by mutableStateOf<Intent?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        pendingDeepLink = intent
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (intent?.getBooleanExtra("open_notifications", false) == true) {
+            pendingDeepLink = intent
+        }
         setContent {
             HrManagementTheme {
                 val vm: HrViewModel = viewModel()
                 val state by vm.uiState.collectAsState()
                 val snackbarHostState = remember { SnackbarHostState() }
-                var showSplash by remember { mutableStateOf(true) }
-                var currentRoute by remember {
-                    mutableStateOf(
-                        if (intent?.getBooleanExtra("open_notifications", false) == true) {
-                            AppRoute.NOTIFICATIONS
-                        } else {
-                            AppRoute.HOME
+                var showSplash by remember {
+                    mutableStateOf(intent?.getBooleanExtra("open_notifications", false) != true)
+                }
+                var currentRoute by remember { mutableStateOf(AppRoute.HOME) }
+                var deepLinkTicketId by remember { mutableStateOf<String?>(null) }
+
+                LaunchedEffect(pendingDeepLink) {
+                    val dl = pendingDeepLink ?: return@LaunchedEffect
+                    if (dl.getBooleanExtra("open_notifications", false)) {
+                        showSplash = false
+                        val notifId = dl.getStringExtra("notification_id")
+                        val title = dl.getStringExtra("notification_title") ?: ""
+                        val link = dl.getStringExtra("notification_link") ?: ""
+
+                        if (!notifId.isNullOrBlank()) {
+                            vm.markNotificationRead(notifId)
                         }
-                    )
+
+                        val ticketMatch = Regex("IT-\\d+", RegexOption.IGNORE_CASE).find("$link $title")
+                        when {
+                            ticketMatch != null -> {
+                                deepLinkTicketId = ticketMatch.value.uppercase()
+                                vm.loadTickets("team", "All")
+                                currentRoute = AppRoute.HELP_DESK
+                            }
+                            link.contains("attendance", ignoreCase = true) -> {
+                                currentRoute = AppRoute.ATTENDANCE
+                            }
+                            link.contains("leave", ignoreCase = true) -> {
+                                currentRoute = AppRoute.LEAVE
+                            }
+                            else -> {
+                                currentRoute = AppRoute.NOTIFICATIONS
+                            }
+                        }
+                        pendingDeepLink = null
+                    }
                 }
 
                 val notifPermissionLauncher = rememberLauncherForActivityResult(
@@ -168,6 +209,8 @@ class MainActivity : ComponentActivity() {
                                             )
                                             AppRoute.HELP_DESK -> HelpDeskScreen(
                                                 state = state,
+                                                initialTicketId = deepLinkTicketId,
+                                                onConsumeInitialTicket = { deepLinkTicketId = null },
                                                 onChangeFilter = vm::loadTickets,
                                                 onCreateTicket = vm::createTicket,
                                                 onReplyTicket = { id, msg, img, voice ->

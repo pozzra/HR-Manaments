@@ -49,6 +49,8 @@ import java.io.File
 @Composable
 fun HelpDeskScreen(
     state: HrUiState,
+    initialTicketId: String? = null,
+    onConsumeInitialTicket: () -> Unit = {},
     onChangeFilter: (String, String) -> Unit,
     onCreateTicket: (String, String, String, String, String) -> Unit,
     onReplyTicket: (String, String, String?, String?) -> Unit
@@ -56,6 +58,18 @@ fun HelpDeskScreen(
     val isKh = state.language == "KH"
     var selectedTicket by remember { mutableStateOf<HelpDeskTicket?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(initialTicketId, state.tickets) {
+        if (!initialTicketId.isNullOrBlank()) {
+            val found = state.tickets?.tickets?.find {
+                it.id.equals(initialTicketId, ignoreCase = true)
+            }
+            if (found != null) {
+                selectedTicket = found
+                onConsumeInitialTicket()
+            }
+        }
+    }
 
     val freshSelected = selectedTicket?.let { sel ->
         state.tickets?.tickets?.find { it.id == sel.id } ?: sel
