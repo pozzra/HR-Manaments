@@ -27,6 +27,7 @@ data class MobileUser(
     val id: String = "",
     val name: String = "",
     val email: String = "",
+    val avatarUrl: String? = null,
     val phone: String? = null,
     val joinDate: String? = null,
     val role: String = "",

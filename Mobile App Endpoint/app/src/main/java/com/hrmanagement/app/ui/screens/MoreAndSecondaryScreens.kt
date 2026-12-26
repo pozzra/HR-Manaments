@@ -25,6 +25,7 @@ import com.hrmanagement.app.ui.components.HrCard
 import com.hrmanagement.app.ui.components.NavyHeader
 import com.hrmanagement.app.ui.components.ProEmptyState
 import com.hrmanagement.app.ui.components.StatusBadge
+import com.hrmanagement.app.ui.components.UserAvatar
 import com.hrmanagement.app.ui.theme.*
 import com.hrmanagement.app.viewmodel.HrUiState
 import kotlin.math.roundToInt
@@ -327,20 +328,12 @@ fun MoreScreen(
             item {
                 HrCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            shape = CircleShape,
-                            color = NavyPrimary,
-                            modifier = Modifier.size(52.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = user?.initials ?: "HR",
-                                    color = Color.White,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 17.sp
-                                )
-                            }
-                        }
+                        UserAvatar(
+                            avatarUrl = user?.avatarUrl,
+                            initials = user?.initials ?: "HR",
+                            size = 54.dp,
+                            bgColor = NavyPrimary
+                        )
                         Spacer(Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(user?.name ?: "Employee", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = TextPrimary)

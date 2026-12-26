@@ -1,10 +1,14 @@
 package com.hrmanagement.app.ui.components
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.Base64
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -18,9 +22,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hrmanagement.app.ui.theme.*
@@ -218,6 +225,52 @@ fun ProEmptyState(
             }
             Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary)
             Text(subtitle, fontSize = 12.sp, color = TextSecondary)
+        }
+    }
+}
+
+@Composable
+fun UserAvatar(
+    avatarUrl: String?,
+    initials: String,
+    size: Dp = 48.dp,
+    bgColor: Color = Color.White.copy(alpha = 0.2f)
+) {
+    val bitmap: Bitmap? = remember(avatarUrl) {
+        if (avatarUrl.isNullOrBlank()) null
+        else try {
+            val commaIdx = avatarUrl.indexOf(',')
+            val b64 = if (commaIdx >= 0) avatarUrl.substring(commaIdx + 1) else avatarUrl
+            val bytes = Base64.decode(b64, Base64.DEFAULT)
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    Surface(
+        shape = CircleShape,
+        color = bgColor,
+        modifier = Modifier.size(size)
+    ) {
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = initials,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+            )
+        } else {
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = initials.ifBlank { "HR" },
+                    color = Color.White,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = (size.value * 0.34f).sp
+                )
+            }
         }
     }
 }

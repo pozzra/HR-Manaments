@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import com.hrmanagement.app.ui.components.AnimatedPressCard
 import com.hrmanagement.app.ui.components.HrCard
 import com.hrmanagement.app.ui.components.StatusBadge
+import com.hrmanagement.app.ui.components.UserAvatar
 import com.hrmanagement.app.ui.theme.*
 import com.hrmanagement.app.viewmodel.HrUiState
 
@@ -72,20 +73,11 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = Color.White.copy(alpha = 0.2f),
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = user?.initials ?: "HR",
-                                color = Color.White,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 16.sp
-                            )
-                        }
-                    }
+                    UserAvatar(
+                        avatarUrl = user?.avatarUrl,
+                        initials = user?.initials ?: "HR",
+                        size = 48.dp
+                    )
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
