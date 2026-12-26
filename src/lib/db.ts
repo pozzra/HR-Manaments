@@ -1,9 +1,13 @@
 import fs from "fs/promises";
+import os from "os";
 import path from "path";
 import type { HRAdminState } from "./hr-defaults";
 import { EMPTY_HR_STATE } from "./hr-empty";
 
-const DB_DIR = path.join(process.cwd(), "data");
+const IS_VERCEL = process.env.VERCEL === "1";
+const DB_DIR = IS_VERCEL
+  ? path.join(os.tmpdir(), "hr-data")
+  : path.join(process.cwd(), "data");
 const DB_FILE = path.join(DB_DIR, "hr-database.json");
 
 export async function readDatabase(): Promise<HRAdminState> {

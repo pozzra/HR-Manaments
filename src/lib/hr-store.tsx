@@ -64,6 +64,7 @@ export interface AdminAuth {
 }
 
 const AUTH_STORAGE_KEY = "hr_admin_auth_v1";
+const DATA_STORAGE_KEY = "hr_admin_data_v1";
 
 const nowStr = () =>
   new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -941,6 +942,7 @@ export function HRStoreProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // Load initial state from server database (/api/hr) with localStorage fallback
   useEffect(() => {
     let active = true;
     (async () => {
@@ -948,8 +950,23 @@ export function HRStoreProvider({ children }: { children: React.ReactNode }) {
         const res = await fetch("/api/hr", { cache: "no-store" });
         const json = (await res.json()) as { ok: boolean; data?: HRAdminState };
         if (active && json.ok && json.data) {
-          skipNextSaveRef.current = true;
-          dispatch({ type: "HYDRATE", payload: json.data });
+          const localRaw = localStorage.getItem(DATA_STORAGE_KEY);
+          const localData = localRaw ? (JSON.parse(localRaw) as HRAdminState) : null;
+          const serverEmpty =
+            json.data.users.length === 0 &&
+            json.data.tickets.length === 0 &&
+            json.data.qrCodes.length === 0;
+          const useLocal =
+            serverEmpty &&
+            localData &&
+            (localData.users.length > 0 ||
+              localData.tickets.length > 0 ||
+              localData.qrCodes.length > 0);
+          skipNextSaveRef.current = !useLocal;
+          dispatch({
+            type: "HYDRATE",
+            payload: useLocal ? localData : json.data,
+          });
           setDbStatus("connected");
         } else if (active) {
           setDbStatus("error");
@@ -967,6 +984,11 @@ export function HRStoreProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!hydratedRef.current) return;
+    try {
+      localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // ignore
+    }
     if (skipNextSaveRef.current) {
       skipNextSaveRef.current = false;
       return;
