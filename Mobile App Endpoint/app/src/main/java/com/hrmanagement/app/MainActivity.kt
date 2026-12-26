@@ -12,14 +12,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -174,12 +171,9 @@ class MainActivity : ComponentActivity() {
                                         onLanguageChange = vm::setLanguage
                                     )
                                 } else {
-                                    AnimatedContent(
+                                    Crossfade(
                                         targetState = currentRoute,
-                                        transitionSpec = {
-                                            (fadeIn(tween(260)) + slideInHorizontally(tween(260)) { it / 12 }) togetherWith
-                                                fadeOut(tween(200))
-                                        },
+                                        animationSpec = tween(110),
                                         label = "routeTransition"
                                     ) { route ->
                                         when (route) {
@@ -215,7 +209,9 @@ class MainActivity : ComponentActivity() {
                                                 onCreateTicket = vm::createTicket,
                                                 onReplyTicket = { id, msg, img, voice ->
                                                     vm.replyTicket(id, msg, img, voice)
-                                                }
+                                                },
+                                                onUpdateReply = vm::updateTicketReply,
+                                                onDeleteReply = vm::deleteTicketReply
                                             )
                                             AppRoute.MORE -> MoreScreen(
                                                 state = state,
@@ -299,20 +295,15 @@ private fun FloatingBottomNavBar(
             ) {
                 tabs.forEach { tab ->
                     val selected = currentRoute == tab.route
-                    val scale by animateFloatAsState(
-                        targetValue = if (selected) 1.05f else 1f,
-                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                        label = "navScale"
-                    )
                     val contentColor by animateColorAsState(
                         targetValue = if (selected) Color.White else TextSecondary,
+                        animationSpec = tween(120),
                         label = "navText"
                     )
 
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .scale(scale)
                             .clip(RoundedCornerShape(20.dp))
                             .then(
                                 if (selected) {

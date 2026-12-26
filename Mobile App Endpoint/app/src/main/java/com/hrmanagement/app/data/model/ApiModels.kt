@@ -272,6 +272,11 @@ data class ReplyBody(
     val voiceUrl: String? = null
 )
 
+data class UpdateReplyBody(
+    val replyId: String,
+    val message: String
+)
+
 data class WorkTask(
     val id: String = "",
     val title: String = "",

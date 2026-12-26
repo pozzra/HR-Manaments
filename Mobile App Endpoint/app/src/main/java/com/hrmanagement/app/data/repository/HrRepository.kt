@@ -129,6 +129,19 @@ class HrRepository(
     ): Result<SingleTicketResponse> =
         safeCall { it.replyTicket(ticketId, ReplyBody(message, imageUrl, voiceUrl)) }
 
+    suspend fun updateTicketReply(
+        ticketId: String,
+        replyId: String,
+        message: String
+    ): Result<SingleTicketResponse> =
+        safeCall { it.updateTicketReply(ticketId, UpdateReplyBody(replyId, message)) }
+
+    suspend fun deleteTicketReply(
+        ticketId: String,
+        replyId: String
+    ): Result<SingleTicketResponse> =
+        safeCall { it.deleteTicketReply(ticketId, replyId) }
+
     suspend fun getWorkTasks(): Result<WorkTasksResponse> = safeCall { it.getWorkTasks() }
 
     suspend fun updateWorkTask(

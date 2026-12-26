@@ -21,6 +21,7 @@ import {
   Mic,
   Square,
   FileAudio,
+  Download,
 } from "lucide-react";
 import {
   useHRStore,
@@ -1893,6 +1894,9 @@ export function HelpDeskSection({
   const [replyText, setReplyText] = useState("");
   const [replyImageUrl, setReplyImageUrl] = useState<string | undefined>(undefined);
   const [replyVoiceUrl, setReplyVoiceUrl] = useState<string | undefined>(undefined);
+  const [editingReplyId, setEditingReplyId] = useState<string | null>(null);
+  const [editingReplyText, setEditingReplyText] = useState("");
+  const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -2316,27 +2320,92 @@ export function HelpDeskSection({
                         : "bg-[#F5F7FB] border-[#E2E8F0] mr-6"
                     }`}
                   >
-                    <div className="flex justify-between text-[10px] font-bold text-[#0C2D6B] mb-1">
+                    <div className="flex justify-between items-center text-[10px] font-bold text-[#0C2D6B] mb-1">
                       <span>{r.author}</span>
-                      <span className="text-slate-500">{r.time}</span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-slate-500">{r.time}</span>
+                        <button
+                          type="button"
+                          title="Edit message"
+                          onClick={() => {
+                            setEditingReplyId(r.id);
+                            setEditingReplyText(r.message);
+                          }}
+                          className="p-0.5 text-slate-500 hover:text-[#1E50A2] cursor-pointer"
+                        >
+                          <Edit3 className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Delete message"
+                          onClick={() => {
+                            dispatch({
+                              type: "DELETE_TICKET_REPLY",
+                              id: selectedTicket.id,
+                              replyId: r.id,
+                            });
+                            onNotify("Message deleted");
+                          }}
+                          className="p-0.5 text-slate-500 hover:text-[#C53030] cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
                     </div>
-                    {r.message && (
-                      <p
-                        className={
-                          r.role === "Admin"
-                            ? "!text-slate-900 font-medium"
-                            : "text-slate-800"
-                        }
-                      >
-                        {r.message}
-                      </p>
+                    {editingReplyId === r.id ? (
+                      <div className="flex items-center gap-1.5 mt-1">
+                        <input
+                          type="text"
+                          value={editingReplyText}
+                          onChange={(e) => setEditingReplyText(e.target.value)}
+                          className="flex-1 bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs !text-slate-900"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!editingReplyText.trim()) return;
+                            dispatch({
+                              type: "UPDATE_TICKET_REPLY",
+                              id: selectedTicket.id,
+                              replyId: r.id,
+                              message: editingReplyText.trim(),
+                            });
+                            setEditingReplyId(null);
+                            onNotify("Message updated");
+                          }}
+                          className="px-2 py-1 rounded-lg bg-[#0C2D6B] text-white text-[11px] font-semibold cursor-pointer"
+                        >
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingReplyId(null)}
+                          className="px-2 py-1 rounded-lg bg-slate-200 !text-slate-700 text-[11px] cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      r.message && (
+                        <p
+                          className={
+                            r.role === "Admin"
+                              ? "!text-slate-900 font-medium"
+                              : "text-slate-800"
+                          }
+                        >
+                          {r.message}
+                        </p>
+                      )
                     )}
                     {r.imageUrl && (
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img
                         src={r.imageUrl}
                         alt="Attachment"
-                        className="mt-2 max-h-52 rounded-lg border border-slate-200 object-cover"
+                        onClick={() => setPreviewImageUrl(r.imageUrl!)}
+                        title="Click to view full screen"
+                        className="mt-2 max-h-52 rounded-lg border border-slate-200 object-cover cursor-pointer hover:opacity-90 transition"
                       />
                     )}
                     {r.voiceUrl && (
@@ -2479,6 +2548,39 @@ export function HelpDeskSection({
         }}
         onCancel={() => setDeleteTicketId(null)}
       />
+
+      {previewImageUrl && (
+        <div
+          onClick={() => setPreviewImageUrl(null)}
+          className="fixed inset-0 z-50 bg-black/85 flex flex-col items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex items-center gap-3 mb-3"
+          >
+            <a
+              href={previewImageUrl}
+              download={`hr-attachment-${Date.now()}.jpg`}
+              className="px-4 py-2 rounded-xl bg-[#0C2D6B] text-white text-xs font-bold flex items-center gap-1.5"
+            >
+              <Download className="w-4 h-4" /> Save Image
+            </a>
+            <button
+              type="button"
+              onClick={() => setPreviewImageUrl(null)}
+              className="px-4 py-2 rounded-xl bg-white/15 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+            >
+              <X className="w-4 h-4" /> Close
+            </button>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={previewImageUrl}
+            alt="Full screen preview"
+            className="max-h-[82vh] max-w-[92vw] rounded-2xl object-contain shadow-2xl"
+          />
+        </div>
+      )}
     </div>
   );
 }

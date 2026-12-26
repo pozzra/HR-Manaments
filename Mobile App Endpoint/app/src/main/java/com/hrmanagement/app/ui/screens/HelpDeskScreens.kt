@@ -1,6 +1,8 @@
 package com.hrmanagement.app.ui.screens
 
 import android.Manifest
+import android.content.ContentValues
+import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -8,16 +10,23 @@ import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.util.Base64
+import android.util.LruCache
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,16 +44,28 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import com.hrmanagement.app.data.model.HelpDeskTicket
+import com.hrmanagement.app.data.model.TicketReply
 import com.hrmanagement.app.ui.components.HrCard
 import com.hrmanagement.app.ui.components.NavyHeader
 import com.hrmanagement.app.ui.components.ProEmptyState
 import com.hrmanagement.app.ui.components.StatusBadge
 import com.hrmanagement.app.ui.theme.*
 import com.hrmanagement.app.viewmodel.HrUiState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileOutputStream
+
+private object ChatImageCache {
+    private val cache = object : LruCache<String, Bitmap>(24) {}
+    fun get(key: String): Bitmap? = cache.get(key)
+    fun put(key: String, bmp: Bitmap) { cache.put(key, bmp) }
+}
 
 @Composable
 fun HelpDeskScreen(
@@ -53,7 +74,9 @@ fun HelpDeskScreen(
     onConsumeInitialTicket: () -> Unit = {},
     onChangeFilter: (String, String) -> Unit,
     onCreateTicket: (String, String, String, String, String) -> Unit,
-    onReplyTicket: (String, String, String?, String?) -> Unit
+    onReplyTicket: (String, String, String?, String?) -> Unit,
+    onUpdateReply: (String, String, String) -> Unit = { _, _, _ -> },
+    onDeleteReply: (String, String) -> Unit = { _, _ -> }
 ) {
     val isKh = state.language == "KH"
     var selectedTicket by remember { mutableStateOf<HelpDeskTicket?>(null) }
@@ -78,9 +101,16 @@ fun HelpDeskScreen(
     if (freshSelected != null) {
         TicketDetailScreen(
             ticket = freshSelected,
+            currentUserName = state.home?.user?.name ?: "",
             onBack = { selectedTicket = null },
             onSendReply = { msg, img, voice ->
                 onReplyTicket(freshSelected.id, msg, img, voice)
+            },
+            onUpdateReply = { replyId, msg ->
+                onUpdateReply(freshSelected.id, replyId, msg)
+            },
+            onDeleteReply = { replyId ->
+                onDeleteReply(freshSelected.id, replyId)
             }
         )
         return
@@ -159,7 +189,7 @@ fun HelpDeskScreen(
                         )
                     }
                 } else {
-                    items(ticketList) { ticket ->
+                    items(ticketList, key = { it.id }) { ticket ->
                         HrCard(modifier = Modifier.clickable { selectedTicket = ticket }) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -179,7 +209,7 @@ fun HelpDeskScreen(
                             Text(ticket.title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TextPrimary)
                             Spacer(Modifier.height(2.dp))
                             Text(
-                                "${ticket.supportType} · ${ticket.issueType} · ${ticket.replies.size} replies",
+                                "${ticket.supportType} · ${ticket.issueType} · ${ticket.replies.size} messages",
                                 fontSize = 12.sp,
                                 color = TextSecondary
                             )
@@ -244,13 +274,18 @@ fun HelpDeskScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TicketDetailScreen(
     ticket: HelpDeskTicket,
+    currentUserName: String,
     onBack: () -> Unit,
-    onSendReply: (String, String?, String?) -> Unit
+    onSendReply: (String, String?, String?) -> Unit,
+    onUpdateReply: (String, String) -> Unit,
+    onDeleteReply: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val listState = rememberLazyListState()
     var replyText by remember { mutableStateOf("") }
     var pendingImageDataUrl by remember { mutableStateOf<String?>(null) }
     var pendingVoiceDataUrl by remember { mutableStateOf<String?>(null) }
@@ -259,6 +294,17 @@ private fun TicketDetailScreen(
     var voiceTempFile by remember { mutableStateOf<File?>(null) }
     var playingReplyId by remember { mutableStateOf<String?>(null) }
     var mediaPlayerRef by remember { mutableStateOf<MediaPlayer?>(null) }
+
+    var fullScreenImageUrl by remember { mutableStateOf<String?>(null) }
+    var actionTargetReply by remember { mutableStateOf<TicketReply?>(null) }
+    var editingReply by remember { mutableStateOf<TicketReply?>(null) }
+    var editMessageText by remember { mutableStateOf("") }
+
+    LaunchedEffect(ticket.replies.size) {
+        if (ticket.replies.isNotEmpty()) {
+            listState.animateScrollToItem(ticket.replies.size)
+        }
+    }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -360,9 +406,7 @@ private fun TicketDetailScreen(
             val mp = MediaPlayer().apply {
                 setDataSource(tmp.absolutePath)
                 prepare()
-                setOnCompletionListener {
-                    playingReplyId = null
-                }
+                setOnCompletionListener { playingReplyId = null }
                 start()
             }
             mediaPlayerRef = mp
@@ -376,39 +420,61 @@ private fun TicketDetailScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(BackgroundSoft)
+            .imePadding()
     ) {
         NavyHeader(
             title = ticket.id,
             subtitle = ticket.title,
             trailing = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
+                Surface(
+                    shape = CircleShape,
+                    color = Color.White.copy(alpha = 0.16f),
+                    onClick = onBack
+                ) {
+                    Icon(
+                        Icons.Default.ArrowBack,
+                        contentDescription = "Back",
+                        tint = Color.White,
+                        modifier = Modifier.padding(9.dp)
+                    )
                 }
             }
         )
 
         LazyColumn(
+            state = listState,
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            item {
+            item(key = "ticket_info") {
                 HrCard {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("${ticket.supportType} · ${ticket.issueType}", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("${ticket.supportType} · ${ticket.issueType}", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = NavyPrimary)
                         StatusBadge(ticket.status)
                     }
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text("Priority: ${ticket.priority} · Assigned: ${ticket.assignedTo}", fontSize = 12.sp, color = TextSecondary)
+                    Text("Tip: Tap & hold your message to Edit or Delete", fontSize = 11.sp, color = AccentBlue)
                 }
             }
 
-            items(ticket.replies) { r ->
+            items(ticket.replies, key = { it.id }) { r ->
                 val isAdmin = r.role.equals("Admin", ignoreCase = true)
+                val isOwn = !isAdmin && r.author.equals(currentUserName, ignoreCase = true)
+
+                val decodedBitmap by produceState<Bitmap?>(initialValue = ChatImageCache.get(r.id), r.imageUrl) {
+                    if (!r.imageUrl.isNullOrBlank() && value == null) {
+                        value = withContext(Dispatchers.Default) {
+                            decodeDataUriBitmap(r.imageUrl)?.also { ChatImageCache.put(r.id, it) }
+                        }
+                    }
+                }
+
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = if (isAdmin) Alignment.Start else Alignment.End
@@ -416,45 +482,85 @@ private fun TicketDetailScreen(
                     Surface(
                         color = if (isAdmin) SurfaceWhite else NavyPrimary,
                         shape = RoundedCornerShape(
-                            topStart = 16.dp,
-                            topEnd = 16.dp,
-                            bottomStart = if (isAdmin) 4.dp else 16.dp,
-                            bottomEnd = if (isAdmin) 16.dp else 4.dp
+                            topStart = 18.dp,
+                            topEnd = 18.dp,
+                            bottomStart = if (isAdmin) 4.dp else 18.dp,
+                            bottomEnd = if (isAdmin) 18.dp else 4.dp
                         ),
-                        shadowElevation = 1.dp,
-                        modifier = Modifier.widthIn(max = 290.dp)
+                        shadowElevation = 1.5.dp,
+                        modifier = Modifier
+                            .widthIn(min = 120.dp, max = 295.dp)
+                            .combinedClickable(
+                                onClick = {},
+                                onLongClick = {
+                                    if (isOwn) actionTargetReply = r
+                                }
+                            )
                     ) {
                         Column(
-                            modifier = Modifier.padding(12.dp),
+                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text(
-                                text = "${r.author} · ${r.time}",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 10.sp,
-                                color = if (isAdmin) AccentBlue else Color(0xFFBFDBFE)
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "${r.author} · ${r.time}",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 10.sp,
+                                    color = if (isAdmin) AccentBlue else Color(0xFFBFDBFE)
+                                )
+                                if (isOwn) {
+                                    Icon(
+                                        imageVector = Icons.Default.MoreVert,
+                                        contentDescription = "Message options",
+                                        tint = Color(0xFFBFDBFE),
+                                        modifier = Modifier
+                                            .size(15.dp)
+                                            .clickable { actionTargetReply = r }
+                                    )
+                                }
+                            }
+
                             if (r.message.isNotBlank()) {
                                 Text(
                                     text = r.message,
-                                    fontSize = 13.sp,
+                                    fontSize = 13.5.sp,
                                     color = if (isAdmin) TextPrimary else Color.White
                                 )
                             }
-                            if (!r.imageUrl.isNullOrBlank()) {
-                                val imgBmp = remember(r.imageUrl) { decodeDataUriBitmap(r.imageUrl) }
-                                if (imgBmp != null) {
+
+                            decodedBitmap?.let { bmp ->
+                                Box {
                                     Image(
-                                        bitmap = imgBmp.asImageBitmap(),
+                                        bitmap = bmp.asImageBitmap(),
                                         contentDescription = "Attachment",
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(170.dp)
+                                            .height(175.dp)
                                             .clip(RoundedCornerShape(12.dp))
+                                            .clickable { fullScreenImageUrl = r.imageUrl }
                                     )
+                                    Surface(
+                                        color = Color.Black.copy(alpha = 0.5f),
+                                        shape = RoundedCornerShape(8.dp),
+                                        modifier = Modifier
+                                            .align(Alignment.BottomEnd)
+                                            .padding(6.dp)
+                                    ) {
+                                        Text(
+                                            text = "Tap to view",
+                                            color = Color.White,
+                                            fontSize = 10.sp,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                                        )
+                                    }
                                 }
                             }
+
                             if (!r.voiceUrl.isNullOrBlank()) {
                                 val isPlaying = playingReplyId == r.id
                                 Surface(
@@ -487,11 +593,18 @@ private fun TicketDetailScreen(
             }
         }
 
+        // Messenger-style input bar
         Surface(
             color = SurfaceWhite,
-            shadowElevation = 6.dp
+            shadowElevation = 8.dp,
+            shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
         ) {
-            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 if (pendingImageDataUrl != null || pendingVoiceDataUrl != null) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -505,14 +618,12 @@ private fun TicketDetailScreen(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Icon(Icons.Default.Image, contentDescription = null, tint = AccentBlue, modifier = Modifier.size(16.dp))
-                                    Text("Image attached", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AccentBlue)
+                                    Text("Image ready", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AccentBlue)
                                     Icon(
                                         Icons.Default.Close,
                                         contentDescription = "Remove",
                                         tint = RedText,
-                                        modifier = Modifier
-                                            .size(16.dp)
-                                            .clickable { pendingImageDataUrl = null }
+                                        modifier = Modifier.size(16.dp).clickable { pendingImageDataUrl = null }
                                     )
                                 }
                             }
@@ -525,14 +636,12 @@ private fun TicketDetailScreen(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Icon(Icons.Default.Mic, contentDescription = null, tint = GreenText, modifier = Modifier.size(16.dp))
-                                    Text("Voice recorded", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = GreenText)
+                                    Text("Voice ready", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = GreenText)
                                     Icon(
                                         Icons.Default.Close,
                                         contentDescription = "Remove",
                                         tint = RedText,
-                                        modifier = Modifier
-                                            .size(16.dp)
-                                            .clickable { pendingVoiceDataUrl = null }
+                                        modifier = Modifier.size(16.dp).clickable { pendingVoiceDataUrl = null }
                                     )
                                 }
                             }
@@ -547,7 +656,7 @@ private fun TicketDetailScreen(
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = BackgroundSoft,
+                        color = BlueSoftBg,
                         onClick = { imagePickerLauncher.launch("image/*") }
                     ) {
                         Icon(
@@ -560,7 +669,7 @@ private fun TicketDetailScreen(
 
                     Surface(
                         shape = CircleShape,
-                        color = if (isRecording) RedBg else BackgroundSoft,
+                        color = if (isRecording) RedBg else BlueSoftBg,
                         onClick = {
                             if (isRecording) {
                                 stopRecording()
@@ -582,7 +691,7 @@ private fun TicketDetailScreen(
                     OutlinedTextField(
                         value = replyText,
                         onValueChange = { replyText = it },
-                        placeholder = { Text(if (isRecording) "Recording..." else "Message...") },
+                        placeholder = { Text(if (isRecording) "Recording voice..." else "Type message...") },
                         shape = RoundedCornerShape(24.dp),
                         modifier = Modifier.weight(1f),
                         singleLine = true
@@ -611,6 +720,146 @@ private fun TicketDetailScreen(
             }
         }
     }
+
+    // Message Edit / Delete Options Dialog
+    actionTargetReply?.let { target ->
+        AlertDialog(
+            onDismissRequest = { actionTargetReply = null },
+            title = { Text("Message Options", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (target.message.isNotBlank()) {
+                        Button(
+                            onClick = {
+                                editingReply = target
+                                editMessageText = target.message
+                                actionTargetReply = null
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = AccentBlue),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Default.Edit, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Edit Message")
+                        }
+                    }
+                    Button(
+                        onClick = {
+                            onDeleteReply(target.id)
+                            actionTargetReply = null
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = RedText),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Delete, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Delete Message")
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { actionTargetReply = null }) { Text("Cancel") }
+            }
+        )
+    }
+
+    // Edit Message Text Dialog
+    editingReply?.let { target ->
+        AlertDialog(
+            onDismissRequest = { editingReply = null },
+            title = { Text("Edit Message", fontWeight = FontWeight.Bold) },
+            text = {
+                OutlinedTextField(
+                    value = editMessageText,
+                    onValueChange = { editMessageText = it },
+                    label = { Text("Message") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (editMessageText.isNotBlank()) {
+                            onUpdateReply(target.id, editMessageText.trim())
+                            editingReply = null
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary)
+                ) { Text("Save") }
+            },
+            dismissButton = {
+                TextButton(onClick = { editingReply = null }) { Text("Cancel") }
+            }
+        )
+    }
+
+    // Full-Screen Image Viewer + Save to Device
+    fullScreenImageUrl?.let { imgUrl ->
+        val fullBmp = remember(imgUrl) { decodeDataUriBitmap(imgUrl) }
+        Dialog(
+            onDismissRequest = { fullScreenImageUrl = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black)
+            ) {
+                if (fullBmp != null) {
+                    Image(
+                        bitmap = fullBmp.asImageBitmap(),
+                        contentDescription = "Full screen image",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(12.dp)
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.2f),
+                        onClick = { fullScreenImageUrl = null }
+                    ) {
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = "Close",
+                            tint = Color.White,
+                            modifier = Modifier.padding(10.dp)
+                        )
+                    }
+
+                    if (fullBmp != null) {
+                        Button(
+                            onClick = {
+                                val saved = saveBitmapToGallery(context, fullBmp)
+                                Toast.makeText(
+                                    context,
+                                    if (saved) "Saved image to Gallery!" else "Failed to save image",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Icon(Icons.Default.Download, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Save to Phone", fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 private fun decodeDataUriBitmap(dataUri: String): Bitmap? {
@@ -621,5 +870,41 @@ private fun decodeDataUriBitmap(dataUri: String): Bitmap? {
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
     } catch (_: Exception) {
         null
+    }
+}
+
+private fun saveBitmapToGallery(context: Context, bitmap: Bitmap): Boolean {
+    return try {
+        val filename = "HR_Image_${System.currentTimeMillis()}.jpg"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, filename)
+                put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/HR Management")
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
+            val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                ?: return false
+            context.contentResolver.openOutputStream(uri)?.use { out ->
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 95, out)
+            }
+            values.clear()
+            values.put(MediaStore.Images.Media.IS_PENDING, 0)
+            context.contentResolver.update(uri, values, null, null)
+            true
+        } else {
+            val dir = File(
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
+                "HR Management"
+            )
+            if (!dir.exists()) dir.mkdirs()
+            val file = File(dir, filename)
+            FileOutputStream(file).use { out ->
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 95, out)
+            }
+            true
+        }
+    } catch (_: Exception) {
+        false
     }
 }

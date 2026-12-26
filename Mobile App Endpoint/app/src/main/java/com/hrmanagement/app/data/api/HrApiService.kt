@@ -45,6 +45,18 @@ interface HrApiService {
         @Body body: ReplyBody
     ): Response<SingleTicketResponse>
 
+    @PATCH("api/mobile/tickets/{id}/reply")
+    suspend fun updateTicketReply(
+        @Path("id") ticketId: String,
+        @Body body: UpdateReplyBody
+    ): Response<SingleTicketResponse>
+
+    @DELETE("api/mobile/tickets/{id}/reply")
+    suspend fun deleteTicketReply(
+        @Path("id") ticketId: String,
+        @Query("replyId") replyId: String
+    ): Response<SingleTicketResponse>
+
     @GET("api/mobile/work")
     suspend fun getWorkTasks(): Response<WorkTasksResponse>
 

@@ -149,6 +149,17 @@ type Action =
       voiceUrl?: string;
     }
   | {
+      type: "UPDATE_TICKET_REPLY";
+      id: string;
+      replyId: string;
+      message: string;
+    }
+  | {
+      type: "DELETE_TICKET_REPLY";
+      id: string;
+      replyId: string;
+    }
+  | {
       type: "ADD_NOTIFICATION";
       notif: Omit<NotificationItem, "id" | "time" | "unread">;
     }
@@ -573,6 +584,44 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
         "ticket"
       );
     }
+
+    case "UPDATE_TICKET_REPLY":
+      return withActivity(
+        {
+          ...state,
+          tickets: state.tickets.map((t) =>
+            t.id === action.id
+              ? {
+                  ...t,
+                  replies: t.replies.map((r) =>
+                    r.id === action.replyId
+                      ? { ...r, message: action.message }
+                      : r
+                  ),
+                }
+              : t
+          ),
+        },
+        `Edited reply on ticket ${action.id}`,
+        "ticket"
+      );
+
+    case "DELETE_TICKET_REPLY":
+      return withActivity(
+        {
+          ...state,
+          tickets: state.tickets.map((t) =>
+            t.id === action.id
+              ? {
+                  ...t,
+                  replies: t.replies.filter((r) => r.id !== action.replyId),
+                }
+              : t
+          ),
+        },
+        `Deleted reply on ticket ${action.id}`,
+        "ticket"
+      );
 
     case "ADD_NOTIFICATION": {
       const item: NotificationItem = {

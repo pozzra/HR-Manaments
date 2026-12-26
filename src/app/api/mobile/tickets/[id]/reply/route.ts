@@ -66,3 +66,81 @@ export async function POST(
     );
   }
 }
+
+export async function PATCH(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const auth = await authenticateMobileRequest(request);
+    if (!auth.ok) return auth.response;
+
+    const { id } = await context.params;
+    const body = (await request.json()) as {
+      replyId?: string;
+      message?: string;
+    };
+    const replyId = (body.replyId || "").trim();
+    const message = (body.message || "").trim();
+
+    if (!replyId || !message) {
+      return jsonError("replyId and message are required", 400);
+    }
+
+    const { db, user } = auth.ctx;
+    const ticket = db.tickets.find((t) => t.id === id);
+    if (!ticket) return jsonError(`Ticket ${id} not found`, 404);
+
+    const target = ticket.replies.find((r) => r.id === replyId);
+    if (!target) return jsonError("Reply not found", 404);
+    if (target.author.toLowerCase() !== user.name.toLowerCase()) {
+      return jsonError("You can only edit your own messages", 403);
+    }
+
+    target.message = message;
+    await writeDatabase(db);
+    return jsonOk({ ticket, reply: target });
+  } catch (err) {
+    return jsonError(
+      err instanceof Error ? err.message : "Failed to update reply",
+      500
+    );
+  }
+}
+
+export async function DELETE(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const auth = await authenticateMobileRequest(request);
+    if (!auth.ok) return auth.response;
+
+    const { id } = await context.params;
+    const url = new URL(request.url);
+    const replyId = (url.searchParams.get("replyId") || "").trim();
+
+    if (!replyId) {
+      return jsonError("replyId query parameter is required", 400);
+    }
+
+    const { db, user } = auth.ctx;
+    const ticket = db.tickets.find((t) => t.id === id);
+    if (!ticket) return jsonError(`Ticket ${id} not found`, 404);
+
+    const target = ticket.replies.find((r) => r.id === replyId);
+    if (!target) return jsonError("Reply not found", 404);
+    if (target.author.toLowerCase() !== user.name.toLowerCase()) {
+      return jsonError("You can only delete your own messages", 403);
+    }
+
+    ticket.replies = ticket.replies.filter((r) => r.id !== replyId);
+    await writeDatabase(db);
+    return jsonOk({ ticket });
+  } catch (err) {
+    return jsonError(
+      err instanceof Error ? err.message : "Failed to delete reply",
+      500
+    );
+  }
+}

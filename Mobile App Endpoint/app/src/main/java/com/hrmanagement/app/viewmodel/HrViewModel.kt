@@ -386,6 +386,34 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun updateTicketReply(ticketId: String, replyId: String, message: String) {
+        viewModelScope.launch {
+            repository.updateTicketReply(ticketId, replyId, message).fold(
+                onSuccess = {
+                    _uiState.update { it.copy(toastMessage = "Message updated") }
+                    loadTickets()
+                },
+                onFailure = { err ->
+                    _uiState.update { it.copy(toastMessage = err.message, isErrorToast = true) }
+                }
+            )
+        }
+    }
+
+    fun deleteTicketReply(ticketId: String, replyId: String) {
+        viewModelScope.launch {
+            repository.deleteTicketReply(ticketId, replyId).fold(
+                onSuccess = {
+                    _uiState.update { it.copy(toastMessage = "Message deleted") }
+                    loadTickets()
+                },
+                onFailure = { err ->
+                    _uiState.update { it.copy(toastMessage = err.message, isErrorToast = true) }
+                }
+            )
+        }
+    }
+
     fun loadWorkTasks() {
         viewModelScope.launch {
             repository.getWorkTasks().onSuccess { data ->
