@@ -36,7 +36,6 @@ import com.hrmanagement.app.viewmodel.HrUiState
 fun LoginScreen(
     state: HrUiState,
     onLogin: (String, String) -> Unit,
-    onSaveBaseUrl: (String) -> Unit,
     onLanguageChange: (String) -> Unit
 ) {
     val isKh = state.language == "KH"

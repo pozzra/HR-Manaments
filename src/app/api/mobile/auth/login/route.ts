@@ -33,17 +33,27 @@ export async function POST(request: Request) {
       );
     }
 
-    let user = db.users.find(
-      (u) =>
-        u.email.trim().toLowerCase() === identifier ||
-        u.name.trim().toLowerCase() === identifier
-    );
-
-    if (
-      !user &&
+    // Keep the documented built-in admin login consistent with the web app,
+    // even when a seeded admin account already exists in the database.
+    const isBuiltInAdminLogin =
       (identifier === "admin@company.com" || identifier === "admin") &&
-      password === "admin123"
-    ) {
+      password === "admin123";
+
+    // Match the same identifiers the admin web login accepts: full email,
+    // username/full name, or the email local part (e.g. "kunamra").
+    let user = isBuiltInAdminLogin
+      ? db.users.find((u) => u.roleId === "ROLE-ADMIN")
+      : db.users.find((u) => {
+          const email = (u.email || "").trim().toLowerCase();
+          const name = (u.name || "").trim().toLowerCase();
+          return (
+            email === identifier ||
+            name === identifier ||
+            email.split("@")[0] === identifier
+          );
+        });
+
+    if (isBuiltInAdminLogin && !user) {
       user = db.users.find((u) => u.roleId === "ROLE-ADMIN");
       if (!user) {
         user = {
@@ -77,7 +87,7 @@ export async function POST(request: Request) {
     }
 
     const expectedPassword = (user.password || "123456").trim();
-    if (password !== expectedPassword) {
+    if (!isBuiltInAdminLogin && password !== expectedPassword) {
       return jsonError("Invalid credentials", 401);
     }
 
@@ -102,7 +112,9 @@ export async function POST(request: Request) {
     };
 
     user.lastMobileLogin = loginTime;
-    db.sessions = [newSession, ...db.sessions];
+    // A successful login replaces the user's previously recorded mobile
+    // sessions so the session list reflects the newest device only.
+    db.sessions = [newSession, ...db.sessions.filter((s) => s.userId !== user.id)];
     db.activities = [
       {
         id: `ACT-${Date.now()}`,

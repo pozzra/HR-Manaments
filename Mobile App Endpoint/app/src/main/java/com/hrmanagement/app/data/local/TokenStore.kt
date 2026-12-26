@@ -16,24 +16,16 @@ class TokenStore(private val context: Context) {
     companion object {
         private val KEY_TOKEN = stringPreferencesKey("auth_token")
         private val KEY_SESSION_ID = stringPreferencesKey("session_id")
-        private val KEY_BASE_URL = stringPreferencesKey("base_url")
+        private val KEY_LEGACY_BASE_URL = stringPreferencesKey("base_url")
         private val KEY_LANGUAGE = stringPreferencesKey("language")
         private val KEY_NOTIFIED_IDS = stringSetPreferencesKey("notified_ids")
         private val KEY_COMPANY_NAME = stringPreferencesKey("company_name")
         private val KEY_COMPANY_LOGO = stringPreferencesKey("company_logo")
         private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
-        const val DEFAULT_BASE_URL = "https://hr-manaments.vercel.app/"
+        const val API_BASE_URL = "https://hr-manaments.vercel.app/"
     }
 
     val tokenFlow: Flow<String?> = context.dataStore.data.map { it[KEY_TOKEN] }
-    val baseUrlFlow: Flow<String> = context.dataStore.data.map {
-        val saved = it[KEY_BASE_URL]
-        if (saved.isNullOrBlank() || saved.contains("10.0.2.2") || saved.contains("192.168.1.85")) {
-            DEFAULT_BASE_URL
-        } else {
-            saved
-        }
-    }
     val languageFlow: Flow<String> = context.dataStore.data.map {
         it[KEY_LANGUAGE] ?: "EN"
     }
@@ -49,23 +41,18 @@ class TokenStore(private val context: Context) {
 
     suspend fun getToken(): String? = tokenFlow.first()
 
-    suspend fun getBaseUrl(): String = baseUrlFlow.first()
+    // The backend URL is fixed; drop any address saved by older builds.
+    suspend fun clearLegacyBaseUrl() {
+        context.dataStore.edit { prefs ->
+            prefs.remove(KEY_LEGACY_BASE_URL)
+        }
+    }
 
     suspend fun saveSession(token: String, sessionId: String) {
         context.dataStore.edit { prefs ->
             prefs[KEY_TOKEN] = token
             prefs[KEY_SESSION_ID] = sessionId
-        }
-    }
-
-    suspend fun saveBaseUrl(url: String) {
-        var trimmed = url.trim()
-        if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
-            trimmed = "http://$trimmed"
-        }
-        val normalized = if (trimmed.endsWith("/")) trimmed else "$trimmed/"
-        context.dataStore.edit { prefs ->
-            prefs[KEY_BASE_URL] = normalized
+            prefs.remove(KEY_LEGACY_BASE_URL)
         }
     }
 

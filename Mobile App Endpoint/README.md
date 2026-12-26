@@ -46,7 +46,6 @@ Mobile App Endpoint/
 
 1. Open `Mobile App Endpoint/` in **Android Studio** (Ladybug or newer).
 2. Let Gradle sync all dependencies (Jetpack Compose, Retrofit 2, OkHttp 4, DataStore, CameraX, ML Kit Barcode Scanning, Play Services Location).
-3. On the Login screen (or **More → Server URL**), set the backend Base URL:
-   - Android Emulator: `http://10.0.2.2:3000/` (default)
-   - Vercel Production: `https://<your-project>.vercel.app/`
+3. The app connects to the configured production API at `https://hr-manaments.vercel.app/`.
+   The server URL is fixed in the app and is not shown on the Login screen.
 4. Run on an Android device or emulator (`minSdk 26`, `targetSdk 35`).

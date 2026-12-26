@@ -15,10 +15,9 @@ class HrRepository(
     private val gson = Gson()
 
     private suspend fun api(): HrApiService {
-        val baseUrl = tokenStore.getBaseUrl()
         val token = tokenStore.getToken()
         ApiClient.setToken(token)
-        return ApiClient.getService(tokenStore, baseUrl, onUnauthorized)
+        return ApiClient.getService(tokenStore, TokenStore.API_BASE_URL, onUnauthorized)
     }
 
     private fun <T> parseError(response: Response<T>): String {

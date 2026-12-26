@@ -22,7 +22,6 @@ data class HrUiState(
     val isLoading: Boolean = false,
     val language: String = "EN",
     val themeMode: String = "system",
-    val baseUrl: String = TokenStore.DEFAULT_BASE_URL,
     val companyName: String = "HR Management",
     val companyLogo: String? = null,
     val toastMessage: String? = null,
@@ -67,8 +66,8 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
     init {
         viewModelScope.launch {
             val token = tokenStore.getToken()
-            val url = tokenStore.getBaseUrl()
-            _uiState.update { it.copy(isLoggedIn = !token.isNullOrBlank(), baseUrl = url) }
+            tokenStore.clearLegacyBaseUrl()
+            _uiState.update { it.copy(isLoggedIn = !token.isNullOrBlank()) }
             repository.getCompanyBranding()
             if (!token.isNullOrBlank()) {
                 refreshAll()
@@ -92,11 +91,6 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             tokenStore.themeModeFlow.collect { mode ->
                 _uiState.update { it.copy(themeMode = mode) }
-            }
-        }
-        viewModelScope.launch {
-            tokenStore.baseUrlFlow.collect { url ->
-                _uiState.update { it.copy(baseUrl = url) }
             }
         }
         viewModelScope.launch {
@@ -136,25 +130,6 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun saveBaseUrl(url: String) {
-        viewModelScope.launch {
-            var trimmed = url.trim()
-            if (trimmed.isEmpty()) {
-                _uiState.update {
-                    it.copy(toastMessage = "Server URL cannot be empty", isErrorToast = true)
-                }
-                return@launch
-            }
-            if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
-                trimmed = "http://$trimmed"
-            }
-            tokenStore.saveBaseUrl(trimmed)
-            _uiState.update {
-                it.copy(toastMessage = "Server URL saved: $trimmed", isErrorToast = false)
-            }
-        }
-    }
-
     fun login(email: String, password: String) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
@@ -189,12 +164,36 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            toastMessage = err.message ?: "Login error",
+                            toastMessage = loginFailureMessage(err.message),
                             isErrorToast = true
                         )
                     }
                 }
             )
+        }
+    }
+
+    // Raw okhttp failures embed the backend host/URL, so replace them with a
+    // generic message that keeps the server address out of the login screen.
+    private fun loginFailureMessage(raw: String?): String {
+        val message = raw?.trim().orEmpty()
+        if (message.isEmpty()) return "Sign in failed. Please try again."
+        val lower = message.lowercase()
+        if (lower.contains("credential") || lower.contains("incorrect password")) {
+            return "Username/email or password is incorrect. Check your details and try again."
+        }
+        val exposesNetworkDetail =
+            lower.contains("http") ||
+                lower.contains("failed to connect") ||
+                lower.contains("unable to resolve") ||
+                lower.contains("timeout") ||
+                lower.contains("timed out") ||
+                lower.contains("network") ||
+                lower.contains("econnrefused")
+        return if (exposesNetworkDetail) {
+            "Cannot reach the server. Please check your internet connection and try again."
+        } else {
+            message
         }
     }
 
@@ -206,7 +205,6 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
                 HrUiState(
                     isLoggedIn = false,
                     language = it.language,
-                    baseUrl = it.baseUrl,
                     toastMessage = "Signed out"
                 )
             }

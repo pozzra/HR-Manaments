@@ -3,7 +3,6 @@ package com.hrmanagement.app.data.api
 import com.hrmanagement.app.data.local.TokenStore
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
-import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
@@ -38,7 +37,7 @@ object ApiClient {
             java.net.URL(u)
             u
         } catch (_: Exception) {
-            TokenStore.DEFAULT_BASE_URL
+            TokenStore.API_BASE_URL
         }
         val existing = cachedService
         if (existing != null && cachedBaseUrl == safeUrl) {
@@ -58,13 +57,8 @@ object ApiClient {
             response
         }
 
-        val logging = HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BASIC
-        }
-
         val client = OkHttpClient.Builder()
             .addInterceptor(authInterceptor)
-            .addInterceptor(logging)
             .connectTimeout(12, TimeUnit.SECONDS)
             .readTimeout(12, TimeUnit.SECONDS)
             .build()

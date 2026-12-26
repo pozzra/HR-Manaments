@@ -34,8 +34,7 @@ class HrApplication : Application() {
                     val token = tokenStore.getToken()
                     if (!token.isNullOrBlank()) {
                         ApiClient.setToken(token)
-                        val baseUrl = tokenStore.getBaseUrl()
-                        val api = ApiClient.getService(tokenStore, baseUrl) {}
+                        val api = ApiClient.getService(tokenStore, TokenStore.API_BASE_URL) {}
                         val res = api.getNotifications()
                         val body = res.body()
                         if (res.isSuccessful && body != null && body.ok) {

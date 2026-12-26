@@ -174,7 +174,6 @@ class MainActivity : ComponentActivity() {
                                     LoginScreen(
                                         state = state,
                                         onLogin = vm::login,
-                                        onSaveBaseUrl = vm::saveBaseUrl,
                                         onLanguageChange = vm::setLanguage
                                     )
                                 } else {
