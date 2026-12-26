@@ -26,6 +26,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -189,7 +190,7 @@ fun HelpDeskScreen(
                         )
                     }
                 } else {
-                    items(ticketList, key = { it.id }) { ticket ->
+                    itemsIndexed(ticketList, key = { idx, ticket -> "${ticket.id}_$idx" }) { _, ticket ->
                         HrCard(modifier = Modifier.clickable { selectedTicket = ticket }) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -463,7 +464,7 @@ private fun TicketDetailScreen(
                 }
             }
 
-            items(ticket.replies, key = { it.id }) { r ->
+            itemsIndexed(ticket.replies, key = { idx, r -> "${r.id}_$idx" }) { _, r ->
                 val isAdmin = r.role.equals("Admin", ignoreCase = true)
                 val isOwn = !isAdmin && r.author.equals(currentUserName, ignoreCase = true)
 

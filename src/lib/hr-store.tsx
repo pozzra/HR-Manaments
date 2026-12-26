@@ -489,7 +489,11 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
     }
 
     case "ADD_TICKET": {
-      const nextNum = 24 + state.tickets.length;
+      const nextNum =
+        state.tickets.reduce((max, t) => {
+          const n = parseInt(t.id.replace(/\D/g, ""), 10);
+          return Number.isFinite(n) && n > max ? n : max;
+        }, 24) + 1;
       const id = `IT-${String(nextNum).padStart(5, "0")}`;
       const newTicket: HelpDeskTicket = {
         ...action.ticket,
