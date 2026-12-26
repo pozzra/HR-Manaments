@@ -5,7 +5,6 @@ import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import android.location.Location
 import android.os.Build
-import android.util.Log
 import android.util.Size as AndroidSize
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -53,6 +52,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.google.android.gms.location.CurrentLocationRequest
+import com.google.android.gms.location.Granularity
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
@@ -71,6 +72,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.Executors
 
 @Composable
@@ -463,6 +465,7 @@ fun QrScannerScreen(
         )
     }
     var scanLocked by remember { mutableStateOf(false) }
+    val scanLock = remember { AtomicBoolean(false) }
     var torchEnabled by remember { mutableStateOf(false) }
     var cameraRef by remember { mutableStateOf<Camera?>(null) }
 
@@ -492,51 +495,46 @@ fun QrScannerScreen(
 
     fun fetchLocationAndSend(rawValue: String) {
         val token = extractQrToken(rawValue)
-        Log.d("HR_QR", "Detected QR raw=$rawValue token=$token")
         val fused = LocationServices.getFusedLocationProviderClient(context)
+        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        val cancellation = CancellationTokenSource()
         var sent = false
+        var timeout: Runnable? = null
 
         fun sendWithLocation(location: Location?) {
             if (sent) return
             sent = true
-            val isMock = if (location != null) {
+            timeout?.let(handler::removeCallbacks)
+            val isMock = location?.let {
+                @Suppress("DEPRECATION")
+                val fromMockProvider = it.isFromMockProvider
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    location.isMock
+                    it.isMock || fromMockProvider
                 } else {
-                    @Suppress("DEPRECATION")
-                    location.isFromMockProvider
+                    fromMockProvider
                 }
-            } else false
-            Log.d("HR_QR", "Submitting QR scan lat=${location?.latitude} lng=${location?.longitude} mock=$isMock")
+            } ?: false
             onSubmitScan(token, location?.latitude, location?.longitude, isMock)
         }
 
-        // First check lastLocation for fast indoor fallback, then try fresh location
-        val cts = CancellationTokenSource()
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-            if (!sent) {
-                cts.cancel()
-                fused.lastLocation
-                    .addOnSuccessListener { lastLoc -> sendWithLocation(lastLoc) }
-                    .addOnFailureListener { sendWithLocation(null) }
-            }
-        }, 3000L)
+        // Do not fall back to lastLocation: it can be a cached mock fix even
+        // after a mock-location app has been stopped or removed.
+        timeout = Runnable {
+            cancellation.cancel()
+            sendWithLocation(null)
+        }
+        timeout?.let { handler.postDelayed(it, 15_000L) }
 
-        fused.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, cts.token)
-            .addOnSuccessListener { location: Location? ->
-                if (location != null) {
-                    sendWithLocation(location)
-                } else {
-                    fused.lastLocation
-                        .addOnSuccessListener { lastLoc -> sendWithLocation(lastLoc) }
-                        .addOnFailureListener { sendWithLocation(null) }
-                }
-            }
-            .addOnFailureListener {
-                fused.lastLocation
-                    .addOnSuccessListener { lastLoc -> sendWithLocation(lastLoc) }
-                    .addOnFailureListener { sendWithLocation(null) }
-            }
+        val request = CurrentLocationRequest.Builder()
+            .setPriority(Priority.PRIORITY_BALANCED_POWER_ACCURACY)
+            .setGranularity(Granularity.GRANULARITY_PERMISSION_LEVEL)
+            .setDurationMillis(15_000L)
+            .setMaxUpdateAgeMillis(0L)
+            .build()
+
+        fused.getCurrentLocation(request, cancellation.token)
+            .addOnSuccessListener { location: Location? -> sendWithLocation(location) }
+            .addOnFailureListener { sendWithLocation(null) }
     }
 
     val infiniteTransition = rememberInfiniteTransition(label = "qrLaser")
@@ -590,7 +588,7 @@ fun QrScannerScreen(
                             .also { imageAnalysis ->
                                 imageAnalysis.setAnalyzer(executor) { imageProxy ->
                                     val mediaImage = imageProxy.image
-                                    if (mediaImage != null && !scanLocked) {
+                                    if (mediaImage != null && !scanLock.get()) {
                                         val input = InputImage.fromMediaImage(
                                             mediaImage,
                                             imageProxy.imageInfo.rotationDegrees
@@ -598,9 +596,9 @@ fun QrScannerScreen(
                                         scanner.process(input)
                                             .addOnSuccessListener { barcodes ->
                                                 val value = barcodes.firstOrNull()?.rawValue
-                                                if (!value.isNullOrBlank() && !scanLocked) {
-                                                    scanLocked = true
+                                                if (!value.isNullOrBlank() && scanLock.compareAndSet(false, true)) {
                                                     ContextCompat.getMainExecutor(ctx).execute {
+                                                        scanLocked = true
                                                         fetchLocationAndSend(value)
                                                     }
                                                 }
@@ -823,7 +821,10 @@ fun QrScannerScreen(
                         }
 
                         Button(
-                            onClick = { scanLocked = false },
+                            onClick = {
+                                scanLocked = false
+                                scanLock.set(false)
+                            },
                             colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
