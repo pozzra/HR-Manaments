@@ -22,13 +22,13 @@ class TokenStore(private val context: Context) {
         private val KEY_COMPANY_NAME = stringPreferencesKey("company_name")
         private val KEY_COMPANY_LOGO = stringPreferencesKey("company_logo")
         private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
-        const val DEFAULT_BASE_URL = "http://192.168.1.85:3000/"
+        const val DEFAULT_BASE_URL = "https://hr-manaments.vercel.app/"
     }
 
     val tokenFlow: Flow<String?> = context.dataStore.data.map { it[KEY_TOKEN] }
     val baseUrlFlow: Flow<String> = context.dataStore.data.map {
         val saved = it[KEY_BASE_URL]
-        if (saved.isNullOrBlank() || saved.contains("10.0.2.2")) {
+        if (saved.isNullOrBlank() || saved.contains("10.0.2.2") || saved.contains("192.168.1.85")) {
             DEFAULT_BASE_URL
         } else {
             saved

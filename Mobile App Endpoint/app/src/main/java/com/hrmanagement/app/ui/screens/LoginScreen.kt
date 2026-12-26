@@ -273,6 +273,11 @@ fun LoginScreen(
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         FilterChip(
+                            selected = serverUrlInput.contains("hr-manaments.vercel.app"),
+                            onClick = { serverUrlInput = "https://hr-manaments.vercel.app/" },
+                            label = { Text("Vercel Live", fontSize = 11.sp) }
+                        )
+                        FilterChip(
                             selected = serverUrlInput.contains("192.168.1.85"),
                             onClick = { serverUrlInput = "http://192.168.1.85:3000/" },
                             label = { Text("Wi-Fi LAN", fontSize = 11.sp) }

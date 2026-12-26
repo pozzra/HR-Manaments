@@ -974,6 +974,62 @@
   ],
   "activities": [
     {
+      "id": "ACT-1798301187368-88fe",
+      "actor": "HR Admin",
+      "action": "Set KUN AMRA 2026-12-28 to Working",
+      "time": "11:06 PM",
+      "category": "attendance"
+    },
+    {
+      "id": "ACT-1798301186464-wj2y",
+      "actor": "HR Admin",
+      "action": "Set KUN AMRA 2026-12-21 to Working",
+      "time": "11:06 PM",
+      "category": "attendance"
+    },
+    {
+      "id": "ACT-1798301186081-5kp8",
+      "actor": "HR Admin",
+      "action": "Set KUN AMRA 2026-12-14 to Working",
+      "time": "11:06 PM",
+      "category": "attendance"
+    },
+    {
+      "id": "ACT-1798301185728-6elh",
+      "actor": "HR Admin",
+      "action": "Set KUN AMRA 2026-12-07 to Working",
+      "time": "11:06 PM",
+      "category": "attendance"
+    },
+    {
+      "id": "ACT-1798301180676-t73a",
+      "actor": "HR Admin",
+      "action": "Set KUN AMRA 2026-12-28 to DayOff",
+      "time": "11:06 PM",
+      "category": "attendance"
+    },
+    {
+      "id": "ACT-1798301179894-baa7",
+      "actor": "HR Admin",
+      "action": "Set KUN AMRA 2026-12-14 to DayOff",
+      "time": "11:06 PM",
+      "category": "attendance"
+    },
+    {
+      "id": "ACT-1798301179640-ns2n",
+      "actor": "HR Admin",
+      "action": "Set KUN AMRA 2026-12-07 to DayOff",
+      "time": "11:06 PM",
+      "category": "attendance"
+    },
+    {
+      "id": "ACT-1798301179025-udxa",
+      "actor": "HR Admin",
+      "action": "Set KUN AMRA 2026-12-21 to DayOff",
+      "time": "11:06 PM",
+      "category": "attendance"
+    },
+    {
       "id": "ACT-1798300451243-fho1",
       "actor": "HR Admin",
       "action": "Saved System Settings",
@@ -1126,62 +1182,6 @@
       "action": "Approved late request LATE-1798299401040 (AMRA KUN)",
       "time": "10:39 PM",
       "category": "attendance"
-    },
-    {
-      "id": "ACT-1798299401040",
-      "actor": "AMRA KUN",
-      "action": "Submitted late arrival request for 2026-12-26 (08:30)",
-      "time": "Just now",
-      "category": "attendance"
-    },
-    {
-      "id": "ACT-1798299367150",
-      "actor": "AMRA KUN",
-      "action": "QR Check-In (Late) via Head Office — Check-In",
-      "time": "2026-12-26 22:36:07",
-      "category": "attendance"
-    },
-    {
-      "id": "ACT-1798299284630",
-      "actor": "AMRA KUN",
-      "action": "Signed in from mobile app (HUAWEI ANE-LX2)",
-      "time": "2026-12-26 15:34:44",
-      "category": "security"
-    },
-    {
-      "id": "ACT-1798299228440",
-      "actor": "SITH",
-      "action": "Signed out from mobile app",
-      "time": "2026-12-26 15:33:48",
-      "category": "security"
-    },
-    {
-      "id": "ACT-1798298312201-d9pi",
-      "actor": "HR Admin",
-      "action": "Saved System Settings",
-      "time": "10:18 PM",
-      "category": "settings"
-    },
-    {
-      "id": "ACT-1798297987497-z38u",
-      "actor": "HR Admin",
-      "action": "Saved System Settings",
-      "time": "10:13 PM",
-      "category": "settings"
-    },
-    {
-      "id": "ACT-1798295894816",
-      "actor": "SITH",
-      "action": "Signed in from mobile app (HUAWEI ANE-LX2)",
-      "time": "2026-12-26 14:38:14",
-      "category": "security"
-    },
-    {
-      "id": "ACT-1798295881241",
-      "actor": "AMRA KUN",
-      "action": "Signed out from mobile app",
-      "time": "2026-12-26 14:38:01",
-      "category": "security"
     }
   ],
   "settings": {
