@@ -179,6 +179,9 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
         val message = raw?.trim().orEmpty()
         if (message.isEmpty()) return "Sign in failed. Please try again."
         val lower = message.lowercase()
+        if (lower.contains("supabase") || lower.contains("database is not configured")) {
+            return "Sign-in service is temporarily unavailable. Please try again later."
+        }
         if (lower.contains("credential") || lower.contains("incorrect password")) {
             return "Username/email or password is incorrect. Check your details and try again."
         }

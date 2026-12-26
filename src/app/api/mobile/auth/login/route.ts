@@ -154,9 +154,10 @@ export async function POST(request: Request) {
       },
     });
   } catch (err) {
+    console.error("Mobile sign-in failed", err);
     return jsonError(
-      err instanceof Error ? err.message : "Failed to sign in",
-      500
+      "Sign-in service is temporarily unavailable. Please try again later.",
+      503
     );
   }
 }
