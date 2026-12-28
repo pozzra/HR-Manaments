@@ -93,7 +93,10 @@ export async function PATCH(
 
     const target = ticket.replies.find((r) => r.id === replyId);
     if (!target) return jsonError("Reply not found", 404);
-    if (target.author.toLowerCase() !== user.name.toLowerCase()) {
+    if (
+      target.author.trim().toLowerCase() !== user.name.trim().toLowerCase() &&
+      user.roleId !== "ROLE-ADMIN"
+    ) {
       return jsonError("You can only edit your own messages", 403);
     }
 
@@ -130,7 +133,10 @@ export async function DELETE(
 
     const target = ticket.replies.find((r) => r.id === replyId);
     if (!target) return jsonError("Reply not found", 404);
-    if (target.author.toLowerCase() !== user.name.toLowerCase()) {
+    if (
+      target.author.trim().toLowerCase() !== user.name.trim().toLowerCase() &&
+      user.roleId !== "ROLE-ADMIN"
+    ) {
       return jsonError("You can only delete your own messages", 403);
     }
 

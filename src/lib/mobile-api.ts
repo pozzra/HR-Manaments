@@ -203,11 +203,16 @@ export async function authenticateMobileRequest(
     };
   }
 
-  // The session record is advisory only. On Vercel the database lives in
-  // per-instance /tmp storage, so a session written by the instance that
-  // handled the login is routinely missing on the next request. The signed
-  // token plus the active user are the source of truth; otherwise the app is
-  // signed out right after signing in.
+  if (
+    (db.revokedSessionIds || []).includes(payload.sessionId) ||
+    (user.sessionsRevokedAt && payload.iat < user.sessionsRevokedAt)
+  ) {
+    return {
+      ok: false,
+      response: jsonError("Session has been revoked. Please sign in again.", 401),
+    };
+  }
+
   return {
     ok: true,
     ctx: { db, user, sessionId: payload.sessionId },

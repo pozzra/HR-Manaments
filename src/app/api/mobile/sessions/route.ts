@@ -36,8 +36,20 @@ export async function DELETE(request: Request) {
       db.sessions = db.sessions.filter(
         (s) => !(s.id === targetSessionId && s.userId === user.id)
       );
+      db.revokedSessionIds = [
+        targetSessionId,
+        ...(db.revokedSessionIds || []),
+      ].slice(0, 200);
     } else {
+      const removedIds = db.sessions
+        .filter((s) => s.userId === user.id)
+        .map((s) => s.id);
       db.sessions = db.sessions.filter((s) => s.userId !== user.id);
+      db.revokedSessionIds = [
+        ...removedIds,
+        ...(db.revokedSessionIds || []),
+      ].slice(0, 200);
+      user.sessionsRevokedAt = Date.now();
     }
 
     await writeDatabase(db);

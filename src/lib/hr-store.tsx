@@ -311,10 +311,20 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
 
     case "FORCE_LOGOUT": {
       const target = state.users.find((u) => u.id === action.id);
+      const revokedIds = state.sessions
+        .filter((s) => s.userId === action.id)
+        .map((s) => s.id);
       return withActivity(
         {
           ...state,
+          users: state.users.map((u) =>
+            u.id === action.id ? { ...u, sessionsRevokedAt: Date.now() } : u
+          ),
           sessions: state.sessions.filter((s) => s.userId !== action.id),
+          revokedSessionIds: [
+            ...revokedIds,
+            ...(state.revokedSessionIds || []),
+          ].slice(0, 200),
         },
         `Forced mobile logout for ${target?.name || action.id}`,
         "security"
@@ -774,6 +784,10 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
         {
           ...state,
           sessions: state.sessions.filter((s) => s.id !== action.id),
+          revokedSessionIds: [
+            action.id,
+            ...(state.revokedSessionIds || []),
+          ].slice(0, 200),
         },
         `Revoked session on ${target?.deviceModel || action.id} (${target?.employeeName || ""})`,
         "security"
@@ -782,10 +796,20 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
 
     case "REVOKE_ALL_USER_SESSIONS": {
       const target = state.users.find((u) => u.id === action.userId);
+      const revokedIds = state.sessions
+        .filter((s) => s.userId === action.userId)
+        .map((s) => s.id);
       return withActivity(
         {
           ...state,
+          users: state.users.map((u) =>
+            u.id === action.userId ? { ...u, sessionsRevokedAt: Date.now() } : u
+          ),
           sessions: state.sessions.filter((s) => s.userId !== action.userId),
+          revokedSessionIds: [
+            ...revokedIds,
+            ...(state.revokedSessionIds || []),
+          ].slice(0, 200),
         },
         `Revoked all active mobile sessions for ${target?.name || action.userId}`,
         "security"

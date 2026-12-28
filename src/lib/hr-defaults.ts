@@ -138,6 +138,7 @@ export interface EmployeeUser {
   initials: string;
   lastMobileLogin: string;
   appVersion?: string;
+  sessionsRevokedAt?: number;
   todayAttendance: DayStatus;
   calendarDays?: Record<string, "Working" | "DayOff">;
   leaveQuotas: {
@@ -284,6 +285,7 @@ export interface HRAdminState {
   tickets: HelpDeskTicket[];
   notifications: NotificationItem[];
   sessions: ActiveSessionItem[];
+  revokedSessionIds?: string[];
   bannedDevices?: BannedDeviceItem[];
   activities: ActivityLogItem[];
   settings: SystemSettings;

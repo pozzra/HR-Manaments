@@ -300,8 +300,14 @@ export function AnnouncementsSection({
       />
 
       {editingNotif && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl border border-[#E2E8F0] animate-modal-in">
+        <div
+          onClick={() => setEditingNotif(null)}
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl border border-[#E2E8F0] animate-modal-in"
+          >
             <h3 className="text-sm font-bold text-[#0C2D6B]">
               {isKh ? "កែសម្រួលការជូនដំណឹង" : "Edit Notification"}
             </h3>
