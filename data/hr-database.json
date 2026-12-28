@@ -1,5 +1,5 @@
 {
-  "language": "EN",
+  "language": "KH",
   "roles": [
     {
       "id": "ROLE-ADMIN",
@@ -13,10 +13,10 @@
         "helpdesk",
         "notifications",
         "security",
-        "settings",
         "qrAttendance",
         "roles",
-        "work"
+        "work",
+        "settings"
       ],
       "isSystemDefault": true,
       "defaultDayOffWeekdays": [
@@ -1003,6 +1003,48 @@
   ],
   "activities": [
     {
+      "id": "ACT-1798441932666-vpxg",
+      "actor": "HR Admin",
+      "action": "Updated role HR Controller Admin",
+      "time": "02:12 PM",
+      "category": "security"
+    },
+    {
+      "id": "ACT-1798441917082-302p",
+      "actor": "HR Admin",
+      "action": "Saved System Settings",
+      "time": "02:11 PM",
+      "category": "settings"
+    },
+    {
+      "id": "ACT-1798441916610-sd34",
+      "actor": "HR Admin",
+      "action": "Saved System Settings",
+      "time": "02:11 PM",
+      "category": "settings"
+    },
+    {
+      "id": "ACT-1798441915772-bhkn",
+      "actor": "HR Admin",
+      "action": "Saved System Settings",
+      "time": "02:11 PM",
+      "category": "settings"
+    },
+    {
+      "id": "ACT-1798441868105-qgyl",
+      "actor": "HR Admin",
+      "action": "Saved System Settings",
+      "time": "02:11 PM",
+      "category": "settings"
+    },
+    {
+      "id": "ACT-1798441864355-c8ki",
+      "actor": "HR Admin",
+      "action": "Saved System Settings",
+      "time": "02:11 PM",
+      "category": "settings"
+    },
+    {
       "id": "ACT-1798441846379-1ea9",
       "actor": "HR Admin",
       "action": "Saved System Settings",
@@ -1169,48 +1211,6 @@
       "action": "Saved System Settings",
       "time": "01:54 PM",
       "category": "settings"
-    },
-    {
-      "id": "ACT-1798440860558-sha4",
-      "actor": "HR Admin",
-      "action": "Saved System Settings",
-      "time": "01:54 PM",
-      "category": "settings"
-    },
-    {
-      "id": "ACT-1798440859568-ggto",
-      "actor": "HR Admin",
-      "action": "Saved System Settings",
-      "time": "01:54 PM",
-      "category": "settings"
-    },
-    {
-      "id": "ACT-1798440858393-dood",
-      "actor": "HR Admin",
-      "action": "Saved System Settings",
-      "time": "01:54 PM",
-      "category": "settings"
-    },
-    {
-      "id": "ACT-1798440347857-faqf",
-      "actor": "HR Admin",
-      "action": "Saved System Settings",
-      "time": "01:45 PM",
-      "category": "settings"
-    },
-    {
-      "id": "ACT-1798440333102-0nuq",
-      "actor": "HR Admin",
-      "action": "Saved System Settings",
-      "time": "01:45 PM",
-      "category": "settings"
-    },
-    {
-      "id": "ACT-1798440272185-a2nx",
-      "actor": "HR Admin",
-      "action": "Saved System Settings",
-      "time": "01:44 PM",
-      "category": "settings"
     }
   ],
   "settings": {
@@ -1218,7 +1218,7 @@
     "themeMode": "system",
     "pushNotificationsEnabled": true,
     "requireGeofenceClockIn": true,
-    "maintenanceMode": true,
+    "maintenanceMode": false,
     "maintenanceMessage": "System is currently under scheduled maintenance. Please try again shortly.",
     "mobileAppVersion": "1.0.0",
     "mobileMinVersion": "1.0.0",

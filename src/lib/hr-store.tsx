@@ -974,16 +974,21 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
         "user"
       );
 
-    case "SAVE_SETTINGS":
+    case "SAVE_SETTINGS": {
+      const languageChanged =
+        action.settings.defaultLanguage !== state.settings.defaultLanguage;
       return withActivity(
         {
           ...state,
           settings: action.settings,
-          language: action.settings.defaultLanguage,
+          language: languageChanged
+            ? action.settings.defaultLanguage
+            : state.language,
         },
         "Saved System Settings",
         "settings"
       );
+    }
 
     case "LOG_ACTIVITY":
       return withActivity(state, action.action, action.category);
