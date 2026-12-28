@@ -1056,7 +1056,11 @@ export function HRStoreProvider({ children }: { children: React.ReactNode }) {
     (async () => {
       try {
         const res = await fetch("/api/hr", { cache: "no-store" });
-        const json = (await res.json()) as { ok: boolean; data?: HRAdminState };
+        const json = (await res.json()) as {
+          ok: boolean;
+          data?: HRAdminState;
+          storageMode?: "neon" | "local" | "fallback";
+        };
         if (active && json.ok && json.data) {
           const localRaw = localStorage.getItem(DATA_STORAGE_KEY);
           const localData = localRaw ? (JSON.parse(localRaw) as HRAdminState) : null;
@@ -1064,14 +1068,16 @@ export function HRStoreProvider({ children }: { children: React.ReactNode }) {
             json.data.users.length === 0 &&
             json.data.tickets.length === 0 &&
             json.data.qrCodes.length === 0;
+          const isFallback = json.storageMode === "fallback";
           const useLocal =
-            serverEmpty &&
-            localData &&
-            (localData.users.length > 0 ||
-              localData.tickets.length > 0 ||
-              localData.qrCodes.length > 0);
+            Boolean(localData) &&
+            (isFallback ||
+              (serverEmpty &&
+                (localData!.users.length > 0 ||
+                  localData!.tickets.length > 0 ||
+                  localData!.qrCodes.length > 0)));
           skipNextSaveRef.current = !useLocal;
-          const nextState = useLocal ? localData : json.data;
+          const nextState = useLocal ? localData! : json.data;
           lastServerSnapshotRef.current = JSON.stringify(nextState);
           dispatch({
             type: "HYDRATE",
@@ -1136,8 +1142,12 @@ export function HRStoreProvider({ children }: { children: React.ReactNode }) {
       if (!hydratedRef.current || document.visibilityState !== "visible") return;
       try {
         const res = await fetch("/api/hr", { cache: "no-store" });
-        const json = (await res.json()) as { ok: boolean; data?: HRAdminState };
-        if (json.ok && json.data) {
+        const json = (await res.json()) as {
+          ok: boolean;
+          data?: HRAdminState;
+          storageMode?: "neon" | "local" | "fallback";
+        };
+        if (json.ok && json.data && json.storageMode !== "fallback") {
           const incomingStr = JSON.stringify(json.data);
           if (incomingStr !== lastServerSnapshotRef.current) {
             lastServerSnapshotRef.current = incomingStr;

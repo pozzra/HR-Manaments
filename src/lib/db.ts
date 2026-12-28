@@ -13,6 +13,13 @@ const DATABASE_URL = process.env.DATABASE_URL || process.env.POSTGRES_URL;
 const STATE_ID = "primary";
 
 let memoryFallbackState: HRAdminState | null = null;
+let lastStorageMode: "neon" | "local" | "fallback" = IS_VERCEL
+  ? "neon"
+  : "local";
+
+export function getStorageMode(): "neon" | "local" | "fallback" {
+  return lastStorageMode;
+}
 
 function isUsableDatabase(value: unknown): value is HRAdminState {
   const db = value as HRAdminState | null;
@@ -126,13 +133,16 @@ export async function readDatabase(): Promise<HRAdminState> {
     try {
       const stored = await readNeonState();
       const resolved = stored ?? (await seedNeonState());
+      lastStorageMode = "neon";
       await writeVercelFallback(resolved);
       return resolved;
     } catch (err) {
+      lastStorageMode = "fallback";
       console.warn("Neon DB read failed, using Vercel fallback:", err);
       return readVercelFallback();
     }
   }
+  lastStorageMode = "local";
 
   try {
     await fs.mkdir(DB_DIR, { recursive: true });
@@ -167,11 +177,14 @@ export async function writeDatabase(data: HRAdminState): Promise<void> {
         ON CONFLICT (id)
         DO UPDATE SET data = EXCLUDED.data, updated_at = now()
       `;
+      lastStorageMode = "neon";
     } catch (err) {
+      lastStorageMode = "fallback";
       console.warn("Neon DB write failed, persisted to Vercel /tmp fallback:", err);
     }
     return;
   }
 
+  lastStorageMode = "local";
   await writeLocalDatabase(data);
 }
