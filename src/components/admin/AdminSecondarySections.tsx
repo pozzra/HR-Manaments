@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Bell,
   Trash2,
@@ -16,6 +16,8 @@ import {
   Camera,
   Wrench,
   DownloadCloud,
+  RefreshCw,
+  GitBranch,
 } from "lucide-react";
 import {
   useHRStore,
@@ -402,7 +404,82 @@ export function SystemSettingsSection({
 
   const [draft, setDraft] = useState(state.settings);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [syncingGitHub, setSyncingGitHub] = useState(false);
+  const [githubStatus, setGithubStatus] = useState<{
+    version: string;
+    source: string;
+    commitSha?: string;
+  } | null>(null);
   const isKh = state.language === "KH";
+
+  const syncFromGitHub = async (forceSync = false, silent = false) => {
+    setSyncingGitHub(true);
+    try {
+      const qs = forceSync ? "forceSync=1" : "autoApply=1";
+      const res = await fetch(`/api/mobile/version-sync?${qs}`, {
+        cache: "no-store",
+      });
+      if (!res.ok) throw new Error("GitHub sync failed");
+      const data = (await res.json()) as {
+        ok?: boolean;
+        updated?: boolean;
+        detected?: {
+          version: string;
+          updateUrl: string;
+          releaseNotes: string;
+          source: string;
+          commitSha?: string;
+        };
+      };
+      if (data.ok && data.detected) {
+        setGithubStatus({
+          version: data.detected.version,
+          source: data.detected.source,
+          commitSha: data.detected.commitSha,
+        });
+        if (data.updated || forceSync) {
+          const next = {
+            ...draft,
+            mobileAppVersion: data.detected.version,
+            mobileUpdateUrl: data.detected.updateUrl || draft.mobileUpdateUrl,
+            mobileReleaseNotes:
+              data.detected.releaseNotes || draft.mobileReleaseNotes,
+          };
+          setDraft(next);
+          dispatch({ type: "SAVE_SETTINGS", settings: next });
+          if (!silent) {
+            onNotify(
+              isKh
+                ? `បានរកឃើញកំណែថ្មី v${data.detected.version} ពី GitHub`
+                : `Detected v${data.detected.version} from GitHub`
+            );
+          }
+        } else if (!silent) {
+          onNotify(
+            isKh
+              ? `កំណែលើ GitHub គឺ v${data.detected.version} (ទាន់សម័យហើយ)`
+              : `GitHub is at v${data.detected.version} (up to date)`
+          );
+        }
+      }
+    } catch {
+      if (!silent) {
+        onNotify(
+          isKh ? "មិនអាចភ្ជាប់ទៅ GitHub បានទេ" : "Could not check GitHub release",
+          "error"
+        );
+      }
+    } finally {
+      setSyncingGitHub(false);
+    }
+  };
+
+  useEffect(() => {
+    if (state.settings.mobileAutoSyncGitHub !== false) {
+      void syncFromGitHub(false, true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -742,6 +819,33 @@ export function SystemSettingsSection({
             </span>
           </div>
 
+          {/* GitHub Auto-Detect Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[#F5F7FB] border border-[#E2E8F0] text-[11px]">
+            <div className="flex items-center gap-2 min-w-0">
+              <GitBranch className="w-3.5 h-3.5 text-[#1E50A2] shrink-0" />
+              <span className="font-semibold text-slate-700 truncate">
+                {githubStatus
+                  ? `GitHub: v${githubStatus.version}${
+                      githubStatus.commitSha ? ` (${githubStatus.commitSha})` : ""
+                    }`
+                  : isKh
+                  ? "រកឃើញស្វ័យប្រវត្តិពី GitHub (pozzra/HR-Manaments)"
+                  : "Auto-detect from GitHub (pozzra/HR-Manaments)"}
+              </span>
+            </div>
+            <button
+              type="button"
+              disabled={syncingGitHub}
+              onClick={() => void syncFromGitHub(true, false)}
+              className="px-2.5 py-1 rounded-lg bg-[#0C2D6B] hover:bg-[#1E50A2] text-white font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-60 transition-colors shrink-0"
+            >
+              <RefreshCw
+                className={`w-3 h-3 ${syncingGitHub ? "animate-spin" : ""}`}
+              />
+              <span>{isKh ? "ទាញពី GitHub" : "Sync GitHub"}</span>
+            </button>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <label className="space-y-1">
               <span className="font-semibold text-slate-600">
@@ -802,6 +906,38 @@ export function SystemSettingsSection({
               className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs resize-none"
             />
           </label>
+
+          <div className="flex items-center justify-between pt-1 text-xs">
+            <div>
+              <p className="font-bold text-slate-800">
+                {isKh
+                  ? "រកឃើញអាប់ដេតស្វ័យប្រវត្តិពី GitHub"
+                  : "Auto-Detect on GitHub Push"}
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {isKh
+                  ? "ពេល Push កូដ Mobile App ថ្មីទៅ GitHub ប្រព័ន្ធនឹងអាប់ដេត Version ស្វ័យប្រវត្តិ"
+                  : "Automatically pull new versionName & APK URL when pushed to GitHub"}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                setDraft({
+                  ...draft,
+                  mobileAutoSyncGitHub:
+                    draft.mobileAutoSyncGitHub === false ? true : false,
+                })
+              }
+              className={`px-3.5 py-1.5 rounded-xl font-semibold cursor-pointer ${
+                draft.mobileAutoSyncGitHub !== false
+                  ? "bg-[#E8F5E9] text-[#22543D]"
+                  : "bg-slate-200 text-slate-600"
+              }`}
+            >
+              {draft.mobileAutoSyncGitHub !== false ? "ON" : "OFF"}
+            </button>
+          </div>
 
           <div className="flex items-center justify-between pt-1 text-xs">
             <div>

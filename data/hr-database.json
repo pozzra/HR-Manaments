@@ -1003,6 +1003,48 @@
   ],
   "activities": [
     {
+      "id": "ACT-1798441991610-tzqk",
+      "actor": "HR Admin",
+      "action": "Saved System Settings",
+      "time": "02:13 PM",
+      "category": "settings"
+    },
+    {
+      "id": "ACT-1798441990725-lvke",
+      "actor": "HR Admin",
+      "action": "Saved System Settings",
+      "time": "02:13 PM",
+      "category": "settings"
+    },
+    {
+      "id": "ACT-1798441990688-ivlg",
+      "actor": "HR Admin",
+      "action": "Saved System Settings",
+      "time": "02:13 PM",
+      "category": "settings"
+    },
+    {
+      "id": "ACT-1798441990185-nfqd",
+      "actor": "HR Admin",
+      "action": "Saved System Settings",
+      "time": "02:13 PM",
+      "category": "settings"
+    },
+    {
+      "id": "ACT-1798441989750-t13p",
+      "actor": "HR Admin",
+      "action": "Saved System Settings",
+      "time": "02:13 PM",
+      "category": "settings"
+    },
+    {
+      "id": "ACT-1798441989188-5dsy",
+      "actor": "HR Admin",
+      "action": "Saved System Settings",
+      "time": "02:13 PM",
+      "category": "settings"
+    },
+    {
       "id": "ACT-1798441932666-vpxg",
       "actor": "HR Admin",
       "action": "Updated role HR Controller Admin",
@@ -1168,48 +1210,6 @@
       "actor": "HR Admin",
       "action": "Saved System Settings",
       "time": "02:04 PM",
-      "category": "settings"
-    },
-    {
-      "id": "ACT-1798441277102-77m6",
-      "actor": "HR Admin",
-      "action": "Updated leave quotas for KUN AMRA",
-      "time": "02:01 PM",
-      "category": "leave"
-    },
-    {
-      "id": "ACT-1798441244960-j2py",
-      "actor": "HR Admin",
-      "action": "Rejected late request LR-3385 (KUN AMRA)",
-      "time": "02:00 PM",
-      "category": "attendance"
-    },
-    {
-      "id": "ACT-1798441243385-umoi",
-      "actor": "HR Admin",
-      "action": "Created late request LR-3385 for KUN AMRA",
-      "time": "02:00 PM",
-      "category": "attendance"
-    },
-    {
-      "id": "ACT-1798441164669-agm8",
-      "actor": "HR Admin",
-      "action": "Saved System Settings",
-      "time": "01:59 PM",
-      "category": "settings"
-    },
-    {
-      "id": "ACT-1798441149169-1sy5",
-      "actor": "HR Admin",
-      "action": "Saved System Settings",
-      "time": "01:59 PM",
-      "category": "settings"
-    },
-    {
-      "id": "ACT-1798440861870-n9is",
-      "actor": "HR Admin",
-      "action": "Saved System Settings",
-      "time": "01:54 PM",
       "category": "settings"
     }
   ],

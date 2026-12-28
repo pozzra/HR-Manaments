@@ -242,6 +242,7 @@ export interface SystemSettings {
   mobileAppVersion?: string;
   mobileMinVersion?: string;
   mobileForceUpdate?: boolean;
+  mobileAutoSyncGitHub?: boolean;
   mobileUpdateUrl?: string;
   mobileReleaseNotes?: string;
   companyName: string;
@@ -798,6 +799,7 @@ export const DEFAULT_HR_STATE: HRAdminState = {
     mobileAppVersion: "1.0.0",
     mobileMinVersion: "1.0.0",
     mobileForceUpdate: false,
+    mobileAutoSyncGitHub: true,
     mobileUpdateUrl: "",
     mobileReleaseNotes: "",
     companyName: "HR Management Corp",

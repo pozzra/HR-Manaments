@@ -31,6 +31,7 @@ export const EMPTY_HR_STATE: HRAdminState = {
     mobileAppVersion: "1.0.0",
     mobileMinVersion: "1.0.0",
     mobileForceUpdate: false,
+    mobileAutoSyncGitHub: true,
     mobileUpdateUrl: "",
     mobileReleaseNotes: "",
     companyName: "HR Management Corp",
