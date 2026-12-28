@@ -1167,6 +1167,18 @@ export function AttendanceSection({
               ];
               const weekHeaders = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
+              const holidayDateKeys = new Set(
+                state.holidays
+                  .map((h) => {
+                    const raw = (h.date || "").trim();
+                    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+                    const parsed = new Date(raw);
+                    if (Number.isNaN(parsed.getTime())) return null;
+                    return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}`;
+                  })
+                  .filter((v): v is string => Boolean(v))
+              );
+
               let workingCount = 0;
               let dayOffCount = 0;
 
@@ -1175,8 +1187,12 @@ export function AttendanceSection({
                 const dateKey = `${calYear}-${pad(calMonth + 1)}-${pad(day)}`;
                 const dow = new Date(calYear, calMonth, day).getDay();
                 const explicit = calUser.calendarDays?.[dateKey];
+                const isHoliday = holidayDateKeys.has(dateKey);
                 const dayType: "Working" | "DayOff" =
-                  explicit || (roleOffWeekdays.includes(dow) ? "DayOff" : "Working");
+                  explicit ||
+                  (isHoliday || roleOffWeekdays.includes(dow)
+                    ? "DayOff"
+                    : "Working");
                 if (dayType === "DayOff") dayOffCount++;
                 else workingCount++;
                 return { day, dateKey, dayType };

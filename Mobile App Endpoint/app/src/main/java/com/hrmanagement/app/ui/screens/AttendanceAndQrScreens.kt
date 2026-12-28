@@ -160,14 +160,18 @@ fun AttendanceScreen(
             var currentMonth by remember { mutableStateOf(YearMonth.now()) }
             val today = remember { LocalDate.now() }
             val weekLabels = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
+            val holidayDates = remember(att?.holidays) {
+                parseHolidayDateKeys(att?.holidays.orEmpty().map { it.date })
+            }
 
             val daysInMonth = currentMonth.lengthOfMonth()
             val firstDow = currentMonth.atDay(1).dayOfWeek.value % 7 // 0=Sun..6=Sat
             val monthDayOffNumbers = (1..daysInMonth).filter { d ->
-                val dateKey = currentMonth.atDay(d).toString()
+                val dateObj = currentMonth.atDay(d)
+                val dateKey = dateObj.toString()
                 val override = customCal[dateKey]
                 if (override != null) override.equals("DayOff", ignoreCase = true)
-                else (currentMonth.atDay(d).dayOfWeek.value % 7) in dayOffs
+                else dateKey in holidayDates || (dateObj.dayOfWeek.value % 7) in dayOffs
             }
 
             LazyColumn(
@@ -240,10 +244,11 @@ fun AttendanceScreen(
                                             val dateObj = currentMonth.atDay(dayNum)
                                             val dateKey = dateObj.toString()
                                             val override = customCal[dateKey]
+                                            val isHoliday = dateKey in holidayDates
                                             val isDayOff = if (override != null) {
                                                 override.equals("DayOff", ignoreCase = true)
                                             } else {
-                                                (dateObj.dayOfWeek.value % 7) in dayOffs
+                                                isHoliday || (dateObj.dayOfWeek.value % 7) in dayOffs
                                             }
                                             val isToday = dateObj == today
 
@@ -1053,4 +1058,29 @@ fun QrScannerScreen(
             }
         }
     }
+}
+
+private fun parseHolidayDateKeys(dates: List<String>): Set<String> {
+    val formatters = listOf(
+        java.time.format.DateTimeFormatter.ISO_LOCAL_DATE,
+        java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH),
+        java.time.format.DateTimeFormatter.ofPattern("MMM dd, yyyy", Locale.ENGLISH),
+        java.time.format.DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.ENGLISH),
+        java.time.format.DateTimeFormatter.ofPattern("MMMM dd, yyyy", Locale.ENGLISH),
+        java.time.format.DateTimeFormatter.ofPattern("d/M/yyyy", Locale.ENGLISH),
+        java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.ENGLISH),
+        java.time.format.DateTimeFormatter.ofPattern("M/d/yyyy", Locale.ENGLISH)
+    )
+    val result = mutableSetOf<String>()
+    for (raw in dates) {
+        val clean = raw.trim()
+        if (clean.isEmpty()) continue
+        for (fmt in formatters) {
+            try {
+                result.add(LocalDate.parse(clean, fmt).toString())
+                break
+            } catch (_: Exception) {}
+        }
+    }
+    return result
 }
