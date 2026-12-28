@@ -774,106 +774,26 @@ export function QRAttendanceSection({
     <div className="space-y-6">
       {/* Admin / HR QR Generator */}
       {canGenerate && (
-        <div className="bg-white rounded-2xl p-6 border border-[#E2E8F0] shadow-xs space-y-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#EBF2FF] text-[#0C2D6B] flex items-center justify-center">
-              <QrCode className="w-4 h-4" />
+        <div className="bg-white rounded-xl p-5 border border-[#E2E8F0] space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-[#EBF2FF] text-[#0C2D6B] flex items-center justify-center shrink-0">
+                <QrCode className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">
+                  {isKh
+                    ? "បង្កើត QR Code សម្រាប់ស្កេនវត្តមាន"
+                    : "Create Attendance QR Code"}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  {isKh
+                    ? "កំណត់ម៉ោងធ្វើការ និងទីតាំង GPS សម្រាប់បិតលើជញ្ជាំង"
+                    : "Configure shift hours and office GPS radius for wall-mounted QR posters"}
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-sm font-bold text-[#0C2D6B]">
-                {isKh
-                  ? "បង្កើត QR Code សម្រាប់ស្កេនវត្តមាន"
-                  : "Generate Attendance QR Code"}
-              </h2>
-              <p className="text-xs text-slate-500">
-                {isKh
-                  ? "បង្កើត QR Code ឱ្យបុគ្គលិកស្កេនចូលធ្វើការ និងចូលប្រព័ន្ធ"
-                  : "Create scannable QR codes for employees to check in & join attendance"}
-              </p>
-            </div>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-7 gap-3 text-xs">
-            <input
-              type="text"
-              value={label}
-              onChange={(e) => setLabel(e.target.value)}
-              placeholder="QR Label"
-              className="md:col-span-2 bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3.5 py-2.5"
-            />
-            <input
-              type="text"
-              value={officeName}
-              onChange={(e) => setOfficeName(e.target.value)}
-              placeholder="Office Location"
-              className="bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3.5 py-2.5"
-            />
-            <select
-              value={qrType}
-              onChange={(e) =>
-                setQrType(e.target.value as "Auto" | "Check-In" | "Check-Out")
-              }
-              className="bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2.5 font-semibold"
-            >
-              <option value="Auto">
-                {isKh ? "ស្វ័យប្រវត្តិ (ចូល/ចេញ)" : "Auto (In / Out)"}
-              </option>
-              <option value="Check-In">
-                {isKh ? "ស្កេនចូល (Check-In)" : "Check-In Only"}
-              </option>
-              <option value="Check-Out">
-                {isKh ? "ស្កេនចេញ (Check-Out)" : "Check-Out Only"}
-              </option>
-            </select>
-            <label className="flex items-center gap-1.5 bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2">
-              <span className="text-slate-500 font-semibold">In:</span>
-              <input
-                type="time"
-                value={workStartTime}
-                onChange={(e) => setWorkStartTime(e.target.value)}
-                className="bg-transparent font-mono font-bold w-full"
-              />
-            </label>
-            <label className="flex items-center gap-1.5 bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2">
-              <span className="text-slate-500 font-semibold">Out:</span>
-              <input
-                type="time"
-                value={workEndTime}
-                onChange={(e) => setWorkEndTime(e.target.value)}
-                className="bg-transparent font-mono font-bold w-full"
-              />
-            </label>
-            <button
-              type="button"
-              onClick={() => {
-                if (!label.trim()) return;
-                dispatch({
-                  type: "CREATE_QR",
-                  label: label.trim(),
-                  officeName: officeName.trim() || "Head Office",
-                  latitude: qrLat,
-                  longitude: qrLng,
-                  radiusKm: qrRadiusKm,
-                  expiresInHours: expiresHours,
-                  workStartTime,
-                  workEndTime,
-                  qrType,
-                });
-                onNotify(`Generated ${qrType} QR Code`);
-              }}
-              className="px-4 py-2.5 rounded-xl bg-[#0C2D6B] hover:bg-[#1E50A2] text-white font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />{" "}
-              {isKh ? "បង្កើត QR Code" : "Generate QR"}
-            </button>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <p className="text-[11px] text-slate-500">
-              {isKh
-                ? "បង្កើត QR 2 ផ្សេងគ្នា (Check-In និង Check-Out) ក្នុងពេលតែមួយ:"
-                : "Need separate wall posters? Create 2 QR codes (Check-In & Check-Out) in one click:"}
-            </p>
             <button
               type="button"
               onClick={() => {
@@ -908,7 +828,7 @@ export function QRAttendanceSection({
                     : "Generated 2 QR Codes (Check-In & Check-Out)"
                 );
               }}
-              className="px-4 py-2 rounded-xl bg-[#E8F5E9] hover:bg-emerald-200/70 text-[#22543D] border border-emerald-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              className="px-3.5 py-2 rounded-lg bg-[#E8F5E9] hover:opacity-90 text-[#22543D] border border-emerald-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition"
             >
               <QrCode className="w-3.5 h-3.5" />
               {isKh
@@ -917,30 +837,107 @@ export function QRAttendanceSection({
             </button>
           </div>
 
-          {/* QR Location Coordinates & Radius */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs pt-1">
-            <label className="flex items-center gap-1.5 bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2">
-              <span className="text-slate-500 font-semibold">Lat:</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 text-xs">
+            <label className="space-y-1.5 lg:col-span-2">
+              <span className="block font-semibold text-slate-600">
+                {isKh ? "ឈ្មោះ QR Code" : "QR Label"}
+              </span>
+              <input
+                type="text"
+                value={label}
+                onChange={(e) => setLabel(e.target.value)}
+                placeholder="e.g. Head Office Main Gate"
+                className="w-full bg-[#F5F7FB] border border-[#E2E8F0] focus:border-[#0C2D6B] rounded-lg px-3 py-2 outline-none transition"
+              />
+            </label>
+
+            <label className="space-y-1.5">
+              <span className="block font-semibold text-slate-600">
+                {isKh ? "ទីតាំងការិយាល័យ" : "Office Name"}
+              </span>
+              <input
+                type="text"
+                value={officeName}
+                onChange={(e) => setOfficeName(e.target.value)}
+                placeholder="Head Office"
+                className="w-full bg-[#F5F7FB] border border-[#E2E8F0] focus:border-[#0C2D6B] rounded-lg px-3 py-2 outline-none transition"
+              />
+            </label>
+
+            <label className="space-y-1.5">
+              <span className="block font-semibold text-slate-600">
+                {isKh ? "ប្រភេទស្កេន" : "Scan Type"}
+              </span>
+              <select
+                value={qrType}
+                onChange={(e) =>
+                  setQrType(e.target.value as "Auto" | "Check-In" | "Check-Out")
+                }
+                className="w-full bg-[#F5F7FB] border border-[#E2E8F0] focus:border-[#0C2D6B] rounded-lg px-3 py-2 font-medium outline-none transition"
+              >
+                <option value="Auto">
+                  {isKh ? "ស្វ័យប្រវត្តិ (ចូល/ចេញ)" : "Auto (In / Out)"}
+                </option>
+                <option value="Check-In">
+                  {isKh ? "ស្កេនចូល (Check-In)" : "Check-In Only"}
+                </option>
+                <option value="Check-Out">
+                  {isKh ? "ស្កេនចេញ (Check-Out)" : "Check-Out Only"}
+                </option>
+              </select>
+            </label>
+
+            <div className="grid grid-cols-2 gap-2">
+              <label className="space-y-1.5">
+                <span className="block font-semibold text-slate-600">In</span>
+                <input
+                  type="time"
+                  value={workStartTime}
+                  onChange={(e) => setWorkStartTime(e.target.value)}
+                  className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-lg px-2.5 py-2 font-mono font-semibold"
+                />
+              </label>
+              <label className="space-y-1.5">
+                <span className="block font-semibold text-slate-600">Out</span>
+                <input
+                  type="time"
+                  value={workEndTime}
+                  onChange={(e) => setWorkEndTime(e.target.value)}
+                  className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-lg px-2.5 py-2 font-mono font-semibold"
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 items-end text-xs pt-1">
+            <label className="space-y-1.5">
+              <span className="block font-semibold text-slate-600">
+                Latitude
+              </span>
               <input
                 type="number"
                 step="0.0001"
                 value={qrLat}
                 onChange={(e) => setQrLat(parseFloat(e.target.value) || 0)}
-                className="bg-transparent font-mono w-full"
+                className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-lg px-3 py-2 font-mono"
               />
             </label>
-            <label className="flex items-center gap-1.5 bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2">
-              <span className="text-slate-500 font-semibold">Lng:</span>
+            <label className="space-y-1.5">
+              <span className="block font-semibold text-slate-600">
+                Longitude
+              </span>
               <input
                 type="number"
                 step="0.0001"
                 value={qrLng}
                 onChange={(e) => setQrLng(parseFloat(e.target.value) || 0)}
-                className="bg-transparent font-mono w-full"
+                className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-lg px-3 py-2 font-mono"
               />
             </label>
-            <label className="flex items-center gap-1.5 bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2">
-              <span className="text-slate-500 font-semibold">Radius (km):</span>
+            <label className="space-y-1.5">
+              <span className="block font-semibold text-slate-600">
+                Radius (km)
+              </span>
               <input
                 type="number"
                 step="0.05"
@@ -948,9 +945,10 @@ export function QRAttendanceSection({
                 onChange={(e) =>
                   setQrRadiusKm(parseFloat(e.target.value) || 0.2)
                 }
-                className="bg-transparent font-mono font-bold w-full"
+                className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-lg px-3 py-2 font-mono font-semibold"
               />
             </label>
+
             <button
               type="button"
               onClick={() => {
@@ -963,9 +961,33 @@ export function QRAttendanceSection({
                 setQrLng(Number(deviceGps.lng.toFixed(6)));
                 onNotify("QR location set to your current GPS");
               }}
-              className="px-3 py-2 rounded-xl bg-[#EBF2FF] text-[#1E50A2] font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+              className="py-2.5 px-3 rounded-lg bg-[#F5F7FB] hover:bg-slate-100 border border-[#E2E8F0] text-slate-700 font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition"
             >
-              <MapPin className="w-3.5 h-3.5" /> Use Current GPS
+              <MapPin className="w-3.5 h-3.5 text-[#1E50A2]" /> Use Current GPS
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (!label.trim()) return;
+                dispatch({
+                  type: "CREATE_QR",
+                  label: label.trim(),
+                  officeName: officeName.trim() || "Head Office",
+                  latitude: qrLat,
+                  longitude: qrLng,
+                  radiusKm: qrRadiusKm,
+                  expiresInHours: expiresHours,
+                  workStartTime,
+                  workEndTime,
+                  qrType,
+                });
+                onNotify(`Generated ${qrType} QR Code`);
+              }}
+              className="py-2.5 px-4 rounded-lg bg-[#0C2D6B] hover:bg-[#1E50A2] text-white font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition"
+            >
+              <Plus className="w-3.5 h-3.5" />{" "}
+              {isKh ? "បង្កើត QR Code" : "Generate QR"}
             </button>
           </div>
         </div>

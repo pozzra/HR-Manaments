@@ -51,13 +51,16 @@ html.dark .admin-canvas-bg {
   background-color: #0b1120;
 }
 
-html.dark .bg-\[\#F5F7FB\] {
+html.dark .bg-\[\#F5F7FB\],
+html.dark .bg-\[\#F8FAFC\] {
   background-color: #0f172a !important;
 }
 
 html.dark .bg-slate-100,
-html.dark .bg-slate-50 {
+html.dark .bg-slate-50,
+html.dark .bg-slate-200 {
   background-color: #1e293b !important;
+  color: #e2e8f0 !important;
 }
 
 html.dark .bg-\[\#EBF2FF\],
@@ -108,7 +111,12 @@ html.dark .bg-white\/90 {
 
 html.dark .border-\[\#E2E8F0\],
 html.dark .border-slate-100,
-html.dark .border-slate-200 {
+html.dark .border-slate-200,
+html.dark .border-emerald-200,
+html.dark .border-amber-200,
+html.dark .border-amber-300,
+html.dark .border-rose-200,
+html.dark .border-blue-200 {
   border-color: #24324b !important;
 }
 

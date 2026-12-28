@@ -141,21 +141,21 @@ export function AdminOverview({ onNavigate, onNotify }: AdminOverviewProps) {
           <button
             type="button"
             onClick={() => onNavigate("employees")}
-            className="px-3.5 py-2 rounded-lg bg-[#0C2D6B] hover:bg-[#1E50A2] text-white text-xs font-medium flex items-center gap-1.5 transition cursor-pointer"
+            className="px-3.5 py-2 rounded-lg bg-[#0C2D6B] hover:bg-[#1E50A2] text-white text-xs font-medium flex items-center gap-1.5 transition cursor-pointer shadow-xs"
           >
             <Plus className="w-3.5 h-3.5" /> {t.overview.createUser}
           </button>
           <button
             type="button"
             onClick={() => onNavigate("announcements")}
-            className="px-3.5 py-2 rounded-lg bg-[#F8FAFC] hover:bg-slate-100 border border-[#E2E8F0] text-slate-700 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer"
+            className="px-3.5 py-2 rounded-lg bg-[#F5F7FB] dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700 border border-[#E2E8F0] text-slate-700 dark:text-slate-200 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer"
           >
             <Megaphone className="w-3.5 h-3.5" /> {t.overview.sendBroadcast}
           </button>
           <button
             type="button"
             onClick={exportCSV}
-            className="px-3.5 py-2 rounded-lg bg-[#F8FAFC] hover:bg-slate-100 border border-[#E2E8F0] text-slate-700 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer"
+            className="px-3.5 py-2 rounded-lg bg-[#F5F7FB] dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700 border border-[#E2E8F0] text-slate-700 dark:text-slate-200 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" /> {t.overview.exportCsv}
           </button>

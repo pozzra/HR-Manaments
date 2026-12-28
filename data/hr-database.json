@@ -974,6 +974,34 @@
   ],
   "activities": [
     {
+      "id": "ACT-1798440861870-n9is",
+      "actor": "HR Admin",
+      "action": "Saved System Settings",
+      "time": "01:54 PM",
+      "category": "settings"
+    },
+    {
+      "id": "ACT-1798440860558-sha4",
+      "actor": "HR Admin",
+      "action": "Saved System Settings",
+      "time": "01:54 PM",
+      "category": "settings"
+    },
+    {
+      "id": "ACT-1798440859568-ggto",
+      "actor": "HR Admin",
+      "action": "Saved System Settings",
+      "time": "01:54 PM",
+      "category": "settings"
+    },
+    {
+      "id": "ACT-1798440858393-dood",
+      "actor": "HR Admin",
+      "action": "Saved System Settings",
+      "time": "01:54 PM",
+      "category": "settings"
+    },
+    {
       "id": "ACT-1798440347857-faqf",
       "actor": "HR Admin",
       "action": "Saved System Settings",
@@ -1153,34 +1181,6 @@
       "actor": "HR Admin",
       "action": "Set AMRA KUN 2026-12-15 to DayOff",
       "time": "10:46 PM",
-      "category": "attendance"
-    },
-    {
-      "id": "ACT-1798299991824-dqvo",
-      "actor": "HR Admin",
-      "action": "Set AMRA KUN 2026-12-16 to DayOff",
-      "time": "10:46 PM",
-      "category": "attendance"
-    },
-    {
-      "id": "ACT-1798299961204-z2ol",
-      "actor": "HR Admin",
-      "action": "Applied HR Controller Admin Day-Off schedule to Kun amra",
-      "time": "10:46 PM",
-      "category": "attendance"
-    },
-    {
-      "id": "ACT-1798299945328-vopd",
-      "actor": "HR Admin",
-      "action": "Set Kun amra 2026-12-21 to DayOff",
-      "time": "10:45 PM",
-      "category": "attendance"
-    },
-    {
-      "id": "ACT-1798299944968-ftqo",
-      "actor": "HR Admin",
-      "action": "Set Kun amra 2026-12-22 to DayOff",
-      "time": "10:45 PM",
       "category": "attendance"
     }
   ],
