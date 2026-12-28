@@ -1831,6 +1831,7 @@ export function LeaveSection({
 }) {
   const { state, dispatch } = useHRStore();
   const t = getT(state.language);
+  const isKh = state.language === "KH";
 
   const [subTab, setSubTab] = useState<"queue" | "quotas">("queue");
   const [statusFilter, setStatusFilter] = useState<
@@ -1841,10 +1842,91 @@ export function LeaveSection({
   const [quotaDraft, setQuotaDraft] = useState<EmployeeUser["leaveQuotas"] | null>(
     null
   );
+  const [showLeaveModal, setShowLeaveModal] = useState(false);
+  const [editingLeaveId, setEditingLeaveId] = useState<string | null>(null);
+  const [leaveForm, setLeaveForm] = useState<{
+    userId: string;
+    type: "Annual" | "Special" | "Sick" | "Unpaid";
+    dateRange: string;
+    days: number;
+    reason: string;
+  }>({
+    userId: state.users[0]?.id || "",
+    type: "Annual",
+    dateRange: "Dec 28 - Dec 29",
+    days: 1,
+    reason: "",
+  });
+  const [deleteLeaveId, setDeleteLeaveId] = useState<string | null>(null);
+  const [confirmDeleteAllLeaves, setConfirmDeleteAllLeaves] = useState(false);
 
   const filteredRequests = state.leaveRequests.filter(
     (r) => statusFilter === "All" || r.status === statusFilter
   );
+
+  const openCreateLeave = () => {
+    setEditingLeaveId(null);
+    setLeaveForm({
+      userId: state.users[0]?.id || "",
+      type: "Annual",
+      dateRange: "Dec 28 - Dec 29",
+      days: 1,
+      reason: "",
+    });
+    setShowLeaveModal(true);
+  };
+
+  const openEditLeave = (r: (typeof state.leaveRequests)[number]) => {
+    setEditingLeaveId(r.id);
+    setLeaveForm({
+      userId: r.userId,
+      type: r.type,
+      dateRange: r.dateRange,
+      days: r.days,
+      reason: r.reason,
+    });
+    setShowLeaveModal(true);
+  };
+
+  const saveLeaveForm = () => {
+    const emp = state.users.find((u) => u.id === leaveForm.userId);
+    if (!emp || !leaveForm.reason.trim()) {
+      onNotify(
+        isKh ? "សូមជ្រើសរើសបុគ្គលិក និងបញ្ចូលមូលហេតុ" : "Select an employee and enter a reason",
+        "error"
+      );
+      return;
+    }
+    if (editingLeaveId) {
+      dispatch({
+        type: "UPDATE_LEAVE_REQUEST",
+        id: editingLeaveId,
+        patch: {
+          userId: emp.id,
+          employeeName: emp.name,
+          type: leaveForm.type,
+          dateRange: leaveForm.dateRange.trim() || "1 day",
+          days: Math.max(1, leaveForm.days),
+          reason: leaveForm.reason.trim(),
+        },
+      });
+      onNotify(isKh ? "បានកែសម្រួលសំណើឈប់សម្រាក" : "Leave request updated");
+    } else {
+      dispatch({
+        type: "ADD_LEAVE_REQUEST",
+        leave: {
+          userId: emp.id,
+          employeeName: emp.name,
+          type: leaveForm.type,
+          dateRange: leaveForm.dateRange.trim() || "1 day",
+          days: Math.max(1, leaveForm.days),
+          reason: leaveForm.reason.trim(),
+        },
+      });
+      onNotify(isKh ? "បានបង្កើតសំណើឈប់សម្រាក" : "Leave request created");
+    }
+    setShowLeaveModal(false);
+  };
 
   return (
     <div className="space-y-5">
@@ -1878,27 +1960,49 @@ export function LeaveSection({
 
       {subTab === "queue" ? (
         <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-xs overflow-hidden">
-          <div className="p-4 border-b border-[#E2E8F0] flex gap-1.5 text-xs">
-            {(["All", "Pending", "Approved", "Rejected"] as const).map((f) => (
+          <div className="p-4 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap gap-1.5">
+              {(["All", "Pending", "Approved", "Rejected"] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setStatusFilter(f)}
+                  className={`px-3 py-1.5 rounded-xl font-semibold cursor-pointer ${
+                    statusFilter === f
+                      ? "bg-[#0C2D6B] text-white"
+                      : "bg-[#F5F7FB] text-slate-600"
+                  }`}
+                >
+                  {f === "All"
+                    ? t.common.all
+                    : f === "Pending"
+                    ? t.common.pending
+                    : f === "Approved"
+                    ? t.common.approved
+                    : t.common.rejected}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2">
               <button
-                key={f}
                 type="button"
-                onClick={() => setStatusFilter(f)}
-                className={`px-3 py-1.5 rounded-xl font-semibold cursor-pointer ${
-                  statusFilter === f
-                    ? "bg-[#0C2D6B] text-white"
-                    : "bg-[#F5F7FB] text-slate-600"
-                }`}
+                onClick={openCreateLeave}
+                className="px-3 py-1.5 rounded-xl bg-[#0C2D6B] hover:bg-[#1E50A2] text-white font-semibold flex items-center gap-1 cursor-pointer"
               >
-                {f === "All"
-                  ? t.common.all
-                  : f === "Pending"
-                  ? t.common.pending
-                  : f === "Approved"
-                  ? t.common.approved
-                  : t.common.rejected}
+                <Plus className="w-3.5 h-3.5" />
+                {isKh ? "បង្កើតសំណើ" : "Create Leave"}
               </button>
-            ))}
+              {state.leaveRequests.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteAllLeaves(true)}
+                  className="px-3 py-1.5 rounded-xl bg-[#FEE8E6] text-[#C53030] font-semibold flex items-center gap-1 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  {isKh ? "លុបទាំងអស់" : "Delete All"}
+                </button>
+              )}
+            </div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
@@ -1979,6 +2083,22 @@ export function LeaveSection({
                           className="px-2.5 py-1 rounded-lg bg-[#FEE8E6] text-[#C53030] font-semibold cursor-pointer"
                         >
                           {t.common.reject}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEditLeave(r)}
+                          title={t.common.edit}
+                          className="p-1.5 rounded-lg hover:bg-[#EBF2FF] text-[#1E50A2] cursor-pointer"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteLeaveId(r.id)}
+                          title={t.common.delete}
+                          className="p-1.5 rounded-lg hover:bg-[#FEE8E6] text-[#C53030] cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </td>
@@ -2127,6 +2247,168 @@ export function LeaveSection({
           </table>
         </div>
       )}
+
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl border border-[#E2E8F0] animate-modal-in">
+            <h3 className="text-sm font-bold text-[#0C2D6B]">
+              {editingLeaveId
+                ? isKh
+                  ? "កែសម្រួលសំណើឈប់សម្រាក"
+                  : "Edit Leave Request"
+                : isKh
+                ? "បង្កើតសំណើឈប់សម្រាក"
+                : "Create Leave Request"}
+            </h3>
+            <div className="space-y-3 text-xs">
+              <label className="block space-y-1">
+                <span className="font-semibold text-slate-600">
+                  {t.users.fullName}
+                </span>
+                <select
+                  value={leaveForm.userId}
+                  onChange={(e) =>
+                    setLeaveForm({ ...leaveForm, userId: e.target.value })
+                  }
+                  className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2"
+                >
+                  {state.users.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block space-y-1">
+                  <span className="font-semibold text-slate-600">
+                    {isKh ? "ប្រភេទ" : "Type"}
+                  </span>
+                  <select
+                    value={leaveForm.type}
+                    onChange={(e) =>
+                      setLeaveForm({
+                        ...leaveForm,
+                        type: e.target.value as
+                          | "Annual"
+                          | "Special"
+                          | "Sick"
+                          | "Unpaid",
+                      })
+                    }
+                    className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2"
+                  >
+                    <option value="Annual">Annual</option>
+                    <option value="Special">Special</option>
+                    <option value="Sick">Sick</option>
+                    <option value="Unpaid">Unpaid</option>
+                  </select>
+                </label>
+                <label className="block space-y-1">
+                  <span className="font-semibold text-slate-600">
+                    {isKh ? "ចំនួនថ្ងៃ" : "Days"}
+                  </span>
+                  <input
+                    type="number"
+                    min={1}
+                    value={leaveForm.days}
+                    onChange={(e) =>
+                      setLeaveForm({
+                        ...leaveForm,
+                        days: parseInt(e.target.value, 10) || 1,
+                      })
+                    }
+                    className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2"
+                  />
+                </label>
+              </div>
+              <label className="block space-y-1">
+                <span className="font-semibold text-slate-600">
+                  {isKh ? "កាលបរិច្ឆេទ" : "Date Range"}
+                </span>
+                <input
+                  type="text"
+                  value={leaveForm.dateRange}
+                  onChange={(e) =>
+                    setLeaveForm({ ...leaveForm, dateRange: e.target.value })
+                  }
+                  placeholder="Dec 28 - Dec 29"
+                  className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="font-semibold text-slate-600">
+                  {isKh ? "មូលហេតុ" : "Reason"}
+                </span>
+                <textarea
+                  rows={2}
+                  value={leaveForm.reason}
+                  onChange={(e) =>
+                    setLeaveForm({ ...leaveForm, reason: e.target.value })
+                  }
+                  className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2 resize-none"
+                />
+              </label>
+            </div>
+            <div className="flex justify-end gap-2 pt-2 text-xs">
+              <button
+                type="button"
+                onClick={() => setShowLeaveModal(false)}
+                className="px-4 py-2 rounded-xl border border-[#E2E8F0] font-semibold cursor-pointer"
+              >
+                {t.common.cancel}
+              </button>
+              <button
+                type="button"
+                onClick={saveLeaveForm}
+                className="px-4 py-2 rounded-xl bg-[#0C2D6B] text-white font-semibold cursor-pointer"
+              >
+                {t.common.save}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <ConfirmModal
+        open={!!deleteLeaveId}
+        title={isKh ? "លុបសំណើឈប់សម្រាក" : "Delete Leave Request"}
+        message={
+          isKh
+            ? `តើអ្នកពិតជាចង់លុបសំណើ ${deleteLeaveId} មែនទេ?`
+            : `Delete leave request ${deleteLeaveId}?`
+        }
+        confirmLabel={t.common.delete}
+        cancelLabel={t.common.cancel}
+        onConfirm={() => {
+          if (deleteLeaveId) {
+            dispatch({ type: "DELETE_LEAVE_REQUEST", id: deleteLeaveId });
+            onNotify(isKh ? "បានលុបសំណើឈប់សម្រាក" : "Leave request deleted");
+          }
+          setDeleteLeaveId(null);
+        }}
+        onCancel={() => setDeleteLeaveId(null)}
+      />
+
+      <ConfirmModal
+        open={confirmDeleteAllLeaves}
+        title={isKh ? "លុបសំណើឈប់សម្រាកទាំងអស់" : "Delete All Leave Requests"}
+        message={
+          isKh
+            ? `តើអ្នកពិតជាចង់លុបសំណើឈប់សម្រាកទាំង ${state.leaveRequests.length} មែនទេ?`
+            : `Permanently delete all ${state.leaveRequests.length} leave requests?`
+        }
+        confirmLabel={isKh ? "លុបទាំងអស់" : "Delete All"}
+        cancelLabel={t.common.cancel}
+        onConfirm={() => {
+          dispatch({ type: "DELETE_ALL_LEAVE_REQUESTS" });
+          setConfirmDeleteAllLeaves(false);
+          onNotify(
+            isKh ? "បានលុបសំណើឈប់សម្រាកទាំងអស់" : "All leave requests deleted"
+          );
+        }}
+        onCancel={() => setConfirmDeleteAllLeaves(false)}
+      />
     </div>
   );
 }

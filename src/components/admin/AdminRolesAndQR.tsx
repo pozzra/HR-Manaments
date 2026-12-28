@@ -1407,12 +1407,37 @@ export function QRAttendanceSection({
             );
         return (
           <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-xs overflow-hidden">
-            <div className="p-4 border-b border-[#E2E8F0] flex items-center justify-between">
+            <div className="p-4 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-[#0C2D6B]">
                 {isKh
                   ? `កំណត់ត្រាស្កេន QR ចូល/ចេញ (${visibleLogs.length})`
                   : `QR Check-In / Check-Out Database Log (${visibleLogs.length})`}
               </h3>
+              {canGenerate && visibleLogs.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        isKh
+                          ? `លុបកំណត់ត្រាស្កេន QR ទាំង ${visibleLogs.length} មែនទេ?`
+                          : `Delete all ${visibleLogs.length} QR scan logs?`
+                      )
+                    ) {
+                      dispatch({ type: "DELETE_ALL_QR_LOGS" });
+                      onNotify(
+                        isKh
+                          ? "បានលុបកំណត់ត្រាស្កេន QR ទាំងអស់"
+                          : "All QR scan logs deleted"
+                      );
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-[#FEE8E6] text-[#C53030] text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  {isKh ? "លុបទាំងអស់" : "Delete All"}
+                </button>
+              )}
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
@@ -1424,13 +1449,18 @@ export function QRAttendanceSection({
                     <th className="py-3 px-4">Device Info</th>
                     <th className="py-3 px-4">Status</th>
                     <th className="py-3 px-4">Shift Note</th>
+                    {canGenerate && (
+                      <th className="py-3 px-4 text-right">
+                        {isKh ? "សកម្មភាព" : "Actions"}
+                      </th>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {visibleLogs.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={6}
+                        colSpan={canGenerate ? 7 : 6}
                         className="py-6 text-center text-slate-400 text-xs"
                       >
                         No QR scans recorded yet.
@@ -1471,6 +1501,25 @@ export function QRAttendanceSection({
                           </span>
                         </td>
                         <td className="py-3 px-4 text-slate-500">{log.note}</td>
+                        {canGenerate && (
+                          <td className="py-3 px-4 text-right">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                dispatch({ type: "DELETE_QR_LOG", id: log.id });
+                                onNotify(
+                                  isKh
+                                    ? "បានលុបកំណត់ត្រាស្កេន"
+                                    : "QR scan log deleted"
+                                );
+                              }}
+                              title={isKh ? "លុប" : "Delete"}
+                              className="p-1.5 rounded-lg hover:bg-[#FEE8E6] text-[#C53030] cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </td>
+                        )}
                       </tr>
                     ))
                   )}

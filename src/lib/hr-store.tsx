@@ -124,9 +124,18 @@ type Action =
     status: "Approved" | "Rejected";
     adminNote?: string;
   }
+  | { type: "DELETE_LATE_REQUEST"; id: string }
+  | { type: "DELETE_ALL_LATE_REQUESTS" }
   | { type: "SAVE_GEOFENCE"; geofence: HRAdminState["geofence"] }
   | { type: "ADD_HOLIDAY"; holiday: Omit<HolidayItem, "id"> }
   | { type: "DELETE_HOLIDAY"; id: string }
+  | {
+    type: "ADD_LEAVE_REQUEST";
+    leave: Omit<LeaveRequest, "id" | "status">;
+  }
+  | { type: "UPDATE_LEAVE_REQUEST"; id: string; patch: Partial<LeaveRequest> }
+  | { type: "DELETE_LEAVE_REQUEST"; id: string }
+  | { type: "DELETE_ALL_LEAVE_REQUESTS" }
   | {
     type: "UPDATE_LEAVE_STATUS";
     id: string;
@@ -169,6 +178,8 @@ type Action =
   | { type: "MARK_NOTIFICATION_READ"; id: string }
   | { type: "MARK_ALL_NOTIFICATIONS_READ" }
   | { type: "DELETE_NOTIFICATION"; id: string }
+  | { type: "DELETE_ALL_NOTIFICATIONS" }
+  | { type: "UPDATE_NOTIFICATION"; id: string; patch: Partial<NotificationItem> }
   | { type: "REVOKE_SESSION"; id: string }
   | { type: "REVOKE_ALL_USER_SESSIONS"; userId: string }
   | { type: "BAN_DEVICE"; session: ActiveSessionItem; reason?: string }
@@ -191,6 +202,8 @@ type Action =
   }
   | { type: "TOGGLE_QR"; id: string }
   | { type: "DELETE_QR"; id: string }
+  | { type: "DELETE_QR_LOG"; id: string }
+  | { type: "DELETE_ALL_QR_LOGS" }
   | {
     type: "SCAN_QR";
     token: string;
@@ -421,6 +434,23 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
       );
     }
 
+    case "DELETE_LATE_REQUEST":
+      return withActivity(
+        {
+          ...state,
+          lateRequests: state.lateRequests.filter((l) => l.id !== action.id),
+        },
+        `Deleted late request ${action.id}`,
+        "attendance"
+      );
+
+    case "DELETE_ALL_LATE_REQUESTS":
+      return withActivity(
+        { ...state, lateRequests: [] },
+        "Cleared all late requests",
+        "attendance"
+      );
+
     case "SAVE_GEOFENCE":
       return withActivity(
         { ...state, geofence: action.geofence },
@@ -448,6 +478,49 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
         "attendance"
       );
     }
+
+    case "ADD_LEAVE_REQUEST": {
+      const id = `LV-${String(Date.now()).slice(-4)}`;
+      const item: LeaveRequest = {
+        ...action.leave,
+        id,
+        status: "Pending",
+      };
+      return withActivity(
+        { ...state, leaveRequests: [item, ...state.leaveRequests] },
+        `Created leave request ${id} (${item.employeeName})`,
+        "leave"
+      );
+    }
+
+    case "UPDATE_LEAVE_REQUEST":
+      return withActivity(
+        {
+          ...state,
+          leaveRequests: state.leaveRequests.map((r) =>
+            r.id === action.id ? { ...r, ...action.patch } : r
+          ),
+        },
+        `Updated leave request ${action.id}`,
+        "leave"
+      );
+
+    case "DELETE_LEAVE_REQUEST":
+      return withActivity(
+        {
+          ...state,
+          leaveRequests: state.leaveRequests.filter((r) => r.id !== action.id),
+        },
+        `Deleted leave request ${action.id}`,
+        "leave"
+      );
+
+    case "DELETE_ALL_LEAVE_REQUESTS":
+      return withActivity(
+        { ...state, leaveRequests: [] },
+        "Cleared all leave requests",
+        "leave"
+      );
 
     case "UPDATE_LEAVE_STATUS": {
       const req = state.leaveRequests.find((r) => r.id === action.id);
@@ -676,6 +749,25 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
         "notification"
       );
 
+    case "DELETE_ALL_NOTIFICATIONS":
+      return withActivity(
+        { ...state, notifications: [] },
+        "Deleted all notifications",
+        "notification"
+      );
+
+    case "UPDATE_NOTIFICATION":
+      return withActivity(
+        {
+          ...state,
+          notifications: state.notifications.map((n) =>
+            n.id === action.id ? { ...n, ...action.patch } : n
+          ),
+        },
+        `Updated notification ${action.id}`,
+        "notification"
+      );
+
     case "REVOKE_SESSION": {
       const target = state.sessions.find((s) => s.id === action.id);
       return withActivity(
@@ -836,6 +928,26 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
           qrCodes: state.qrCodes.filter((q) => q.id !== action.id),
         },
         `Deleted Attendance QR ${action.id}`,
+        "attendance"
+      );
+
+    case "DELETE_QR_LOG":
+      return withActivity(
+        {
+          ...state,
+          qrLogs: (state.qrLogs || []).filter((l) => l.id !== action.id),
+        },
+        `Deleted QR scan log ${action.id}`,
+        "attendance"
+      );
+
+    case "DELETE_ALL_QR_LOGS":
+      return withActivity(
+        {
+          ...state,
+          qrLogs: [],
+        },
+        "Cleared all QR scan logs",
         "attendance"
       );
 

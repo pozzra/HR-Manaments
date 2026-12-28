@@ -18,6 +18,7 @@ import {
   DownloadCloud,
   RefreshCw,
   GitBranch,
+  Edit3,
 } from "lucide-react";
 import {
   useHRStore,
@@ -48,6 +49,8 @@ export function AnnouncementsSection({
   const [target, setTarget] = useState("All Mobile Users");
   const [type, setType] = useState<NotificationItem["type"]>("Announcement");
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
+  const [editingNotif, setEditingNotif] = useState<NotificationItem | null>(null);
 
   const departments = Array.from(new Set(state.users.map((u) => u.department)));
 
@@ -63,16 +66,28 @@ export function AnnouncementsSection({
                 {t.notifications.title}
               </h2>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                dispatch({ type: "MARK_ALL_NOTIFICATIONS_READ" });
-                onNotify(t.notifications.markAllRead);
-              }}
-              className="text-xs font-semibold text-[#1E50A2] hover:underline flex items-center gap-1 cursor-pointer"
-            >
-              <CheckCheck className="w-3.5 h-3.5" /> {t.notifications.markAllRead}
-            </button>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  dispatch({ type: "MARK_ALL_NOTIFICATIONS_READ" });
+                  onNotify(t.notifications.markAllRead);
+                }}
+                className="text-xs font-semibold text-[#1E50A2] hover:underline flex items-center gap-1 cursor-pointer"
+              >
+                <CheckCheck className="w-3.5 h-3.5" /> {t.notifications.markAllRead}
+              </button>
+              {state.notifications.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteAll(true)}
+                  className="px-2.5 py-1 rounded-lg bg-[#FEE8E6] text-[#C53030] text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  {isKh ? "លុបទាំងអស់" : "Delete All"}
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
@@ -219,13 +234,24 @@ export function AnnouncementsSection({
                   </button>
                 )}
                 {canBroadcast && (
-                  <button
-                    type="button"
-                    onClick={() => setDeleteId(n.id)}
-                    className="p-1.5 rounded-lg hover:bg-[#FEE8E6] text-slate-400 hover:text-[#C53030] cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setEditingNotif(n)}
+                      title={t.common.edit}
+                      className="p-1.5 rounded-lg hover:bg-[#EBF2FF] text-slate-400 hover:text-[#1E50A2] cursor-pointer"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteId(n.id)}
+                      title={t.common.delete}
+                      className="p-1.5 rounded-lg hover:bg-[#FEE8E6] text-slate-400 hover:text-[#C53030] cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </>
                 )}
               </div>
             </div>
@@ -252,6 +278,111 @@ export function AnnouncementsSection({
         }}
         onCancel={() => setDeleteId(null)}
       />
+
+      <ConfirmModal
+        open={confirmDeleteAll}
+        title={isKh ? "លុបការជូនដំណឹងទាំងអស់" : "Delete All Notifications"}
+        message={
+          isKh
+            ? `តើអ្នកពិតជាចង់លុបការជូនដំណឹងទាំង ${state.notifications.length} ចេញពីប្រព័ន្ធមែនទេ?`
+            : `Permanently delete all ${state.notifications.length} notifications?`
+        }
+        confirmLabel={isKh ? "លុបទាំងអស់" : "Delete All"}
+        cancelLabel={t.common.cancel}
+        onConfirm={() => {
+          dispatch({ type: "DELETE_ALL_NOTIFICATIONS" });
+          setConfirmDeleteAll(false);
+          onNotify(
+            isKh ? "បានលុបការជូនដំណឹងទាំងអស់" : "All notifications deleted"
+          );
+        }}
+        onCancel={() => setConfirmDeleteAll(false)}
+      />
+
+      {editingNotif && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl border border-[#E2E8F0] animate-modal-in">
+            <h3 className="text-sm font-bold text-[#0C2D6B]">
+              {isKh ? "កែសម្រួលការជូនដំណឹង" : "Edit Notification"}
+            </h3>
+            <div className="space-y-3 text-xs">
+              <label className="block space-y-1">
+                <span className="font-semibold text-slate-600">
+                  {isKh ? "ចំណងជើង" : "Title"}
+                </span>
+                <input
+                  type="text"
+                  value={editingNotif.title}
+                  onChange={(e) =>
+                    setEditingNotif({ ...editingNotif, title: e.target.value })
+                  }
+                  className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="font-semibold text-slate-600">
+                  {isKh ? "ខ្លឹមសារ" : "Message"}
+                </span>
+                <textarea
+                  rows={3}
+                  value={editingNotif.message}
+                  onChange={(e) =>
+                    setEditingNotif({ ...editingNotif, message: e.target.value })
+                  }
+                  className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2 resize-none"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="font-semibold text-slate-600">
+                  {isKh ? "ប្រភេទ" : "Type"}
+                </span>
+                <select
+                  value={editingNotif.type}
+                  onChange={(e) =>
+                    setEditingNotif({
+                      ...editingNotif,
+                      type: e.target.value as NotificationItem["type"],
+                    })
+                  }
+                  className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2"
+                >
+                  <option value="Announcement">Announcement</option>
+                  <option value="Alert">Alert</option>
+                  <option value="IT Update">IT Update</option>
+                </select>
+              </label>
+            </div>
+            <div className="flex justify-end gap-2 pt-2 text-xs">
+              <button
+                type="button"
+                onClick={() => setEditingNotif(null)}
+                className="px-4 py-2 rounded-xl border border-[#E2E8F0] font-semibold cursor-pointer"
+              >
+                {t.common.cancel}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  dispatch({
+                    type: "UPDATE_NOTIFICATION",
+                    id: editingNotif.id,
+                    patch: {
+                      title: editingNotif.title,
+                      message: editingNotif.message,
+                      type: editingNotif.type,
+                    },
+                  });
+                  setEditingNotif(null);
+                  onNotify(isKh ? "បានកែសម្រួលការជូនដំណឹង" : "Notification updated");
+                }}
+                className="px-4 py-2 rounded-xl bg-[#0C2D6B] text-white font-semibold cursor-pointer"
+              >
+                {t.common.save}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
