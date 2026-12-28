@@ -25,8 +25,14 @@ export function ConfirmModal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl w-full max-w-md p-6 border border-[#E2E8F0] shadow-2xl space-y-4 animate-modal-in">
+    <div
+      onClick={onCancel}
+      className="fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white rounded-2xl w-full max-w-md p-6 border border-[#E2E8F0] shadow-2xl space-y-4 animate-modal-in"
+      >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#FEE8E6] text-[#C53030] flex items-center justify-center shrink-0">

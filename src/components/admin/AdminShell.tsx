@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -59,6 +59,40 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showNotifMenu, setShowNotifMenu] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const searchRef = useRef<HTMLDivElement>(null);
+  const notifRef = useRef<HTMLDivElement>(null);
+  const profileRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      if (notifRef.current && !notifRef.current.contains(target)) {
+        setShowNotifMenu(false);
+      }
+      if (profileRef.current && !profileRef.current.contains(target)) {
+        setShowProfileMenu(false);
+      }
+      if (searchRef.current && !searchRef.current.contains(target)) {
+        setGlobalSearch("");
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowNotifMenu(false);
+        setShowProfileMenu(false);
+        setGlobalSearch("");
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("touchstart", handleOutside);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("touchstart", handleOutside);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, []);
   const [toast, setToast] = useState<{
     msg: string;
     variant: "success" | "error";
@@ -347,7 +381,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 <Menu className="w-4 h-4" />
               </button>
 
-              <div className="relative w-full max-w-md">
+              <div ref={searchRef} className="relative w-full max-w-md">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
@@ -523,10 +557,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               </div>
 
               {/* Notifications Bell Dropdown */}
-              <div className="relative">
+              <div ref={notifRef} className="relative">
                 <button
                   type="button"
-                  onClick={() => setShowNotifMenu((v) => !v)}
+                  onClick={() => {
+                    setShowNotifMenu((v) => !v);
+                    setShowProfileMenu(false);
+                  }}
                   className="relative p-2 rounded-xl bg-[#F5F7FB] border border-[#E2E8F0] hover:bg-slate-100 text-slate-700 cursor-pointer"
                 >
                   <Bell className="w-4 h-4" />
@@ -599,7 +636,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               </div>
 
               {/* Admin Profile & Logout Menu */}
-              <div className="relative">
+              <div ref={profileRef} className="relative">
                 <button
                   type="button"
                   onClick={() => {

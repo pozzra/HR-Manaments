@@ -421,8 +421,14 @@ export function EmployeesSection({
 
       {/* Create / Edit User Profile Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl w-full max-w-xl p-6 space-y-4 shadow-2xl border border-[#E2E8F0] animate-modal-in my-auto">
+        <div
+          onClick={() => setShowModal(false)}
+          className="fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4 overflow-y-auto"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl w-full max-w-xl p-6 space-y-4 shadow-2xl border border-[#E2E8F0] animate-modal-in my-auto"
+          >
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-[#0C2D6B]">
                 {editingUser ? `${t.common.edit} ${editingUser.name}` : t.users.addUser}
@@ -663,8 +669,14 @@ export function EmployeesSection({
 
       {/* View User Profile Modal */}
       {viewingUser && (
-        <div className="fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl border border-[#E2E8F0] animate-modal-in">
+        <div
+          onClick={() => setViewingUser(null)}
+          className="fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl border border-[#E2E8F0] animate-modal-in"
+          >
             <div className="flex items-start justify-between border-b border-slate-100 pb-4">
               <div className="flex items-center gap-3.5">
                 {viewingUser.avatarUrl ? (
@@ -2257,8 +2269,14 @@ export function HelpDeskSection({
 
       {/* Ticket Detail Drawer */}
       {selectedTicket && (
-        <div className="fixed inset-0 bg-black/45 z-50 flex justify-end">
-          <div className="w-full max-w-md bg-white h-full flex flex-col shadow-2xl border-l border-[#E2E8F0] animate-drawer-in">
+        <div
+          onClick={() => setSelectedTicketId(null)}
+          className="fixed inset-0 bg-black/45 z-50 flex justify-end"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-white h-full flex flex-col shadow-2xl border-l border-[#E2E8F0] animate-drawer-in"
+          >
             <div className="p-5 bg-[#0C2D6B] text-white flex items-center justify-between">
               <div>
                 <span className="text-xs font-mono text-blue-200">

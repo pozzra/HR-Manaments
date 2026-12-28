@@ -228,8 +228,14 @@ export function RolesSection({
 
       {/* Create / Edit Role Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl border border-[#E2E8F0] animate-modal-in">
+        <div
+          onClick={() => setShowModal(false)}
+          className="fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl border border-[#E2E8F0] animate-modal-in"
+          >
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-[#0C2D6B]">
                 {editingRole ? `Edit ${editingRole.name}` : "Create System Role"}
