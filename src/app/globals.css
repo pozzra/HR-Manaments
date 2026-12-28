@@ -244,8 +244,17 @@ html.dark .card-hover:hover {
   }
 }
 
+@keyframes pageFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .animate-page-in {
-  animation: fadeSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: pageFadeIn 0.2s ease-out;
 }
 
 .animate-card-in {
