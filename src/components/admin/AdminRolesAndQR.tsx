@@ -564,6 +564,7 @@ function QRCanvasImage({
     <div className="flex flex-col items-center gap-2.5">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
+        id={`qr-poster-${value}`}
         src={dataUrl}
         alt={`${companyName} - ${value}`}
         className="w-[215px] h-auto rounded-xl border border-[#E2E8F0] bg-white shadow-sm"
@@ -1330,7 +1331,45 @@ export function QRAttendanceSection({
                 <div className="w-full flex items-center gap-2 pt-1 text-xs">
                   <button
                     type="button"
-                    onClick={() => window.print()}
+                    onClick={() => {
+                      const img = document.getElementById(
+                        `qr-poster-${qr.token}`
+                      ) as HTMLImageElement | null;
+                      if (!img?.src) {
+                        onNotify(
+                          isKh
+                            ? "QR Code កំពុងរៀបចំ សូមរង់ចាំបន្តិច"
+                            : "QR poster is still loading",
+                          "error"
+                        );
+                        return;
+                      }
+                      const iframe = document.createElement("iframe");
+                      iframe.style.position = "fixed";
+                      iframe.style.right = "0";
+                      iframe.style.bottom = "0";
+                      iframe.style.width = "0";
+                      iframe.style.height = "0";
+                      iframe.style.border = "0";
+                      document.body.appendChild(iframe);
+                      const doc =
+                        iframe.contentDocument ||
+                        iframe.contentWindow?.document;
+                      if (!doc) {
+                        iframe.remove();
+                        return;
+                      }
+                      doc.open();
+                      doc.write(
+                        `<!doctype html><html><head><title>${qr.token}</title><style>@page{margin:12mm;}body{margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#fff;}img{max-width:440px;width:100%;height:auto;display:block;border-radius:16px;}</style></head><body><img src="${img.src}" alt="${qr.token}" /></body></html>`
+                      );
+                      doc.close();
+                      setTimeout(() => {
+                        iframe.contentWindow?.focus();
+                        iframe.contentWindow?.print();
+                        setTimeout(() => iframe.remove(), 1500);
+                      }, 150);
+                    }}
                     className="flex-1 py-2 rounded-lg bg-[#0C2D6B] hover:bg-[#1E50A2] text-white font-medium flex items-center justify-center gap-1.5 cursor-pointer transition"
                   >
                     <Printer className="w-3.5 h-3.5" />
