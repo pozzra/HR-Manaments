@@ -1222,12 +1222,12 @@
     "requireGeofenceClockIn": true,
     "maintenanceMode": false,
     "maintenanceMessage": "System is currently under scheduled maintenance. Please try again shortly.",
-    "mobileAppVersion": "1.0.6",
+    "mobileAppVersion": "1.0.11",
     "mobileMinVersion": "1.0.0",
     "mobileForceUpdate": false,
     "mobileAutoSyncGitHub": true,
-    "mobileUpdateUrl": "https://github.com/pozzra/HR-Manaments/releases/latest",
-    "mobileReleaseNotes": "Bug fixes, faster QR check-in, and UI improvements.",
+    "mobileUpdateUrl": "https://github.com/pozzra/HR-Manaments/releases/download/v1.0.11/HR-Management-v1.0.11.apk",
+    "mobileReleaseNotes": "**Full Changelog**: https://github.com/pozzra/HR-Manaments/compare/v1.0.10...v1.0.11",
     "companyName": "HR Management Corp",
     "supportEmail": "support@company.com"
   }

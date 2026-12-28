@@ -3,6 +3,7 @@ import { autoSyncMobileVersionIfEnabled } from "@/lib/github-mobile-sync";
 import {
   authenticateMobileRequest,
   filterUserNotifications,
+  findBannedDevice,
   jsonError,
   jsonOk,
   sanitizeUser,
@@ -56,9 +57,15 @@ export async function GET(request: Request) {
       db.roles.find((r) => r.id === "ROLE-USER") ||
       null;
 
+    const deviceId = request.headers.get("x-device-id")?.trim();
+    const deviceModel = request.headers.get("x-device-model")?.trim();
+    const banned = findBannedDevice(db, deviceId, deviceModel);
+
     return jsonOk({
       user: sanitizeUser(user),
       role,
+      deviceBanned: Boolean(banned),
+      banReason: banned?.reason || "",
       company: {
         name: db.settings.companyName,
         logo: db.settings.companyLogo || null,

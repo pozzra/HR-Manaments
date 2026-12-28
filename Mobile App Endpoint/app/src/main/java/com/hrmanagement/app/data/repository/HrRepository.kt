@@ -58,6 +58,7 @@ class HrRepository(
         val req = LoginRequest(
             email = email.trim(),
             password = password,
+            deviceId = ApiClient.getDeviceId(),
             deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}".trim(),
             os = "Android ${Build.VERSION.RELEASE}",
             appVersion = ApiClient.getAppVersion()

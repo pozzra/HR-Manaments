@@ -275,7 +275,8 @@ class MainActivity : ComponentActivity() {
                                             AppRoute.SESSIONS -> SessionsScreen(
                                                 state = state,
                                                 onBack = { currentRoute = AppRoute.MORE },
-                                                onRevokeSession = vm::revokeSession
+                                                onRevokeSession = vm::revokeSession,
+                                                onRevokeAllSessions = { vm.revokeSession(null, true) }
                                             )
                                         }
                                     }
@@ -304,7 +305,50 @@ class MainActivity : ComponentActivity() {
                                     )
                             )
 
-                        if (showUpdateDialog && updateInfo != null) {
+                        if (state.deviceBanned) {
+                            val isKh = state.language == "KH"
+                            AlertDialog(
+                                onDismissRequest = {},
+                                properties = DialogProperties(
+                                    dismissOnBackPress = false,
+                                    dismissOnClickOutside = false
+                                ),
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.Default.Block,
+                                        contentDescription = null,
+                                        tint = RedText,
+                                        modifier = Modifier.size(36.dp)
+                                    )
+                                },
+                                title = {
+                                    Text(
+                                        text = if (isKh) "ឧបករណ៍ត្រូវបានផ្អាក" else "Device Banned",
+                                        fontWeight = FontWeight.Bold,
+                                        color = RedText
+                                    )
+                                },
+                                text = {
+                                    Text(
+                                        text = state.banReason.ifBlank {
+                                            if (isKh) {
+                                                "ឧបករណ៍នេះត្រូវបានផ្អាកដោយអ្នកគ្រប់គ្រង HR។ សូមទាក់ទងផ្នែក IT ឬ HR។"
+                                            } else {
+                                                "This device has been banned by HR Admin. Please contact support."
+                                            }
+                                        }
+                                    )
+                                },
+                                confirmButton = {
+                                    Button(
+                                        onClick = { vm.refreshCompanyStatus() },
+                                        colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary)
+                                    ) {
+                                        Text(if (isKh) "ពិនិត្យម្តងទៀត" else "Check Again")
+                                    }
+                                }
+                            )
+                        } else if (showUpdateDialog && updateInfo != null) {
                             val isKh = state.language == "KH"
                             AlertDialog(
                                 onDismissRequest = {

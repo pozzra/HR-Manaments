@@ -9,6 +9,7 @@ data class GenericResponse(
 data class LoginRequest(
     val email: String,
     val password: String,
+    val deviceId: String = "",
     val deviceModel: String,
     val os: String,
     val appVersion: String = ""
@@ -91,6 +92,8 @@ data class CompanyBrandingResponse(
     val supportEmail: String = "",
     val maintenanceMode: Boolean = false,
     val maintenanceMessage: String = "",
+    val deviceBanned: Boolean = false,
+    val banReason: String = "",
     val mobileApp: MobileAppUpdateInfo? = null
 )
 
@@ -129,6 +132,8 @@ data class HomeResponse(
     val error: String? = null,
     val user: MobileUser? = null,
     val role: SystemRole? = null,
+    val deviceBanned: Boolean = false,
+    val banReason: String = "",
     val company: CompanyInfo? = null,
     val mobileApp: MobileAppUpdateInfo? = null,
     val geofence: GeofenceConfig? = null,

@@ -8,6 +8,7 @@ import {
   type ActivityLogItem,
   type AppLanguage,
   type AttendanceQRCode,
+  type BannedDeviceItem,
   type DayStatus,
   type EmployeeUser,
   type HelpDeskTicket,
@@ -35,6 +36,7 @@ export {
   type ActivityLogItem,
   type AppLanguage,
   type AttendanceQRCode,
+  type BannedDeviceItem,
   type DayStatus,
   type EmployeeUser,
   type HelpDeskTicket,
@@ -169,6 +171,8 @@ type Action =
   | { type: "DELETE_NOTIFICATION"; id: string }
   | { type: "REVOKE_SESSION"; id: string }
   | { type: "REVOKE_ALL_USER_SESSIONS"; userId: string }
+  | { type: "BAN_DEVICE"; session: ActiveSessionItem; reason?: string }
+  | { type: "UNBAN_DEVICE"; id: string }
   | { type: "RECORD_SESSION"; session: ActiveSessionItem }
   | { type: "ADD_ROLE"; role: Omit<SystemRole, "id"> }
   | { type: "UPDATE_ROLE"; id: string; patch: Partial<SystemRole> }
@@ -692,6 +696,56 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
           sessions: state.sessions.filter((s) => s.userId !== action.userId),
         },
         `Revoked all active mobile sessions for ${target?.name || action.userId}`,
+        "security"
+      );
+    }
+
+    case "BAN_DEVICE": {
+      const s = action.session;
+      const existing = state.bannedDevices || [];
+      const already = existing.some(
+        (b) =>
+          (s.deviceId && b.deviceId === s.deviceId) ||
+          (!s.deviceId &&
+            !b.deviceId &&
+            b.deviceModel.toLowerCase() === s.deviceModel.toLowerCase())
+      );
+      const bannedItem: BannedDeviceItem = {
+        id: `BAN-${Date.now()}`,
+        deviceId: s.deviceId,
+        deviceModel: s.deviceModel,
+        employeeName: s.employeeName,
+        userId: s.userId,
+        reason: action.reason?.trim() || "Banned by HR Admin",
+        bannedAt: nowStr(),
+      };
+      const nextBanned = already ? existing : [bannedItem, ...existing];
+      const nextSessions = state.sessions.filter((item) =>
+        s.deviceId
+          ? item.deviceId !== s.deviceId && item.id !== s.id
+          : item.deviceModel.toLowerCase() !== s.deviceModel.toLowerCase()
+      );
+      return withActivity(
+        {
+          ...state,
+          bannedDevices: nextBanned,
+          sessions: nextSessions,
+        },
+        `Banned device ${s.deviceModel} (${s.employeeName})`,
+        "security"
+      );
+    }
+
+    case "UNBAN_DEVICE": {
+      const target = (state.bannedDevices || []).find((b) => b.id === action.id);
+      return withActivity(
+        {
+          ...state,
+          bannedDevices: (state.bannedDevices || []).filter(
+            (b) => b.id !== action.id
+          ),
+        },
+        `Unbanned device ${target?.deviceModel || action.id}`,
         "security"
       );
     }

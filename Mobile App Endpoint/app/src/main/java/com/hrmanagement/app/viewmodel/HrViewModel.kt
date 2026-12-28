@@ -24,6 +24,8 @@ data class HrUiState(
     val themeMode: String = "system",
     val companyName: String = "HR Management",
     val companyLogo: String? = null,
+    val deviceBanned: Boolean = false,
+    val banReason: String = "",
     val maintenanceMode: Boolean = false,
     val maintenanceMessage: String = "",
     val mobileAppUpdate: MobileAppUpdateInfo? = null,
@@ -129,6 +131,8 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
                             it.copy(
                                 companyName = data.companyName.ifBlank { it.companyName },
                                 companyLogo = data.companyLogo ?: it.companyLogo,
+                                deviceBanned = data.deviceBanned,
+                                banReason = data.banReason,
                                 maintenanceMode = data.maintenanceMode,
                                 maintenanceMessage = data.maintenanceMessage,
                                 mobileAppUpdate = data.mobileApp ?: it.mobileAppUpdate
@@ -276,6 +280,9 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
                             home = homeRes ?: current.home,
                             companyName = homeRes?.company?.name ?: current.companyName,
                             companyLogo = homeRes?.company?.logo ?: current.companyLogo,
+                            deviceBanned = homeRes?.deviceBanned ?: current.deviceBanned,
+                            banReason = homeRes?.banReason?.takeIf { it.isNotBlank() }
+                                ?: current.banReason,
                             maintenanceMode = homeRes?.company?.maintenanceMode ?: current.maintenanceMode,
                             maintenanceMessage = homeRes?.company?.maintenanceMessage?.takeIf { it.isNotBlank() }
                                 ?: current.maintenanceMessage,
@@ -564,15 +571,19 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun revokeSession(sessionId: String?) {
+    fun revokeSession(sessionId: String?, isCurrentDevice: Boolean = false) {
         viewModelScope.launch {
             repository.revokeSession(sessionId).fold(
                 onSuccess = { data ->
-                    _uiState.update {
-                        it.copy(
-                            sessions = data.sessions,
-                            toastMessage = "Session revoked"
-                        )
+                    if (sessionId == null || isCurrentDevice) {
+                        logout()
+                    } else {
+                        _uiState.update {
+                            it.copy(
+                                sessions = data.sessions,
+                                toastMessage = "Session revoked"
+                            )
+                        }
                     }
                 },
                 onFailure = { err ->

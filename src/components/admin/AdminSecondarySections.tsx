@@ -389,6 +389,36 @@ export function SecuritySessionsSection({
                     >
                       {t.security.revokeAll}
                     </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConfirmState({
+                          open: true,
+                          title: isKh ? "ផ្អាកឧបករណ៍ (Ban Device)" : "Ban Device",
+                          message: isKh
+                            ? `តើអ្នកពិតជាចង់ផ្អាកឧបករណ៍ ${s.deviceModel} (${s.employeeName}) មែនទេ? ឧបករណ៍នេះនឹងមិនអាចប្រើប្រាស់កម្មវិធីបានទេ។`
+                            : `Ban ${s.deviceModel} (${s.employeeName})? This device will be blocked from opening or signing into the mobile app.`,
+                          action: () => {
+                            dispatch({
+                              type: "BAN_DEVICE",
+                              session: s,
+                              reason: isKh
+                                ? "ឧបករណ៍នេះត្រូវបានផ្អាកដោយអ្នកគ្រប់គ្រង HR"
+                                : "This device has been banned by HR Admin.",
+                            });
+                            onNotify(
+                              isKh
+                                ? `បានផ្អាកឧបករណ៍ ${s.deviceModel}`
+                                : `Banned device ${s.deviceModel}`
+                            );
+                            setConfirmState((p) => ({ ...p, open: false }));
+                          },
+                        })
+                      }
+                      className="px-2.5 py-1 rounded-lg bg-slate-900 text-white hover:bg-[#C53030] font-semibold cursor-pointer transition-colors"
+                    >
+                      {isKh ? "ផ្អាកឧបករណ៍" : "Ban Device"}
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -396,6 +426,91 @@ export function SecuritySessionsSection({
             )}
           </tbody>
         </table>
+      </div>
+
+      {/* Banned Devices List */}
+      <div className="pt-4 border-t border-slate-100 space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="text-xs font-bold text-[#C53030]">
+              {isKh
+                ? `ឧបករណ៍ដែលត្រូវបានផ្អាក (${(state.bannedDevices || []).length})`
+                : `Banned Devices (${(state.bannedDevices || []).length})`}
+            </h3>
+            <p className="text-[11px] text-slate-500">
+              {isKh
+                ? "ឧបករណ៍ខាងក្រោមនឹងឃើញផ្ទាំងជូនដំណឹងផ្អាកពេលបើកកម្មវិធី"
+                : "Banned devices see a blocked popup when opening the mobile app"}
+            </p>
+          </div>
+        </div>
+
+        {(state.bannedDevices || []).length === 0 ? (
+          <p className="text-xs text-slate-400 py-3">
+            {isKh ? "មិនមានឧបករណ៍ត្រូវបានផ្អាកទេ។" : "No banned devices."}
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="bg-[#FEE8E6]/50 border-b border-[#E2E8F0] text-slate-600 font-semibold">
+                  <th className="py-2.5 px-4">{t.users.fullName}</th>
+                  <th className="py-2.5 px-4">{isKh ? "ម៉ូដែលឧបករណ៍" : "Device Model"}</th>
+                  <th className="py-2.5 px-4">{isKh ? "មូលហេតុ" : "Reason"}</th>
+                  <th className="py-2.5 px-4">{isKh ? "ម៉ោងផ្អាក" : "Banned At"}</th>
+                  <th className="py-2.5 px-4 text-right">{t.common.actions}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {(state.bannedDevices || []).map((b) => (
+                  <tr key={b.id}>
+                    <td className="py-2.5 px-4 font-bold text-[#0C2D6B]">
+                      {b.employeeName || "-"}
+                    </td>
+                    <td className="py-2.5 px-4 font-medium">
+                      {b.deviceModel}
+                      {b.deviceId && (
+                        <span className="ml-1.5 text-[10px] font-mono text-slate-400">
+                          ({b.deviceId.slice(0, 8)})
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-2.5 px-4 text-slate-600">{b.reason}</td>
+                    <td className="py-2.5 px-4 font-mono text-slate-500">
+                      {b.bannedAt}
+                    </td>
+                    <td className="py-2.5 px-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setConfirmState({
+                            open: true,
+                            title: isKh ? "បើកឧបករណ៍ឡើងវិញ" : "Unban Device",
+                            message: isKh
+                              ? `តើអ្នកពិតជាចង់អនុញ្ញាតឲ្យឧបករណ៍ ${b.deviceModel} ប្រើប្រាស់ឡើងវិញមែនទេ?`
+                              : `Unban ${b.deviceModel} and allow it to access the mobile app again?`,
+                            action: () => {
+                              dispatch({ type: "UNBAN_DEVICE", id: b.id });
+                              onNotify(
+                                isKh
+                                  ? `បានបើកឧបករណ៍ ${b.deviceModel} ឡើងវិញ`
+                                  : `Unbanned device ${b.deviceModel}`
+                              );
+                              setConfirmState((p) => ({ ...p, open: false }));
+                            },
+                          })
+                        }
+                        className="px-3 py-1 rounded-lg bg-[#E8F5E9] text-[#22543D] font-semibold cursor-pointer"
+                      >
+                        {isKh ? "ដោះការផ្អាក" : "Unban"}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       <ConfirmModal

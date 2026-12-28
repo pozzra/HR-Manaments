@@ -16,6 +16,12 @@ object ApiClient {
     private var cachedAppVersion: String = ""
 
     @Volatile
+    private var cachedDeviceId: String = ""
+
+    @Volatile
+    private var cachedDeviceModel: String = ""
+
+    @Volatile
     private var cachedBaseUrl: String? = null
 
     @Volatile
@@ -30,6 +36,13 @@ object ApiClient {
     }
 
     fun getAppVersion(): String = cachedAppVersion
+
+    fun setDeviceMeta(deviceId: String, deviceModel: String) {
+        cachedDeviceId = deviceId
+        cachedDeviceModel = deviceModel
+    }
+
+    fun getDeviceId(): String = cachedDeviceId
 
     @Synchronized
     fun getService(
@@ -56,12 +69,20 @@ object ApiClient {
         val authInterceptor = Interceptor { chain ->
             val token = cachedToken
             val appVer = cachedAppVersion
+            val devId = cachedDeviceId
+            val devModel = cachedDeviceModel
             val reqBuilder = chain.request().newBuilder()
             if (!token.isNullOrBlank()) {
                 reqBuilder.addHeader("Authorization", "Bearer $token")
             }
             if (appVer.isNotBlank()) {
                 reqBuilder.addHeader("X-App-Version", appVer)
+            }
+            if (devId.isNotBlank()) {
+                reqBuilder.addHeader("X-Device-Id", devId)
+            }
+            if (devModel.isNotBlank()) {
+                reqBuilder.addHeader("X-Device-Model", devModel)
             }
             val response = chain.proceed(reqBuilder.build())
             if (response.code == 401 && !chain.request().url.encodedPath.contains("auth/login")) {

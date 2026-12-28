@@ -1,6 +1,8 @@
 package com.hrmanagement.app
 
 import android.app.Application
+import android.os.Build
+import android.provider.Settings
 import com.hrmanagement.app.data.api.ApiClient
 import com.hrmanagement.app.data.local.TokenStore
 import com.hrmanagement.app.util.NotificationHelper
@@ -25,6 +27,11 @@ class HrApplication : Application() {
         try {
             val vName = packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.0"
             ApiClient.setAppVersion(vName)
+        } catch (_: Exception) {}
+        try {
+            val androidId = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID) ?: ""
+            val model = "${Build.MANUFACTURER} ${Build.MODEL}".trim()
+            ApiClient.setDeviceMeta(androidId, model)
         } catch (_: Exception) {}
         NotificationHelper.ensureChannel(this)
         startNotificationPolling()

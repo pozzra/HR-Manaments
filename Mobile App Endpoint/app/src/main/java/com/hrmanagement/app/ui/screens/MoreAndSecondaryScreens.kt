@@ -322,48 +322,180 @@ fun NotificationsScreen(
 fun SessionsScreen(
     state: HrUiState,
     onBack: () -> Unit,
-    onRevokeSession: (String?) -> Unit
+    onRevokeSession: (String?, Boolean) -> Unit,
+    onRevokeAllSessions: () -> Unit = {}
 ) {
+    val isKh = state.language == "KH"
+    var confirmRevokeTarget by remember { mutableStateOf<com.hrmanagement.app.data.model.ActiveSessionItem?>(null) }
+    var confirmRevokeAll by remember { mutableStateOf(false) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(BackgroundSoft)
     ) {
         NavyHeader(
-            title = "Where You Signed In",
-            subtitle = "${state.sessions.size} active device(s)",
-            onBack = onBack
+            title = if (isKh) "ឧបករណ៍កំពុងចូលប្រើ" else "Where You Signed In",
+            subtitle = if (isKh) "${state.sessions.size} ឧបករណ៍សកម្ម" else "${state.sessions.size} active device(s)",
+            onBack = onBack,
+            trailing = if (state.sessions.isNotEmpty()) {
+                {
+                    TextButton(onClick = { confirmRevokeAll = true }) {
+                        Text(
+                            text = if (isKh) "ចាកចេញទាំងអស់" else "Revoke All",
+                            color = RedBg,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            } else null
         )
 
         LazyColumn(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(state.sessions) { s ->
-                HrCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(s.deviceModel, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = NavyPrimary)
-                                if (s.isCurrent) StatusBadge("Current")
+            if (state.sessions.isEmpty()) {
+                item {
+                    ProEmptyState(
+                        icon = Icons.Default.Devices,
+                        title = if (isKh) "មិនមានឧបករណ៍សកម្មទេ" else "No Active Sessions",
+                        subtitle = if (isKh) "ឧបករណ៍ដែលបានចូលប្រើនឹងបង្ហាញនៅទីនេះ" else "Signed-in devices will appear here"
+                    )
+                }
+            } else {
+                items(state.sessions) { s ->
+                    HrCard {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(s.deviceModel, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = TextPrimary)
+                                    if (s.isCurrent) StatusBadge("Current")
+                                }
+                                Text("${s.os} · ${s.ipAddress}", fontSize = 12.sp, color = TextSecondary)
+                                Text("${s.location ?: "Office"} · ${s.loginTime}", fontSize = 11.sp, color = TextSecondary)
                             }
-                            Text("${s.os} · ${s.ipAddress}", fontSize = 12.sp, color = TextSecondary)
-                            Text("${s.location ?: "Office"} · ${s.loginTime}", fontSize = 11.sp, color = TextSecondary)
+                            TextButton(onClick = { confirmRevokeTarget = s }) {
+                                Text(if (isKh) "ផ្តាច់" else "Revoke", color = RedText, fontWeight = FontWeight.Bold)
+                            }
                         }
-                        TextButton(onClick = { onRevokeSession(s.id) }) {
-                            Text("Revoke", color = RedText, fontWeight = FontWeight.Bold)
-                        }
+                    }
+                }
+
+                item {
+                    Spacer(Modifier.height(4.dp))
+                    Button(
+                        onClick = { confirmRevokeAll = true },
+                        colors = ButtonDefaults.buttonColors(containerColor = RedText),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp)
+                    ) {
+                        Icon(Icons.Default.Logout, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = if (isKh) "ផ្តាច់ឧបករណ៍ទាំងអស់ (Logout All)" else "Revoke All Devices",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }
         }
+    }
+
+    confirmRevokeTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { confirmRevokeTarget = null },
+            icon = { Icon(Icons.Default.Devices, contentDescription = null, tint = RedText) },
+            title = {
+                Text(
+                    text = if (isKh) "បញ្ជាក់ការផ្តាច់ឧបករណ៍" else "Revoke Device Session",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = if (target.isCurrent) {
+                        if (isKh) {
+                            "នេះជាឧបករណ៍បច្ចុប្បន្នរបស់អ្នក (${target.deviceModel})។ ប្រសិនបើផ្តាច់ កម្មវិធីនឹងចាកចេញដោយស្វ័យប្រវត្តិ។ តើអ្នកចង់បន្តទេ?"
+                        } else {
+                            "This is your current device (${target.deviceModel}). Revoking it will automatically sign you out. Continue?"
+                        }
+                    } else {
+                        if (isKh) {
+                            "តើអ្នកពិតជាចង់ផ្តាច់ការចូលប្រើពី ${target.deviceModel} មែនទេ?"
+                        } else {
+                            "Revoke active session on ${target.deviceModel}?"
+                        }
+                    }
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val t = target
+                        confirmRevokeTarget = null
+                        onRevokeSession(t.id, t.isCurrent)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = RedText)
+                ) {
+                    Text(if (isKh) "បាទ/ចាស ផ្តាច់" else "Revoke", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmRevokeTarget = null }) {
+                    Text(if (isKh) "បោះបង់" else "Cancel")
+                }
+            }
+        )
+    }
+
+    if (confirmRevokeAll) {
+        AlertDialog(
+            onDismissRequest = { confirmRevokeAll = false },
+            icon = { Icon(Icons.Default.Warning, contentDescription = null, tint = RedText) },
+            title = {
+                Text(
+                    text = if (isKh) "ផ្តាច់ឧបករណ៍ទាំងអស់" else "Revoke All Devices",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = if (isKh) {
+                        "តើអ្នកពិតជាចង់ចាកចេញពីឧបករណ៍ដែលបានភ្ជាប់ទាំងអស់ (រួមទាំងឧបករណ៍នេះ) មែនទេ?"
+                    } else {
+                        "Are you sure you want to log out all connected devices, including this device?"
+                    }
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        confirmRevokeAll = false
+                        onRevokeAllSessions()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = RedText)
+                ) {
+                    Text(if (isKh) "ចាកចេញទាំងអស់" else "Logout All", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmRevokeAll = false }) {
+                    Text(if (isKh) "បោះបង់" else "Cancel")
+                }
+            }
+        )
     }
 }
 

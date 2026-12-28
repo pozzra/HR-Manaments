@@ -220,12 +220,23 @@ export interface ActiveSessionItem {
   id: string;
   userId: string;
   employeeName: string;
+  deviceId?: string;
   deviceModel: string;
   os: string;
   appVersion?: string;
   ipAddress: string;
   location?: string;
   loginTime: string;
+}
+
+export interface BannedDeviceItem {
+  id: string;
+  deviceId?: string;
+  deviceModel: string;
+  employeeName?: string;
+  userId?: string;
+  reason?: string;
+  bannedAt: string;
 }
 
 export interface ActivityLogItem {
@@ -273,6 +284,7 @@ export interface HRAdminState {
   tickets: HelpDeskTicket[];
   notifications: NotificationItem[];
   sessions: ActiveSessionItem[];
+  bannedDevices?: BannedDeviceItem[];
   activities: ActivityLogItem[];
   settings: SystemSettings;
 }

@@ -1,6 +1,7 @@
 import { readDatabase, writeDatabase } from "@/lib/db";
 import type { ActiveSessionItem } from "@/lib/hr-defaults";
 import {
+  findBannedDevice,
   getClientMeta,
   jsonError,
   jsonOk,
@@ -14,6 +15,7 @@ export async function POST(request: Request) {
       email?: string;
       username?: string;
       password?: string;
+      deviceId?: string;
       deviceModel?: string;
       os?: string;
       appVersion?: string;
@@ -102,6 +104,22 @@ export async function POST(request: Request) {
     const loginTime = now.toISOString().replace("T", " ").slice(0, 19);
     const sessionId = `MOB-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
+    const headerDeviceId = request.headers.get("x-device-id")?.trim();
+    const resolvedDeviceId = body.deviceId?.trim() || headerDeviceId || undefined;
+    const resolvedDeviceModel =
+      body.deviceModel?.trim() ||
+      request.headers.get("x-device-model")?.trim() ||
+      "Android Mobile Device";
+
+    const banned = findBannedDevice(db, resolvedDeviceId, resolvedDeviceModel);
+    if (banned) {
+      return jsonError(
+        banned.reason ||
+          "This device has been banned by HR Admin. Contact support.",
+        403
+      );
+    }
+
     const headerVersion = request.headers.get("x-app-version")?.trim();
     const resolvedAppVersion =
       body.appVersion?.trim() || headerVersion || undefined;
@@ -110,7 +128,8 @@ export async function POST(request: Request) {
       id: sessionId,
       userId: user.id,
       employeeName: user.name,
-      deviceModel: body.deviceModel?.trim() || "Android Mobile Device",
+      deviceId: resolvedDeviceId,
+      deviceModel: resolvedDeviceModel,
       os: body.os?.trim() || meta.userAgent,
       appVersion: resolvedAppVersion,
       ipAddress: meta.ipAddress,
@@ -122,9 +141,18 @@ export async function POST(request: Request) {
     if (resolvedAppVersion) {
       user.appVersion = resolvedAppVersion;
     }
-    // A successful login replaces the user's previously recorded mobile
-    // sessions so the session list reflects the newest device only.
-    db.sessions = [newSession, ...db.sessions.filter((s) => s.userId !== user.id)];
+    // Preserve sessions on other devices for the same user; replace only if the
+    // exact same deviceId logs in again.
+    db.sessions = [
+      newSession,
+      ...db.sessions.filter((s) => {
+        if (s.userId !== user.id) return true;
+        if (resolvedDeviceId && s.deviceId) {
+          return s.deviceId !== resolvedDeviceId;
+        }
+        return s.deviceModel !== resolvedDeviceModel;
+      }),
+    ];
     db.activities = [
       {
         id: `ACT-${Date.now()}`,

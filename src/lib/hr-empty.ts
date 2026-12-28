@@ -19,6 +19,7 @@ export const EMPTY_HR_STATE: HRAdminState = {
   tickets: [],
   notifications: [],
   sessions: [],
+  bannedDevices: [],
   activities: [],
   settings: {
     defaultLanguage: "EN",

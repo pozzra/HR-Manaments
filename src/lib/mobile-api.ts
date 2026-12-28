@@ -1,7 +1,12 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { readDatabase } from "./db";
-import type { EmployeeUser, HRAdminState, NotificationItem } from "./hr-defaults";
+import type {
+  BannedDeviceItem,
+  EmployeeUser,
+  HRAdminState,
+  NotificationItem,
+} from "./hr-defaults";
 
 const TOKEN_SECRET =
   process.env.MOBILE_API_SECRET || "hr-management-mobile-v1-secret";
@@ -136,6 +141,27 @@ export interface MobileAuthContext {
   db: HRAdminState;
   user: EmployeeUser;
   sessionId: string;
+}
+
+export function findBannedDevice(
+  db: HRAdminState,
+  deviceId?: string | null,
+  deviceModel?: string | null
+): BannedDeviceItem | null {
+  const list = db.bannedDevices || [];
+  const cleanId = (deviceId || "").trim().toLowerCase();
+  const cleanModel = (deviceModel || "").trim().toLowerCase();
+  return (
+    list.find((b) => {
+      const bId = (b.deviceId || "").trim().toLowerCase();
+      const bModel = (b.deviceModel || "").trim().toLowerCase();
+      if (cleanId && bId && bId === cleanId) return true;
+      if (cleanModel && bModel && bModel === cleanModel && (!bId || !cleanId)) {
+        return true;
+      }
+      return false;
+    }) || null
+  );
 }
 
 export async function authenticateMobileRequest(
