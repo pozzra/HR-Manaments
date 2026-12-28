@@ -333,7 +333,7 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
         isMockLocation: Boolean
     ) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, lastQrError = null) }
+            _uiState.update { it.copy(isLoading = true, lastQrScanResult = null, lastQrError = null) }
             repository.submitQrScan(qrToken, latitude, longitude, isMockLocation).fold(
                 onSuccess = { res ->
                     _uiState.update {

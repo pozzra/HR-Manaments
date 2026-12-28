@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.FlashOff
@@ -52,6 +53,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -952,90 +954,141 @@ fun QrScannerScreen(
             }
         }
 
-        // Bottom Banking-Style Status Sheet
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            if (state.isLoading || waitingForLocation) {
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = SurfaceWhite,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp, color = NavyPrimary)
-                        Text(
-                            text = when {
-                                waitingForLocation && !state.isLoading && isKh -> "កំពុងទទួលទីតាំង GPS..."
-                                waitingForLocation && !state.isLoading -> "Getting a fresh GPS location..."
-                                isKh -> "កំពុងផ្ទៀងផ្ទាត់ទីតាំង GPS និងកត់ត្រាវត្តមាន..."
-                                else -> "Verifying GPS & recording attendance..."
-                            },
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
-                        )
-                    }
-                }
-            } else if (scanLocked) {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = SurfaceWhite,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        state.lastQrScanResult?.record?.let { rec ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("${rec.action} · ${rec.deviceTime}", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = NavyPrimary)
-                                StatusBadge(rec.attendanceStatus)
-                            }
-                            Text(rec.note, fontSize = 13.sp, color = TextSecondary)
-                        } ?: state.lastQrError?.let { err ->
-                            Text(
-                                text = if (isKh) "ស្កេនមិនជោគជ័យ" else "Scan Failed",
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 15.sp,
-                                color = RedText
-                            )
-                            Text(err, fontSize = 13.sp, color = RedText)
-                        } ?: run {
-                            Text(
-                                text = if (isKh) "ការស្កេនត្រូវបានបញ្ចប់" else "Scan processed",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp
-                            )
-                        }
+        // Auto-return to Home screen after a successful QR scan
+        LaunchedEffect(scanLocked, state.isLoading, waitingForLocation, state.lastQrScanResult) {
+            if (scanLocked && !state.isLoading && !waitingForLocation && state.lastQrScanResult?.record != null) {
+                kotlinx.coroutines.delay(1400L)
+                onBack()
+            }
+        }
 
-                        Button(
-                            onClick = {
-                                scanLocked = false
-                                scanLock.set(false)
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth()
+        // Centered GPS Verification & Result Overlay Card
+        if (state.isLoading || waitingForLocation || scanLocked) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .padding(horizontal = 24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                if (state.isLoading || waitingForLocation) {
+                    Surface(
+                        shape = RoundedCornerShape(22.dp),
+                        color = SurfaceWhite,
+                        shadowElevation = 10.dp,
+                        border = BorderStroke(1.dp, BorderSlate),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 22.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            Icon(Icons.Default.QrCodeScanner, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text(if (isKh) "ស្កេនម្តងទៀត" else "Scan Again", fontWeight = FontWeight.Bold)
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(34.dp),
+                                strokeWidth = 3.dp,
+                                color = NavyPrimary
+                            )
+                            Text(
+                                text = when {
+                                    waitingForLocation && !state.isLoading && isKh -> "កំពុងទទួលទីតាំង GPS..."
+                                    waitingForLocation && !state.isLoading -> "Getting a fresh GPS location..."
+                                    isKh -> "កំពុងផ្ទៀងផ្ទាត់ទីតាំង GPS និងកត់ត្រាវត្តមាន..."
+                                    else -> "Verifying GPS & recording attendance..."
+                                },
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = TextPrimary,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                } else {
+                    Surface(
+                        shape = RoundedCornerShape(22.dp),
+                        color = SurfaceWhite,
+                        shadowElevation = 10.dp,
+                        border = BorderStroke(1.dp, BorderSlate),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            state.lastQrScanResult?.record?.let { rec ->
+                                Icon(
+                                    imageVector = Icons.Default.CheckCircle,
+                                    contentDescription = null,
+                                    tint = GreenText,
+                                    modifier = Modifier.size(44.dp)
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        "${rec.action} · ${rec.deviceTime}",
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 16.sp,
+                                        color = TextPrimary
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    StatusBadge(rec.attendanceStatus)
+                                }
+                                Text(
+                                    rec.note,
+                                    fontSize = 13.sp,
+                                    color = TextSecondary,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = if (isKh) "កំពុងត្រឡប់ទៅទំព័រដើម..." else "Returning to Home...",
+                                    fontSize = 11.5.sp,
+                                    color = AccentBlue,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            } ?: state.lastQrError?.let { err ->
+                                Text(
+                                    text = if (isKh) "ស្កេនមិនជោគជ័យ" else "Scan Failed",
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 16.sp,
+                                    color = RedText
+                                )
+                                Text(
+                                    err,
+                                    fontSize = 13.sp,
+                                    color = RedText,
+                                    textAlign = TextAlign.Center
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Button(
+                                    onClick = {
+                                        scanLocked = false
+                                        scanLock.set(false)
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(Icons.Default.QrCodeScanner, contentDescription = null)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(if (isKh) "ស្កេនម្តងទៀត" else "Scan Again", fontWeight = FontWeight.Bold)
+                                }
+                            }
                         }
                     }
                 }
-            } else {
+            }
+        } else {
+            // Bottom GPS alignment hint when scanning
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(18.dp)
+            ) {
                 Surface(
                     shape = RoundedCornerShape(18.dp),
                     color = Color.Black.copy(alpha = 0.65f),
