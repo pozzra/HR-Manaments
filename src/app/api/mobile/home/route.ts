@@ -1,3 +1,4 @@
+import { writeDatabase } from "@/lib/db";
 import {
   authenticateMobileRequest,
   filterUserNotifications,
@@ -11,7 +12,20 @@ export async function GET(request: Request) {
     const auth = await authenticateMobileRequest(request);
     if (!auth.ok) return auth.response;
 
-    const { db, user } = auth.ctx;
+    const { db, user, sessionId } = auth.ctx;
+    const activeSession = db.sessions.find((s) => s.id === sessionId);
+    const reqAppVersion = request.headers.get("x-app-version")?.trim();
+    if (
+      reqAppVersion &&
+      (user.appVersion !== reqAppVersion ||
+        (activeSession && activeSession.appVersion !== reqAppVersion))
+    ) {
+      user.appVersion = reqAppVersion;
+      if (activeSession) {
+        activeSession.appVersion = reqAppVersion;
+      }
+      await writeDatabase(db);
+    }
     const userNotifications = filterUserNotifications(db.notifications, user);
     const unreadNotifications = userNotifications.filter((n) => n.unread).length;
 

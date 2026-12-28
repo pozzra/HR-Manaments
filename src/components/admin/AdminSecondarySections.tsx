@@ -329,7 +329,14 @@ export function SecuritySessionsSection({
                     <Smartphone className="w-3.5 h-3.5 text-[#1E50A2]" />
                     {s.deviceModel}
                   </td>
-                  <td className="py-3 px-4 text-slate-600">{s.os}</td>
+                  <td className="py-3 px-4 text-slate-600">
+                    <span>{s.os}</span>
+                    {s.appVersion && (
+                      <span className="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EBF2FF] text-[#1E50A2]">
+                        v{s.appVersion}
+                      </span>
+                    )}
+                  </td>
                   <td className="py-3 px-4 font-mono text-slate-500">
                     {s.ipAddress}
                   </td>

@@ -334,7 +334,12 @@ export function EmployeesSection({
                   </span>
                 </td>
                 <td className="py-3 px-4 text-slate-500">
-                  {u.lastMobileLogin}
+                  <div>{u.lastMobileLogin}</div>
+                  {u.appVersion && (
+                    <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EBF2FF] text-[#1E50A2]">
+                      App v{u.appVersion}
+                    </span>
+                  )}
                 </td>
                 <td className="py-3 px-4">
                   <div className="flex items-center justify-end gap-1">

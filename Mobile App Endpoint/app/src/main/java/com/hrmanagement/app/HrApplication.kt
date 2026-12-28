@@ -22,6 +22,10 @@ class HrApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        try {
+            val vName = packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.0"
+            ApiClient.setAppVersion(vName)
+        } catch (_: Exception) {}
         NotificationHelper.ensureChannel(this)
         startNotificationPolling()
     }

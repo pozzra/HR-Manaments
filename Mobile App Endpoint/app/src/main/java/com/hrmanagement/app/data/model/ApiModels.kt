@@ -10,7 +10,8 @@ data class LoginRequest(
     val email: String,
     val password: String,
     val deviceModel: String,
-    val os: String
+    val os: String,
+    val appVersion: String = ""
 )
 
 data class LoginResponse(

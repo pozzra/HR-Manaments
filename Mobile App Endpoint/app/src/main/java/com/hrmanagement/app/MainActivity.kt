@@ -92,13 +92,12 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 val updateInfo = state.mobileAppUpdate
-                val hasNewVersion = updateInfo != null && (
-                    compareSemanticVersions(currentVersion, updateInfo.latestVersion) < 0 ||
-                        compareSemanticVersions(currentVersion, updateInfo.minVersion) < 0
-                    )
+                val hasNewVersion = updateInfo != null &&
+                    compareSemanticVersions(currentVersion, updateInfo.latestVersion) < 0
+                val belowMinVersion = updateInfo != null &&
+                    compareSemanticVersions(currentVersion, updateInfo.minVersion) < 0
                 val mustForceUpdate = updateInfo != null && (
-                    updateInfo.forceUpdate ||
-                        compareSemanticVersions(currentVersion, updateInfo.minVersion) < 0
+                    belowMinVersion || (updateInfo.forceUpdate && hasNewVersion)
                     )
 
                 LaunchedEffect(pendingDeepLink) {
@@ -296,12 +295,13 @@ class MainActivity : ComponentActivity() {
                         }
 
                         val showUpdateDialog = showManualUpdateDialog || (
-                            updateInfo != null && (
-                                mustForceUpdate ||
-                                    (!state.maintenanceMode &&
-                                        hasNewVersion &&
-                                        state.dismissedUpdateVersion != updateInfo.latestVersion)
-                                )
+                            updateInfo != null &&
+                                (hasNewVersion || belowMinVersion) && (
+                                    mustForceUpdate || (
+                                        !state.maintenanceMode &&
+                                            state.dismissedUpdateVersion != updateInfo.latestVersion
+                                        )
+                                    )
                             )
 
                         if (showUpdateDialog && updateInfo != null) {

@@ -59,7 +59,8 @@ class HrRepository(
             email = email.trim(),
             password = password,
             deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}".trim(),
-            os = "Android ${Build.VERSION.RELEASE}"
+            os = "Android ${Build.VERSION.RELEASE}",
+            appVersion = ApiClient.getAppVersion()
         )
         val result = safeCall { it.login(req) }
         result.onSuccess { data ->

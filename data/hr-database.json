@@ -16,7 +16,9 @@
         "qrAttendance",
         "roles",
         "work",
-        "settings"
+        "settings",
+        "mobileControl",
+        "apiGateway"
       ],
       "isSystemDefault": true,
       "defaultDayOffWeekdays": [
@@ -1003,6 +1005,13 @@
   ],
   "activities": [
     {
+      "id": "ACT-1798445701125-j3qv",
+      "actor": "HR Admin",
+      "action": "Updated role HR Controller Admin",
+      "time": "03:15 PM",
+      "category": "security"
+    },
+    {
       "id": "ACT-1798443436366-rwbv",
       "actor": "HR Admin",
       "action": "Saved System Settings",
@@ -1204,13 +1213,6 @@
       "action": "Saved System Settings",
       "time": "02:07 PM",
       "category": "settings"
-    },
-    {
-      "id": "ACT-1798441494735-2k4s",
-      "actor": "HR Admin",
-      "action": "Logged in as HR Controller Admin (ROLE-ADMIN)",
-      "time": "02:04 PM",
-      "category": "security"
     }
   ],
   "settings": {
@@ -1220,7 +1222,7 @@
     "requireGeofenceClockIn": true,
     "maintenanceMode": false,
     "maintenanceMessage": "System is currently under scheduled maintenance. Please try again shortly.",
-    "mobileAppVersion": "1.0.4",
+    "mobileAppVersion": "1.0.6",
     "mobileMinVersion": "1.0.0",
     "mobileForceUpdate": false,
     "mobileAutoSyncGitHub": true,

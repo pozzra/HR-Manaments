@@ -16,6 +16,7 @@ export async function POST(request: Request) {
       password?: string;
       deviceModel?: string;
       os?: string;
+      appVersion?: string;
     };
 
     const identifier = (body.email || body.username || "").trim().toLowerCase();
@@ -101,18 +102,26 @@ export async function POST(request: Request) {
     const loginTime = now.toISOString().replace("T", " ").slice(0, 19);
     const sessionId = `MOB-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
+    const headerVersion = request.headers.get("x-app-version")?.trim();
+    const resolvedAppVersion =
+      body.appVersion?.trim() || headerVersion || undefined;
+
     const newSession: ActiveSessionItem = {
       id: sessionId,
       userId: user.id,
       employeeName: user.name,
       deviceModel: body.deviceModel?.trim() || "Android Mobile Device",
       os: body.os?.trim() || meta.userAgent,
+      appVersion: resolvedAppVersion,
       ipAddress: meta.ipAddress,
       location: meta.location,
       loginTime,
     };
 
     user.lastMobileLogin = loginTime;
+    if (resolvedAppVersion) {
+      user.appVersion = resolvedAppVersion;
+    }
     // A successful login replaces the user's previously recorded mobile
     // sessions so the session list reflects the newest device only.
     db.sessions = [newSession, ...db.sessions.filter((s) => s.userId !== user.id)];

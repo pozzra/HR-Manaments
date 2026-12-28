@@ -137,6 +137,7 @@ export interface EmployeeUser {
   status: "Active" | "Inactive";
   initials: string;
   lastMobileLogin: string;
+  appVersion?: string;
   todayAttendance: DayStatus;
   calendarDays?: Record<string, "Working" | "DayOff">;
   leaveQuotas: {
@@ -221,6 +222,7 @@ export interface ActiveSessionItem {
   employeeName: string;
   deviceModel: string;
   os: string;
+  appVersion?: string;
   ipAddress: string;
   location?: string;
   loginTime: string;

@@ -13,6 +13,9 @@ object ApiClient {
     private var cachedToken: String? = null
 
     @Volatile
+    private var cachedAppVersion: String = ""
+
+    @Volatile
     private var cachedBaseUrl: String? = null
 
     @Volatile
@@ -21,6 +24,12 @@ object ApiClient {
     fun setToken(token: String?) {
         cachedToken = token
     }
+
+    fun setAppVersion(version: String) {
+        cachedAppVersion = version
+    }
+
+    fun getAppVersion(): String = cachedAppVersion
 
     @Synchronized
     fun getService(
@@ -46,9 +55,13 @@ object ApiClient {
 
         val authInterceptor = Interceptor { chain ->
             val token = cachedToken
+            val appVer = cachedAppVersion
             val reqBuilder = chain.request().newBuilder()
             if (!token.isNullOrBlank()) {
                 reqBuilder.addHeader("Authorization", "Bearer $token")
+            }
+            if (appVer.isNotBlank()) {
+                reqBuilder.addHeader("X-App-Version", appVer)
             }
             val response = chain.proceed(reqBuilder.build())
             if (response.code == 401 && !chain.request().url.encodedPath.contains("auth/login")) {
