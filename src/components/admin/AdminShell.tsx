@@ -56,6 +56,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   const [globalSearch, setGlobalSearch] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [showNotifMenu, setShowNotifMenu] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
@@ -365,17 +366,27 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
         {/* RIGHT MAIN AREA */}
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="h-14 bg-white border-b border-[#E2E8F0] px-4 lg:px-6 flex items-center justify-between sticky top-0 z-20 gap-3">
-            <div className="flex items-center gap-3 flex-1 min-w-0">
+          <header className="h-14 bg-white border-b border-[#E2E8F0] px-3 sm:px-4 lg:px-6 flex items-center justify-between sticky top-0 z-20 gap-2">
+            <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
-                className="lg:hidden p-2 rounded-xl border border-[#E2E8F0] text-slate-600"
+                className="lg:hidden p-2 rounded-xl border border-[#E2E8F0] text-slate-600 shrink-0"
               >
                 <Menu className="w-4 h-4" />
               </button>
 
-              <div ref={searchRef} className="relative w-full max-w-md">
+              {/* Mobile Search Toggle */}
+              <button
+                type="button"
+                onClick={() => setMobileSearchOpen((v) => !v)}
+                className="sm:hidden p-2 rounded-xl bg-[#F5F7FB] border border-[#E2E8F0] text-slate-600 shrink-0"
+                title={t.searchPlaceholder}
+              >
+                <Search className="w-4 h-4" />
+              </button>
+
+              <div ref={searchRef} className="relative hidden sm:block w-full max-w-md">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
@@ -459,7 +470,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
               {/* Server Database Status */}
               <span
                 className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
@@ -569,7 +580,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 </button>
 
                 {showNotifMenu && (
-                  <div className="absolute right-0 top-11 w-80 bg-white border border-[#E2E8F0] rounded-2xl shadow-xl p-3 z-30 space-y-2 text-xs animate-dropdown-in">
+                  <div className="fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-80 bg-white border border-[#E2E8F0] rounded-2xl shadow-xl p-3 z-40 space-y-2 text-xs animate-dropdown-in">
                     <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
                       <span className="font-bold text-[#0C2D6B]">
                         {t.nav.notifications}
@@ -648,7 +659,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 </button>
 
                 {showProfileMenu && (
-                  <div className="absolute right-0 top-11 w-56 bg-white border border-[#E2E8F0] rounded-2xl shadow-xl p-2 z-30 text-xs space-y-1 animate-dropdown-in">
+                  <div className="fixed right-3 top-16 sm:absolute sm:right-0 sm:top-11 w-56 bg-white border border-[#E2E8F0] rounded-2xl shadow-xl p-2 z-40 text-xs space-y-1 animate-dropdown-in">
                     <div className="px-3 py-2 border-b border-slate-100">
                       <p className="font-bold text-[#0C2D6B]">
                         {auth.adminName}
@@ -684,7 +695,32 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </div>
           </header>
 
-          <main key={pathname} className="flex-1 p-4 lg:p-6 overflow-y-auto animate-page-in">
+          {mobileSearchOpen && (
+            <div className="sm:hidden bg-white border-b border-[#E2E8F0] px-3 py-2.5 sticky top-14 z-20">
+              <div className="relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  autoFocus
+                  placeholder={t.searchPlaceholder}
+                  value={globalSearch}
+                  onChange={(e) => setGlobalSearch(e.target.value)}
+                  className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl pl-9 pr-8 py-2 text-xs text-slate-800 focus:outline-none focus:border-[#1E50A2]"
+                />
+                {globalSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setGlobalSearch("")}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          <main key={pathname} className="flex-1 p-3 sm:p-4 lg:p-6 overflow-y-auto animate-page-in">
             {children}
           </main>
         </div>

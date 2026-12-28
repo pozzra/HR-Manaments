@@ -974,6 +974,20 @@
   ],
   "activities": [
     {
+      "id": "ACT-1798440347857-faqf",
+      "actor": "HR Admin",
+      "action": "Saved System Settings",
+      "time": "01:45 PM",
+      "category": "settings"
+    },
+    {
+      "id": "ACT-1798440333102-0nuq",
+      "actor": "HR Admin",
+      "action": "Saved System Settings",
+      "time": "01:45 PM",
+      "category": "settings"
+    },
+    {
       "id": "ACT-1798440272185-a2nx",
       "actor": "HR Admin",
       "action": "Saved System Settings",
@@ -1168,20 +1182,6 @@
       "action": "Set Kun amra 2026-12-22 to DayOff",
       "time": "10:45 PM",
       "category": "attendance"
-    },
-    {
-      "id": "ACT-1798299771360-c886",
-      "actor": "HR Admin",
-      "action": "Saved System Settings",
-      "time": "10:42 PM",
-      "category": "settings"
-    },
-    {
-      "id": "ACT-1798299749718-h17e",
-      "actor": "HR Admin",
-      "action": "Saved System Settings",
-      "time": "10:42 PM",
-      "category": "settings"
     }
   ],
   "settings": {

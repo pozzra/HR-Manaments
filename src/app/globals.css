@@ -19,6 +19,12 @@ body {
   background-color: #f8fafc;
 }
 
+/* Keep responsive tables crisp and single-line on mobile horizontal scroll */
+.overflow-x-auto table th,
+.overflow-x-auto table td {
+  white-space: nowrap;
+}
+
 /* Custom Sleek Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
@@ -47,6 +53,50 @@ html.dark .admin-canvas-bg {
 
 html.dark .bg-\[\#F5F7FB\] {
   background-color: #0f172a !important;
+}
+
+html.dark .bg-slate-100,
+html.dark .bg-slate-50 {
+  background-color: #1e293b !important;
+}
+
+html.dark .bg-\[\#EBF2FF\],
+html.dark .bg-\[\#EBF2FF\]\/60,
+html.dark .bg-blue-50 {
+  background-color: rgba(30, 80, 162, 0.25) !important;
+  color: #93c5fd !important;
+}
+
+html.dark .bg-\[\#E8F5E9\] {
+  background-color: rgba(22, 163, 74, 0.2) !important;
+  color: #86efac !important;
+}
+
+html.dark .bg-\[\#FFF8E7\],
+html.dark .bg-\[\#FFFBEB\] {
+  background-color: rgba(217, 119, 6, 0.2) !important;
+  color: #fcd34d !important;
+}
+
+html.dark .bg-\[\#FEE8E6\] {
+  background-color: rgba(220, 38, 38, 0.22) !important;
+  color: #fca5a5 !important;
+}
+
+html.dark .text-\[\#1E50A2\] {
+  color: #93c5fd !important;
+}
+
+html.dark .text-\[\#22543D\] {
+  color: #86efac !important;
+}
+
+html.dark .text-\[\#B7791F\] {
+  color: #fcd34d !important;
+}
+
+html.dark .text-\[\#C53030\] {
+  color: #fca5a5 !important;
 }
 
 html.dark .bg-white,

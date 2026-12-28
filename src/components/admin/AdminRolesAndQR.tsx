@@ -1289,9 +1289,9 @@ export function QRAttendanceSection({
                         <td className="py-3 px-4 font-bold text-[#0C2D6B]">
                           {log.userName}
                         </td>
-                        <td className="py-3 px-4">
+                        <td className="py-3 px-4 whitespace-nowrap">
                           <span
-                            className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold ${
+                            className={`inline-block whitespace-nowrap px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold ${
                               log.action === "Check-In"
                                 ? "bg-[#EBF2FF] text-[#1E50A2]"
                                 : "bg-slate-100 text-slate-700"

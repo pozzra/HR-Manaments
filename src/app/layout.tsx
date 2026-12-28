@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Noto_Sans_Khmer } from "next/font/google";
+import { Inter, JetBrains_Mono, Kantumruy_Pro } from "next/font/google";
 import "./globals.css";
 import { HRStoreProvider } from "@/lib/hr-store";
 import { AdminShell } from "@/components/admin/AdminShell";
@@ -9,7 +9,7 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
-const notoKhmer = Noto_Sans_Khmer({
+const kantumruy = Kantumruy_Pro({
   variable: "--font-khmer",
   subsets: ["khmer"],
   weight: ["400", "500", "600", "700"],
@@ -34,7 +34,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${notoKhmer.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${kantumruy.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-[#F5F7FB] text-slate-900 font-sans">
         <HRStoreProvider>
