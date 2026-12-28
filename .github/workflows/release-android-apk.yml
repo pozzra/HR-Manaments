@@ -44,6 +44,11 @@ jobs:
             echo "RELEASE_STORE_FILE=${{ github.workspace }}/release.jks" >> "$GITHUB_ENV"
           fi
 
+      - name: Sync Company Name & Logo from System
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 "Mobile App Endpoint/scripts/sync-branding.py"
+
       - name: Read app versionName
         id: app_version
         run: |
