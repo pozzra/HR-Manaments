@@ -15,6 +15,7 @@ import android.provider.MediaStore
 import android.util.Base64
 import android.util.LruCache
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -100,6 +101,7 @@ fun HelpDeskScreen(
     }
 
     if (freshSelected != null) {
+        BackHandler { selectedTicket = null }
         TicketDetailScreen(
             ticket = freshSelected,
             currentUserName = state.home?.user?.name ?: "",

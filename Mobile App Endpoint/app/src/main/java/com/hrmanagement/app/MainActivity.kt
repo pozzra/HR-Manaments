@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -44,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hrmanagement.app.ui.screens.*
 import com.hrmanagement.app.ui.theme.*
@@ -258,6 +260,17 @@ class MainActivity : ComponentActivity() {
                                             )
                                         }
                                     }
+
+                                    BackHandler(
+                                        enabled = state.isLoggedIn &&
+                                            !state.maintenanceMode &&
+                                            currentRoute != AppRoute.HOME
+                                    ) {
+                                        currentRoute = when (currentRoute) {
+                                            AppRoute.WORK_TASKS, AppRoute.SESSIONS -> AppRoute.MORE
+                                            else -> AppRoute.HOME
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -270,15 +283,18 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         val updateInfo = state.mobileAppUpdate
-                        val hasNewVersion = updateInfo != null &&
-                            compareSemanticVersions(currentVersion, updateInfo.latestVersion) < 0
+                        val hasNewVersion = updateInfo != null && (
+                            compareSemanticVersions(currentVersion, updateInfo.latestVersion) < 0 ||
+                                compareSemanticVersions(currentVersion, updateInfo.minVersion) < 0
+                            )
                         val mustForceUpdate = updateInfo != null && (
                             updateInfo.forceUpdate ||
                                 compareSemanticVersions(currentVersion, updateInfo.minVersion) < 0
                             )
                         val showUpdateDialog = !state.maintenanceMode &&
-                            hasNewVersion &&
-                            (mustForceUpdate || state.dismissedUpdateVersion != updateInfo?.latestVersion)
+                            updateInfo != null &&
+                            (hasNewVersion || updateInfo.forceUpdate) &&
+                            (mustForceUpdate || state.dismissedUpdateVersion != updateInfo.latestVersion)
 
                         if (showUpdateDialog && updateInfo != null) {
                             val isKh = state.language == "KH"
@@ -288,20 +304,32 @@ class MainActivity : ComponentActivity() {
                                         vm.dismissUpdateDialog(updateInfo.latestVersion)
                                     }
                                 },
+                                properties = DialogProperties(
+                                    dismissOnBackPress = !mustForceUpdate,
+                                    dismissOnClickOutside = !mustForceUpdate
+                                ),
                                 icon = {
                                     Icon(
                                         imageVector = Icons.Default.SystemUpdate,
                                         contentDescription = null,
-                                        tint = NavyPrimary,
+                                        tint = if (mustForceUpdate) RedText else NavyPrimary,
                                         modifier = Modifier.size(34.dp)
                                     )
                                 },
                                 title = {
                                     Text(
-                                        text = if (isKh) {
-                                            "មានកំណែថ្មី v${updateInfo.latestVersion}"
+                                        text = if (mustForceUpdate) {
+                                            if (isKh) {
+                                                "តម្រូវឲ្យអាប់ដេត v${updateInfo.latestVersion}"
+                                            } else {
+                                                "Update Required (v${updateInfo.latestVersion})"
+                                            }
                                         } else {
-                                            "Update Available (v${updateInfo.latestVersion})"
+                                            if (isKh) {
+                                                "មានកំណែថ្មី v${updateInfo.latestVersion}"
+                                            } else {
+                                                "Update Available (v${updateInfo.latestVersion})"
+                                            }
                                         },
                                         fontWeight = FontWeight.Bold
                                     )
