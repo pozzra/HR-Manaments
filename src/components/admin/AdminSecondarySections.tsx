@@ -40,6 +40,7 @@ export function AnnouncementsSection({
   const { state, dispatch, auth, hasPermission, visibleNotifications } =
     useHRStore();
   const t = getT(state.language);
+  const isKh = state.language === "KH";
   const canBroadcast = hasPermission("users") || auth.roleId === "ROLE-HR";
 
   const [title, setTitle] = useState("");
@@ -77,14 +78,14 @@ export function AnnouncementsSection({
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
             <input
               type="text"
-              placeholder="Title (EN / ខ្មែរ)..."
+              placeholder={isKh ? "ចំណងជើង (EN / ខ្មែរ)..." : "Title (EN / ខ្មែរ)..."}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className="bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3.5 py-2.5"
             />
             <input
               type="text"
-              placeholder="Broadcast message..."
+              placeholder={isKh ? "សារផ្សព្វផ្សាយ..." : "Broadcast message..."}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               className="bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3.5 py-2.5"
@@ -94,15 +95,17 @@ export function AnnouncementsSection({
               onChange={(e) => setTarget(e.target.value)}
               className="bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2.5"
             >
-              <option value="All Mobile Users">All Mobile Users</option>
+              <option value="All Mobile Users">
+                {isKh ? "អ្នកប្រើប្រាស់ទូរស័ព្ទទាំងអស់" : "All Mobile Users"}
+              </option>
               {departments.map((d) => (
                 <option key={d} value={d}>
-                  Dept: {d}
+                  {isKh ? `ផ្នែក៖ ${d}` : `Dept: ${d}`}
                 </option>
               ))}
               {state.users.map((u) => (
                 <option key={u.id} value={u.name}>
-                  User: {u.name}
+                  {isKh ? `បុគ្គលិក៖ ${u.name}` : `User: ${u.name}`}
                 </option>
               ))}
             </select>
@@ -114,9 +117,9 @@ export function AnnouncementsSection({
                 }
                 className="flex-1 bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2.5"
               >
-                <option value="Announcement">Announcement</option>
-                <option value="Alert">Alert</option>
-                <option value="IT Update">IT Update</option>
+                <option value="Announcement">{isKh ? "សេចក្តីជូនដំណឹង" : "Announcement"}</option>
+                <option value="Alert">{isKh ? "ការព្រមាន" : "Alert"}</option>
+                <option value="IT Update">{isKh ? "បច្ចុប្បន្នភាព IT" : "IT Update"}</option>
               </select>
               <button
                 type="button"
@@ -171,7 +174,9 @@ export function AnnouncementsSection({
 
         {visibleNotifications.length === 0 ? (
           <p className="text-xs text-slate-400 text-center py-6">
-            No announcements or notifications for you yet.
+            {isKh
+              ? "មិនទាន់មានសេចក្តីជូនដំណឹងសម្រាប់អ្នកនៅឡើយទេ។"
+              : "No announcements or notifications for you yet."}
           </p>
         ) : (
           visibleNotifications.map((n) => (
@@ -230,8 +235,12 @@ export function AnnouncementsSection({
 
       <ConfirmModal
         open={!!deleteId}
-        title="Delete Notification"
-        message="Remove this notification from the history log?"
+        title={isKh ? "លុបការជូនដំណឹង" : "Delete Notification"}
+        message={
+          isKh
+            ? "តើអ្នកពិតជាចង់លុបការជូនដំណឹងនេះចេញពីប្រវត្តិមែនទេ?"
+            : "Remove this notification from the history log?"
+        }
         confirmLabel={t.common.delete}
         cancelLabel={t.common.cancel}
         onConfirm={() => {
@@ -257,6 +266,7 @@ export function SecuritySessionsSection({
 }) {
   const { state, dispatch, hasPermission } = useHRStore();
   const t = getT(state.language);
+  const isKh = state.language === "KH";
   const canViewApiGateway = hasPermission("apiGateway");
 
   const [confirmState, setConfirmState] = useState<{
@@ -276,7 +286,9 @@ export function SecuritySessionsSection({
               {t.security.title}
             </h2>
             <p className="text-xs text-slate-500">
-              {state.sessions.length} active device sessions
+              {isKh
+                ? `${state.sessions.length} ឧបករណ៍កំពុងចូលប្រើសកម្ម`
+                : `${state.sessions.length} active device sessions`}
             </p>
           </div>
         </div>
@@ -287,11 +299,11 @@ export function SecuritySessionsSection({
           <thead>
             <tr className="bg-[#F5F7FB] border-b border-[#E2E8F0] text-slate-500 font-semibold">
               <th className="py-3 px-4">{t.users.fullName}</th>
-              <th className="py-3 px-4">Device Model</th>
-              <th className="py-3 px-4">OS / App</th>
-              <th className="py-3 px-4">IP Address</th>
-              <th className="py-3 px-4">Location</th>
-              <th className="py-3 px-4">Login Time</th>
+              <th className="py-3 px-4">{isKh ? "ម៉ូដែលឧបករណ៍" : "Device Model"}</th>
+              <th className="py-3 px-4">{isKh ? "ប្រព័ន្ធប្រតិបត្តិការ" : "OS / App"}</th>
+              <th className="py-3 px-4">{isKh ? "អាសយដ្ឋាន IP" : "IP Address"}</th>
+              <th className="py-3 px-4">{isKh ? "ទីតាំង" : "Location"}</th>
+              <th className="py-3 px-4">{isKh ? "ម៉ោងចូលប្រើ" : "Login Time"}</th>
               <th className="py-3 px-4 text-right">{t.common.actions}</th>
             </tr>
           </thead>
@@ -302,7 +314,9 @@ export function SecuritySessionsSection({
                   colSpan={7}
                   className="py-6 text-center text-slate-400 text-xs"
                 >
-                  No active sessions yet. Sign in to record device session.
+                  {isKh
+                    ? "មិនទាន់មានឧបករណ៍កំពុងចូលប្រើទេ។"
+                    : "No active sessions yet. Sign in to record device session."}
                 </td>
               </tr>
             ) : (
@@ -400,6 +414,7 @@ export function SystemSettingsSection({
 }) {
   const { state, dispatch, hasPermission } = useHRStore();
   const t = getT(state.language);
+  const isKh = state.language === "KH";
   const canViewApiGateway = hasPermission("apiGateway");
   const canManageMobileApp = hasPermission("mobileControl");
 
@@ -415,7 +430,6 @@ export function SystemSettingsSection({
     source: string;
     commitSha?: string;
   } | null>(null);
-  const isKh = state.language === "KH";
 
   const syncFromGitHub = async (forceSync = false, silent = false) => {
     setSyncingGitHub(true);
@@ -571,7 +585,9 @@ export function SystemSettingsSection({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
         <label className="space-y-1">
-          <span className="font-semibold text-slate-600">Company Name</span>
+          <span className="font-semibold text-slate-600">
+            {isKh ? "ឈ្មោះក្រុមហ៊ុន" : "Company Name"}
+          </span>
           <input
             type="text"
             value={draft.companyName}
@@ -582,7 +598,9 @@ export function SystemSettingsSection({
           />
         </label>
         <label className="space-y-1">
-          <span className="font-semibold text-slate-600">Support Email</span>
+          <span className="font-semibold text-slate-600">
+            {isKh ? "អ៊ីមែលជំនួយបច្ចេកទេស" : "Support Email"}
+          </span>
           <input
             type="email"
             value={draft.supportEmail}
@@ -640,8 +658,12 @@ export function SystemSettingsSection({
 
         <div className="py-3 flex items-center justify-between">
           <div>
-            <p className="font-bold text-slate-800">Default App Language</p>
-            <p className="text-slate-500">EN or ខ្មែរ</p>
+            <p className="font-bold text-slate-800">
+              {isKh ? "ភាសាកម្មវិធីលំនាំដើម" : "Default App Language"}
+            </p>
+            <p className="text-slate-500">
+              {isKh ? "ភាសាអង់គ្លេស (EN) ឬ ភាសាខ្មែរ (KH)" : "EN or ខ្មែរ"}
+            </p>
           </div>
           <select
             value={draft.defaultLanguage}
@@ -661,9 +683,11 @@ export function SystemSettingsSection({
         <div className="py-3 flex items-center justify-between">
           <div>
             <p className="font-bold text-slate-800">
-              Enable Push Notifications Globally
+              {isKh ? "បើកការជូនដំណឹងទូទាំងប្រព័ន្ធ" : "Enable Push Notifications Globally"}
             </p>
-            <p className="text-slate-500">Broadcast alerts to Android app</p>
+            <p className="text-slate-500">
+              {isKh ? "ផ្ញើសារជូនដំណឹងទៅកម្មវិធី Android" : "Broadcast alerts to Android app"}
+            </p>
           </div>
           <button
             type="button"
@@ -679,17 +703,19 @@ export function SystemSettingsSection({
                 : "bg-slate-200 text-slate-600"
             }`}
           >
-            {draft.pushNotificationsEnabled ? "ON" : "OFF"}
+            {draft.pushNotificationsEnabled ? (isKh ? "បើក" : "ON") : (isKh ? "បិទ" : "OFF")}
           </button>
         </div>
 
         <div className="py-3 flex items-center justify-between">
           <div>
             <p className="font-bold text-slate-800">
-              Require Geofence for Mobile Clock-In
+              {isKh ? "តម្រូវឲ្យស្កេនក្នុងទីតាំងការិយាល័យ (Geofence)" : "Require Geofence for Mobile Clock-In"}
             </p>
             <p className="text-slate-500">
-              Enforce Head Office radius ({state.geofence.radiusKm} km)
+              {isKh
+                ? `អនុវត្តចម្ងាយការិយាល័យ (${state.geofence.radiusKm} គ.ម)`
+                : `Enforce Head Office radius (${state.geofence.radiusKm} km)`}
             </p>
           </div>
           <button
@@ -706,7 +732,7 @@ export function SystemSettingsSection({
                 : "bg-slate-200 text-slate-600"
             }`}
           >
-            {draft.requireGeofenceClockIn ? "ON" : "OFF"}
+            {draft.requireGeofenceClockIn ? (isKh ? "បើក" : "ON") : (isKh ? "បិទ" : "OFF")}
           </button>
         </div>
       </div>
@@ -999,7 +1025,11 @@ export function SystemSettingsSection({
       <ConfirmModal
         open={confirmReset}
         title={t.settings.resetDemo}
-        message="Restore all users, tickets, notifications, and settings to initial demo data?"
+        message={
+          isKh
+            ? "តើអ្នកពិតជាចង់កំណត់ទិន្នន័យអ្នកប្រើប្រាស់ សំណើ ការជូនដំណឹង និងការកំណត់ឡើងវិញមែនទេ?"
+            : "Restore all users, tickets, notifications, and settings to initial demo data?"
+        }
         confirmLabel={t.common.confirm}
         cancelLabel={t.common.cancel}
         onConfirm={() => {

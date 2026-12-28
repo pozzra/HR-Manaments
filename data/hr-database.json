@@ -1220,7 +1220,7 @@
     "requireGeofenceClockIn": true,
     "maintenanceMode": false,
     "maintenanceMessage": "System is currently under scheduled maintenance. Please try again shortly.",
-    "mobileAppVersion": "1.0.2",
+    "mobileAppVersion": "1.0.4",
     "mobileMinVersion": "1.0.0",
     "mobileForceUpdate": false,
     "mobileAutoSyncGitHub": true,

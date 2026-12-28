@@ -196,7 +196,7 @@ export function AdminOverview({ onNavigate, onNotify }: AdminOverviewProps) {
             {attendancePct}%
           </p>
           <p className="text-[11px] text-slate-500 mt-1">
-            Present: {presentCount} · Late: {lateCount}
+            {t.common.present}: {presentCount} · {t.common.late}: {lateCount}
           </p>
         </div>
 
@@ -214,7 +214,7 @@ export function AdminOverview({ onNavigate, onNotify }: AdminOverviewProps) {
             {pendingLeave}
           </p>
           <p className="text-[11px] text-slate-500 mt-1">
-            On leave today: {leaveCount}
+            {state.language === "KH" ? `ឈប់សម្រាកថ្ងៃនេះ៖ ${leaveCount}` : `On leave today: ${leaveCount}`}
           </p>
         </div>
 
@@ -232,7 +232,7 @@ export function AdminOverview({ onNavigate, onNotify }: AdminOverviewProps) {
             {openTickets}
           </p>
           <p className="text-[11px] text-slate-500 mt-1">
-            Total tickets: {state.tickets.length}
+            {state.language === "KH" ? `សំណើសរុប៖ ${state.tickets.length}` : `Total tickets: ${state.tickets.length}`}
           </p>
         </div>
 
@@ -250,7 +250,7 @@ export function AdminOverview({ onNavigate, onNotify }: AdminOverviewProps) {
             {unreadNotifs}
           </p>
           <p className="text-[11px] text-slate-500 mt-1">
-            Unread alerts & push
+            {state.language === "KH" ? "ការជូនដំណឹងមិនទាន់អាន" : "Unread alerts & push"}
           </p>
         </div>
       </div>
@@ -532,12 +532,14 @@ export function AdminOverview({ onNavigate, onNotify }: AdminOverviewProps) {
               <Activity className="w-4 h-4 text-slate-500" />
               {t.overview.activityLog}
             </h3>
-            <span className="text-[11px] text-slate-400">Recent</span>
+            <span className="text-[11px] text-slate-400">
+              {state.language === "KH" ? "ថ្មីៗ" : "Recent"}
+            </span>
           </div>
           <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
             {state.activities.length === 0 ? (
               <p className="text-xs text-slate-400 text-center py-8">
-                No recent activity yet.
+                {state.language === "KH" ? "មិនទាន់មានសកម្មភាពថ្មីៗទេ។" : "No recent activity yet."}
               </p>
             ) : (
               state.activities.map((act) => (

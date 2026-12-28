@@ -342,8 +342,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               </p>
               <p className="mt-0.5 text-[10.5px] text-slate-500">
                 {state.settings.maintenanceMode
-                  ? "Maintenance Mode ON"
-                  : "Mobile Sync · v1.0"}
+                  ? state.language === "KH"
+                    ? "កំពុងថែទាំប្រព័ន្ធ (ON)"
+                    : "Maintenance Mode ON"
+                  : state.language === "KH"
+                  ? `ភ្ជាប់កម្មវិធីទូរស័ព្ទ · v${state.settings.mobileAppVersion || "1.0"}`
+                  : `Mobile Sync · v${state.settings.mobileAppVersion || "1.0"}`}
               </p>
             </div>
             <button
