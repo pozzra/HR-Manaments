@@ -29,7 +29,11 @@ export async function GET(request: Request) {
         mobileReleaseNotes:
           detected.releaseNotes || db.settings.mobileReleaseNotes || "",
       };
-      await writeDatabase(db);
+      try {
+        await writeDatabase(db);
+      } catch {
+        // Still return detected GitHub release even if DB write fails
+      }
       updated = true;
     }
 
