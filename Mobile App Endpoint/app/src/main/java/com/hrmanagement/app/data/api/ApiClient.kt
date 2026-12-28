@@ -27,6 +27,9 @@ object ApiClient {
     @Volatile
     private var cachedService: HrApiService? = null
 
+    @Volatile
+    private var unauthorizedHandler: (() -> Unit)? = null
+
     fun setToken(token: String?) {
         cachedToken = token
     }
@@ -48,8 +51,11 @@ object ApiClient {
     fun getService(
         tokenStore: TokenStore,
         baseUrl: String,
-        onUnauthorized: () -> Unit
+        onUnauthorized: (() -> Unit)? = null
     ): HrApiService {
+        if (onUnauthorized != null) {
+            unauthorizedHandler = onUnauthorized
+        }
         val safeUrl = try {
             var u = baseUrl.trim()
             if (!u.startsWith("http://") && !u.startsWith("https://")) {
@@ -86,7 +92,7 @@ object ApiClient {
             }
             val response = chain.proceed(reqBuilder.build())
             if (response.code == 401 && !chain.request().url.encodedPath.contains("auth/login")) {
-                onUnauthorized()
+                unauthorizedHandler?.invoke()
             }
             response
         }

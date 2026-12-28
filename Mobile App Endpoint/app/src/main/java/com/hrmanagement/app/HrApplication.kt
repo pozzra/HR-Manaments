@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 
 object HrNotificationBus {
     val newNotificationEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
+    val unauthorizedEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
 }
 
 class HrApplication : Application() {
@@ -39,33 +40,43 @@ class HrApplication : Application() {
 
     private fun startNotificationPolling() {
         val tokenStore = TokenStore(applicationContext)
+        var lastNotifSignature: String? = null
         appScope.launch {
             while (isActive) {
                 try {
                     val token = tokenStore.getToken()
                     if (!token.isNullOrBlank()) {
                         ApiClient.setToken(token)
-                        val api = ApiClient.getService(tokenStore, TokenStore.API_BASE_URL) {}
+                        val api = ApiClient.getService(tokenStore, TokenStore.API_BASE_URL)
                         val res = api.getNotifications()
-                        val body = res.body()
-                        if (res.isSuccessful && body != null && body.ok) {
-                            val unread = body.notifications.filter { it.unread }
-                            val alreadyNotified = tokenStore.getNotifiedIds()
-
-                            val fresh = unread.filter { it.id !in alreadyNotified }
-                            android.util.Log.d(
-                                "HR_NOTIF",
-                                "total=${body.notifications.size} unread=${unread.size} fresh=${fresh.size}"
-                            )
-                            if (fresh.isNotEmpty()) {
-                                // Show at most 3 latest banners at once to avoid flooding
-                                fresh.take(3).forEach { item ->
-                                    NotificationHelper.showNotification(applicationContext, item)
+                        if (res.code() == 401) {
+                            tokenStore.clearSession()
+                            ApiClient.setToken(null)
+                            HrNotificationBus.unauthorizedEvents.tryEmit(Unit)
+                            lastNotifSignature = null
+                        } else {
+                            val body = res.body()
+                            if (res.isSuccessful && body != null && body.ok) {
+                                val sig = body.notifications.joinToString(",") { "${it.id}:${it.unread}:${it.title}" }
+                                if (lastNotifSignature != null && sig != lastNotifSignature) {
+                                    HrNotificationBus.newNotificationEvents.tryEmit(Unit)
                                 }
-                                tokenStore.addNotifiedIds(fresh.map { it.id })
-                                HrNotificationBus.newNotificationEvents.tryEmit(Unit)
+                                lastNotifSignature = sig
+
+                                val unread = body.notifications.filter { it.unread }
+                                val alreadyNotified = tokenStore.getNotifiedIds()
+                                val fresh = unread.filter { it.id !in alreadyNotified }
+                                if (fresh.isNotEmpty()) {
+                                    fresh.take(3).forEach { item ->
+                                        NotificationHelper.showNotification(applicationContext, item)
+                                    }
+                                    tokenStore.addNotifiedIds(fresh.map { it.id })
+                                    HrNotificationBus.newNotificationEvents.tryEmit(Unit)
+                                }
                             }
                         }
+                    } else {
+                        lastNotifSignature = null
                     }
                 } catch (_: Exception) {
                     // Ignore transient network errors while polling

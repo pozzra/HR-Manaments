@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.hrmanagement.app.HrNotificationBus
+import com.hrmanagement.app.data.api.ApiClient
 import com.hrmanagement.app.data.local.TokenStore
 import com.hrmanagement.app.data.model.*
 import com.hrmanagement.app.data.repository.HrRepository
@@ -103,6 +104,25 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
             HrNotificationBus.newNotificationEvents.collect {
                 if (_uiState.value.isLoggedIn) {
                     refreshAll()
+                }
+            }
+        }
+        viewModelScope.launch {
+            HrNotificationBus.unauthorizedEvents.collect {
+                if (_uiState.value.isLoggedIn) {
+                    tokenStore.clearSession()
+                    ApiClient.setToken(null)
+                    _uiState.update {
+                        HrUiState(
+                            isLoggedIn = false,
+                            language = it.language,
+                            themeMode = it.themeMode,
+                            companyName = it.companyName,
+                            companyLogo = it.companyLogo,
+                            toastMessage = "Session expired or revoked. Please sign in again.",
+                            isErrorToast = true
+                        )
+                    }
                 }
             }
         }
@@ -537,6 +557,16 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun markNotificationRead(id: String) {
+        // Optimistic instant UI update (no 2s delay)
+        _uiState.update { current ->
+            val updated = current.notifications.map {
+                if (it.id == id) it.copy(unread = false) else it
+            }
+            current.copy(
+                notifications = updated,
+                unreadNotifications = updated.count { it.unread }
+            )
+        }
         viewModelScope.launch {
             repository.markNotificationRead(id).onSuccess { data ->
                 _uiState.update {
@@ -550,13 +580,20 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun markAllNotificationsRead() {
+        // Optimistic instant UI update
+        _uiState.update { current ->
+            current.copy(
+                notifications = current.notifications.map { it.copy(unread = false) },
+                unreadNotifications = 0,
+                toastMessage = if (current.language == "KH") "បានសម្គាល់ថាអានទាំងអស់" else "All notifications marked as read"
+            )
+        }
         viewModelScope.launch {
             repository.markAllNotificationsRead().onSuccess { data ->
                 _uiState.update {
                     it.copy(
                         notifications = data.notifications,
-                        unreadNotifications = data.unreadCount,
-                        toastMessage = "All notifications marked as read"
+                        unreadNotifications = data.unreadCount
                     )
                 }
             }
