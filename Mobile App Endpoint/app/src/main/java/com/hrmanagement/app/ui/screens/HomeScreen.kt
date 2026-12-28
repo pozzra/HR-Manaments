@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -41,7 +42,7 @@ fun HomeScreen(
     onOpenWorkTasks: () -> Unit,
     onOpenHelpDesk: () -> Unit,
     onOpenNotifications: () -> Unit,
-    onRefresh: () -> Unit
+    onOpenSettings: () -> Unit
 ) {
     val isKh = state.language == "KH"
     val home = state.home
@@ -96,9 +97,6 @@ fun HomeScreen(
                             )
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = onRefresh) {
-                                Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = Color.White)
-                            }
                             BadgedBox(
                                 badge = {
                                     if (state.unreadNotifications > 0) {
@@ -116,7 +114,11 @@ fun HomeScreen(
                     }
 
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { onOpenSettings() }
+                            .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         UserAvatar(
@@ -138,6 +140,11 @@ fun HomeScreen(
                                 fontSize = 12.sp
                             )
                         }
+                        Icon(
+                            imageVector = Icons.Default.ChevronRight,
+                            contentDescription = "Settings",
+                            tint = Color(0xFFBFDBFE)
+                        )
                     }
                 }
             }

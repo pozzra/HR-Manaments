@@ -177,14 +177,12 @@ class MainActivity : ComponentActivity() {
                                         AppRoute.HOME,
                                         AppRoute.ATTENDANCE,
                                         AppRoute.LEAVE,
-                                        AppRoute.HELP_DESK,
-                                        AppRoute.MORE
+                                        AppRoute.HELP_DESK
                                     )
                                 ) {
                                     FloatingBottomNavBar(
                                         currentRoute = currentRoute,
                                         isKh = state.language == "KH",
-                                        unreadCount = state.unreadNotifications,
                                         onSelect = { currentRoute = it }
                                     )
                                 }
@@ -222,7 +220,7 @@ class MainActivity : ComponentActivity() {
                                                 onOpenWorkTasks = { currentRoute = AppRoute.WORK_TASKS },
                                                 onOpenHelpDesk = { currentRoute = AppRoute.HELP_DESK },
                                                 onOpenNotifications = { currentRoute = AppRoute.NOTIFICATIONS },
-                                                onRefresh = vm::refreshAll
+                                                onOpenSettings = { currentRoute = AppRoute.MORE }
                                             )
                                             AppRoute.ATTENDANCE -> AttendanceScreen(
                                                 state = state,
@@ -253,6 +251,7 @@ class MainActivity : ComponentActivity() {
                                             AppRoute.MORE -> MoreScreen(
                                                 state = state,
                                                 hasNewAppVersion = hasNewVersion,
+                                                onBack = { currentRoute = AppRoute.HOME },
                                                 onOpenAppUpdate = { showManualUpdateDialog = true },
                                                 onOpenWorkTasks = { currentRoute = AppRoute.WORK_TASKS },
                                                 onOpenNotifications = { currentRoute = AppRoute.NOTIFICATIONS },
@@ -418,15 +417,14 @@ private data class NavTabItem(
 private fun FloatingBottomNavBar(
     currentRoute: AppRoute,
     isKh: Boolean,
-    unreadCount: Int,
     onSelect: (AppRoute) -> Unit
 ) {
     val tabs = listOf(
         NavTabItem(AppRoute.HOME, "Home", "ទំព័រដើម", Icons.Default.Home),
         NavTabItem(AppRoute.ATTENDANCE, "Attend", "វត្តមាន", Icons.Default.CalendarMonth),
+        NavTabItem(AppRoute.QR_SCANNER, "Scan QR", "ស្កេន QR", Icons.Default.QrCodeScanner),
         NavTabItem(AppRoute.LEAVE, "Leave", "ឈប់សម្រាក", Icons.Default.EventNote),
-        NavTabItem(AppRoute.HELP_DESK, "Support", "ជំនួយ", Icons.Default.SupportAgent),
-        NavTabItem(AppRoute.MORE, "More", "បន្ថែម", Icons.Default.GridView)
+        NavTabItem(AppRoute.HELP_DESK, "Support", "ជំនួយ", Icons.Default.SupportAgent)
     )
 
     Box(
@@ -451,9 +449,10 @@ private fun FloatingBottomNavBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 tabs.forEach { tab ->
+                    val isCenterScan = tab.route == AppRoute.QR_SCANNER
                     val selected = currentRoute == tab.route
                     val iconScale by animateFloatAsState(
-                        targetValue = if (selected) 1.16f else 1f,
+                        targetValue = if (selected || isCenterScan) 1.12f else 1f,
                         animationSpec = spring(
                             dampingRatio = Spring.DampingRatioMediumBouncy,
                             stiffness = Spring.StiffnessMediumLow
@@ -461,7 +460,7 @@ private fun FloatingBottomNavBar(
                         label = "navIconScale"
                     )
                     val contentColor by animateColorAsState(
-                        targetValue = if (selected) Color.White else TextSecondary,
+                        targetValue = if (selected || isCenterScan) Color.White else TextSecondary,
                         animationSpec = tween(180),
                         label = "navText"
                     )
@@ -471,7 +470,7 @@ private fun FloatingBottomNavBar(
                             .weight(1f)
                             .clip(RoundedCornerShape(20.dp))
                             .then(
-                                if (selected) {
+                                if (selected || isCenterScan) {
                                     Modifier.background(
                                         Brush.horizontalGradient(listOf(NavyPrimary, AccentBlue))
                                     )
@@ -483,7 +482,7 @@ private fun FloatingBottomNavBar(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
                             ) { onSelect(tab.route) }
-                            .padding(vertical = 8.dp, horizontal = 4.dp),
+                            .padding(vertical = if (isCenterScan) 9.dp else 8.dp, horizontal = 4.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(
@@ -495,22 +494,14 @@ private fun FloatingBottomNavBar(
                                     imageVector = tab.icon,
                                     contentDescription = tab.labelEn,
                                     tint = contentColor,
-                                    modifier = Modifier.size(21.dp)
+                                    modifier = Modifier.size(if (isCenterScan) 23.dp else 21.dp)
                                 )
-                                if (tab.route == AppRoute.MORE && unreadCount > 0) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(8.dp)
-                                            .align(Alignment.TopEnd)
-                                            .background(RedText, shape = RoundedCornerShape(50))
-                                    )
-                                }
                             }
                             Text(
                                 text = if (isKh) tab.labelKh else tab.labelEn,
                                 color = contentColor,
                                 fontSize = 10.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                fontWeight = if (selected || isCenterScan) FontWeight.Bold else FontWeight.Medium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )

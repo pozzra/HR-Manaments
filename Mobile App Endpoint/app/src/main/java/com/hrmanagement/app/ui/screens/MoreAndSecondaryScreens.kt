@@ -371,6 +371,7 @@ fun SessionsScreen(
 fun MoreScreen(
     state: HrUiState,
     hasNewAppVersion: Boolean = false,
+    onBack: () -> Unit = {},
     onOpenAppUpdate: () -> Unit = {},
     onOpenWorkTasks: () -> Unit,
     onOpenNotifications: () -> Unit,
@@ -390,8 +391,9 @@ fun MoreScreen(
             .background(BackgroundSoft)
     ) {
         NavyHeader(
-            title = if (isKh) "បន្ថែម និងការកំណត់" else "More & Settings",
-            subtitle = if (isKh) "ប្រវត្តិរូប ឧបករណ៍ និងការកំណត់" else "Profile, device & appearance"
+            title = if (isKh) "ប្រវត្តិរូប និងការកំណត់" else "Profile & Settings",
+            subtitle = if (isKh) "ប្រវត្តិរូប ឧបករណ៍ និងការកំណត់" else "Profile, device & appearance",
+            onBack = onBack
         )
 
         LazyColumn(
