@@ -7,29 +7,66 @@
   --font-mono: var(--font-mono), "JetBrains Mono", monospace;
 }
 
+/* Base Canvas & Crisp Typography */
+body {
+  background-color: #f4f7fb;
+  color: #0f172a;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.admin-canvas-bg {
+  background-color: #f4f7fb;
+  background-image: radial-gradient(rgba(12, 45, 107, 0.045) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Custom Sleek Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.7);
+}
+
 /* Dark mode surface & text overrides for HR Admin Controller */
 html.dark body {
-  background-color: #0b1120;
+  background-color: #070d19;
   color: #e2e8f0;
+}
+
+html.dark .admin-canvas-bg {
+  background-color: #070d19;
+  background-image: radial-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px);
 }
 
 html.dark .bg-\[\#F5F7FB\] {
   background-color: #0f172a !important;
 }
 
-html.dark .bg-white {
-  background-color: #1e293b !important;
+html.dark .bg-white,
+html.dark .bg-white\/85,
+html.dark .bg-white\/90 {
+  background-color: #111c32 !important;
   color: #f1f5f9;
 }
 
 html.dark .border-\[\#E2E8F0\],
 html.dark .border-slate-100,
 html.dark .border-slate-200 {
-  border-color: #334155 !important;
+  border-color: #1e2d4a !important;
 }
 
 html.dark .divide-slate-100 > :not(:last-child) {
-  border-color: #334155 !important;
+  border-color: #1e2d4a !important;
 }
 
 html.dark .text-\[\#0C2D6B\] {
@@ -60,7 +97,7 @@ html.dark textarea {
 html.dark .hover\:bg-slate-50:hover,
 html.dark .hover\:bg-slate-50\/70:hover,
 html.dark .hover\:bg-slate-100:hover {
-  background-color: #334155 !important;
+  background-color: #1e293b !important;
 }
 
 /* Smooth UI Animations */
@@ -158,14 +195,14 @@ html.dark .hover\:bg-slate-100:hover {
 }
 
 .card-hover {
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.2s ease;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.22s ease;
 }
 
 .card-hover:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 25px -5px rgba(12, 45, 107, 0.09);
+  transform: translateY(-3px);
+  box-shadow: 0 14px 30px -10px rgba(12, 45, 107, 0.14);
 }
 
 .stagger-1 { animation-delay: 40ms; }

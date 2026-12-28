@@ -5,15 +5,13 @@ import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import android.location.Location
 import android.os.Build
-import android.util.Size as AndroidSize
+import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
-import androidx.camera.core.resolutionselector.ResolutionSelector
-import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.core.*
@@ -54,6 +52,9 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.Granularity
+import com.google.android.gms.location.LocationCallback
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
@@ -72,8 +73,8 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 @Composable
 fun AttendanceScreen(
@@ -466,8 +467,42 @@ fun QrScannerScreen(
     }
     var scanLocked by remember { mutableStateOf(false) }
     val scanLock = remember { AtomicBoolean(false) }
+    var waitingForLocation by remember { mutableStateOf(false) }
     var torchEnabled by remember { mutableStateOf(false) }
     var cameraRef by remember { mutableStateOf<Camera?>(null) }
+    val fused = remember(context) { LocationServices.getFusedLocationProviderClient(context) }
+    var latestLocation by remember { mutableStateOf<Location?>(null) }
+    val cameraExecutor = remember { Executors.newSingleThreadExecutor() }
+
+    DisposableEffect(cameraExecutor) {
+        onDispose { cameraExecutor.shutdown() }
+    }
+
+    val locationCallback = remember(fused) {
+        object : LocationCallback() {
+            override fun onLocationResult(result: LocationResult) {
+                result.lastLocation?.let { latestLocation = it }
+            }
+        }
+    }
+
+    DisposableEffect(hasPermissions, fused, locationCallback) {
+        if (hasPermissions) {
+            val request = LocationRequest.Builder(
+                Priority.PRIORITY_HIGH_ACCURACY,
+                1_500L
+            )
+                .setMinUpdateIntervalMillis(750L)
+                .setMaxUpdateAgeMillis(0L)
+                .build()
+            fused.requestLocationUpdates(
+                request,
+                locationCallback,
+                android.os.Looper.getMainLooper()
+            )
+        }
+        onDispose { fused.removeLocationUpdates(locationCallback) }
+    }
 
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -493,9 +528,33 @@ fun QrScannerScreen(
         return match?.value?.uppercase() ?: trimmed
     }
 
+    fun isMockLocation(location: Location): Boolean {
+        @Suppress("DEPRECATION")
+        val fromMockProvider = location.isFromMockProvider
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            location.isMock || fromMockProvider
+        } else {
+            fromMockProvider
+        }
+    }
+
     fun fetchLocationAndSend(rawValue: String) {
         val token = extractQrToken(rawValue)
-        val fused = LocationServices.getFusedLocationProviderClient(context)
+        val cachedLocation = latestLocation
+        val cachedAgeNanos = cachedLocation?.let {
+            SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos
+        }
+        if (
+            cachedLocation != null &&
+            !isMockLocation(cachedLocation) &&
+            cachedAgeNanos != null &&
+            cachedAgeNanos in 0..10_000_000_000L
+        ) {
+            onSubmitScan(token, cachedLocation.latitude, cachedLocation.longitude, false)
+            return
+        }
+
+        waitingForLocation = true
         val handler = android.os.Handler(android.os.Looper.getMainLooper())
         val cancellation = CancellationTokenSource()
         var sent = false
@@ -504,16 +563,9 @@ fun QrScannerScreen(
         fun sendWithLocation(location: Location?) {
             if (sent) return
             sent = true
+            waitingForLocation = false
             timeout?.let(handler::removeCallbacks)
-            val isMock = location?.let {
-                @Suppress("DEPRECATION")
-                val fromMockProvider = it.isFromMockProvider
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    it.isMock || fromMockProvider
-                } else {
-                    fromMockProvider
-                }
-            } ?: false
+            val isMock = location?.let(::isMockLocation) ?: false
             onSubmitScan(token, location?.latitude, location?.longitude, isMock)
         }
 
@@ -523,12 +575,12 @@ fun QrScannerScreen(
             cancellation.cancel()
             sendWithLocation(null)
         }
-        timeout?.let { handler.postDelayed(it, 15_000L) }
+        timeout?.let { handler.postDelayed(it, 8_000L) }
 
         val request = CurrentLocationRequest.Builder()
-            .setPriority(Priority.PRIORITY_BALANCED_POWER_ACCURACY)
+            .setPriority(Priority.PRIORITY_HIGH_ACCURACY)
             .setGranularity(Granularity.GRANULARITY_PERMISSION_LEVEL)
-            .setDurationMillis(15_000L)
+            .setDurationMillis(8_000L)
             .setMaxUpdateAgeMillis(0L)
             .build()
 
@@ -562,7 +614,6 @@ fun QrScannerScreen(
                         scaleType = PreviewView.ScaleType.FILL_CENTER
                     }
                     val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
-                    val executor = Executors.newSingleThreadExecutor()
                     val options = BarcodeScannerOptions.Builder()
                         .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
                         .build()
@@ -573,20 +624,11 @@ fun QrScannerScreen(
                         val preview = Preview.Builder().build().also {
                             it.surfaceProvider = previewView.surfaceProvider
                         }
-                        val resolutionSelector = ResolutionSelector.Builder()
-                            .setResolutionStrategy(
-                                ResolutionStrategy(
-                                    AndroidSize(1280, 720),
-                                    ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER
-                                )
-                            )
-                            .build()
                         val analysis = ImageAnalysis.Builder()
-                            .setResolutionSelector(resolutionSelector)
                             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                             .build()
                             .also { imageAnalysis ->
-                                imageAnalysis.setAnalyzer(executor) { imageProxy ->
+                                imageAnalysis.setAnalyzer(cameraExecutor) { imageProxy ->
                                     val mediaImage = imageProxy.image
                                     if (mediaImage != null && !scanLock.get()) {
                                         val input = InputImage.fromMediaImage(
@@ -595,7 +637,9 @@ fun QrScannerScreen(
                                         )
                                         scanner.process(input)
                                             .addOnSuccessListener { barcodes ->
-                                                val value = barcodes.firstOrNull()?.rawValue
+                                                val value = barcodes.firstNotNullOfOrNull { barcode ->
+                                                    barcode.rawValue?.takeIf(String::isNotBlank)
+                                                }
                                                 if (!value.isNullOrBlank() && scanLock.compareAndSet(false, true)) {
                                                     ContextCompat.getMainExecutor(ctx).execute {
                                                         scanLocked = true
@@ -765,7 +809,7 @@ fun QrScannerScreen(
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            if (state.isLoading) {
+            if (state.isLoading || waitingForLocation) {
                 Surface(
                     shape = RoundedCornerShape(18.dp),
                     color = SurfaceWhite,
@@ -778,7 +822,12 @@ fun QrScannerScreen(
                     ) {
                         CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp, color = NavyPrimary)
                         Text(
-                            text = if (isKh) "កំពុងផ្ទៀងផ្ទាត់ទីតាំង GPS និងកត់ត្រាវត្តមាន..." else "Verifying GPS & recording attendance...",
+                            text = when {
+                                waitingForLocation && !state.isLoading && isKh -> "កំពុងទទួលទីតាំង GPS..."
+                                waitingForLocation && !state.isLoading -> "Getting a fresh GPS location..."
+                                isKh -> "កំពុងផ្ទៀងផ្ទាត់ទីតាំង GPS និងកត់ត្រាវត្តមាន..."
+                                else -> "Verifying GPS & recording attendance..."
+                            },
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         )

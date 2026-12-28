@@ -21,6 +21,9 @@ import {
   QrCode,
   KeyRound,
   Briefcase,
+  Sun,
+  Moon,
+  Sparkles,
 } from "lucide-react";
 import { useHRStore, type RolePermissionKey } from "@/lib/hr-store";
 import { getT } from "@/lib/i18n";
@@ -193,10 +196,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   return (
     <ToastContext.Provider value={{ notify }}>
-      <div className="min-h-screen w-full flex bg-[#F5F7FB] text-slate-900">
+      <div className="min-h-screen w-full flex admin-canvas-bg text-slate-900">
         {toast && (
           <div
-            className={`fixed bottom-5 right-5 z-50 text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg border animate-toast-in ${
+            className={`fixed bottom-5 right-5 z-50 text-xs font-semibold px-4 py-3 rounded-2xl shadow-2xl border backdrop-blur-md animate-toast-in ${
               toast.variant === "error"
                 ? "bg-[#C53030] text-white border-red-400/30"
                 : "bg-[#0C2D6B] text-white border-white/15"
@@ -209,13 +212,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         {mobileMenuOpen && (
           <div
             onClick={() => setMobileMenuOpen(false)}
-            className="fixed inset-0 bg-black/40 z-30 lg:hidden"
+            className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-30 lg:hidden"
           />
         )}
 
-        {/* LEFT FIXED SIDEBAR (Navy #0C2D6B) */}
+        {/* LEFT FIXED SIDEBAR */}
         <aside
-          className={`fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-[#0C2D6B] text-white flex flex-col justify-between shrink-0 transition-transform duration-200 ${
+          className={`fixed lg:sticky top-0 left-0 z-40 h-screen w-[268px] bg-gradient-to-b from-[#07193D] via-[#0C2D6B] to-[#0E3A8A] text-white flex flex-col justify-between shrink-0 border-r border-white/10 shadow-2xl transition-transform duration-200 ${
             mobileMenuOpen
               ? "translate-x-0"
               : "-translate-x-full lg:translate-x-0"
@@ -223,36 +226,43 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         >
           <div className="overflow-y-auto">
             <div className="px-5 py-5 border-b border-white/10 flex items-center justify-between">
-              <Link href="/" className="flex items-center gap-2.5">
+              <Link href="/" className="flex items-center gap-3 group">
                 {state.settings.companyLogo ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
                     src={state.settings.companyLogo}
                     alt={state.settings.companyName}
-                    className="w-9 h-9 rounded-xl object-cover border border-white/25 bg-white shrink-0"
+                    className="w-10 h-10 rounded-2xl object-cover border border-white/25 bg-white shrink-0 shadow-md group-hover:scale-105 transition-transform"
                   />
                 ) : (
-                  <div className="w-9 h-9 rounded-xl bg-[#1E50A2] border border-white/20 flex items-center justify-center font-extrabold text-sm">
+                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#2563EB] to-[#0EA5E9] border border-white/25 flex items-center justify-center font-extrabold text-sm shadow-md group-hover:scale-105 transition-transform">
                     HR
                   </div>
                 )}
-                <div>
-                  <h1 className="text-sm font-bold tracking-tight">
+                <div className="min-w-0">
+                  <h1 className="text-sm font-extrabold tracking-tight truncate">
                     {t.brandTitle}
                   </h1>
-                  <p className="text-[10.5px] text-blue-200">{t.brandSub}</p>
+                  <p className="text-[10.5px] text-blue-200/90 flex items-center gap-1">
+                    <Sparkles className="w-2.5 h-2.5 text-sky-300" />
+                    {t.brandSub}
+                  </p>
                 </div>
               </Link>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="lg:hidden p-1 text-blue-200 hover:text-white"
+                className="lg:hidden p-1.5 rounded-lg bg-white/10 text-blue-100 hover:text-white"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <nav className="p-3 space-y-1">
+            <div className="px-5 pt-4 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-blue-200/60">
+              {state.language === "KH" ? "ម៉ឺនុយគ្រប់គ្រង" : "Workspace"}
+            </div>
+
+            <nav className="px-3 pb-3 space-y-1">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const active = pathname === item.href;
@@ -261,16 +271,18 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     key={item.href}
                     href={item.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`group w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all duration-200 ${
+                    className={`group relative w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs font-semibold transition-all duration-200 ${
                       active
-                        ? "bg-[#1E50A2] text-white shadow-sm translate-x-0.5"
-                        : "text-blue-100/80 hover:bg-white/10 hover:text-white hover:translate-x-0.5"
+                        ? "bg-white text-[#0C2D6B] shadow-lg shadow-slate-950/20"
+                        : "text-blue-100/80 hover:bg-white/10 hover:text-white"
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
-                        className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 ${
-                          active ? "bg-white/15" : "bg-white/5 group-hover:bg-white/10"
+                        className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 ${
+                          active
+                            ? "bg-[#0C2D6B]/10 text-[#0C2D6B]"
+                            : "bg-white/8 text-blue-100 group-hover:bg-white/15"
                         }`}
                       >
                         <Icon className="w-3.5 h-3.5" />
@@ -278,7 +290,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                       <span className="truncate">{item.label}</span>
                     </div>
                     {item.badge !== undefined && item.badge > 0 && (
-                      <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-white/20 text-[10px] font-bold flex items-center justify-center shrink-0">
+                      <span
+                        className={`min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 ${
+                          active
+                            ? "bg-[#0C2D6B] text-white"
+                            : "bg-white/15 text-white"
+                        }`}
+                      >
                         {item.badge}
                       </span>
                     )}
@@ -288,15 +306,15 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </nav>
           </div>
 
-          <div className="p-4 border-t border-white/10 text-[11px] text-blue-200 space-y-2">
+          <div className="p-4 m-3 rounded-2xl bg-white/8 border border-white/10 text-[11px] text-blue-100 space-y-2.5 backdrop-blur-xs">
             <div>
-              <p className="font-semibold text-white">
+              <p className="font-bold text-white truncate">
                 {state.settings.companyName}
               </p>
-              <p className="mt-0.5">
+              <p className="mt-0.5 text-[10.5px] text-blue-200/85">
                 {state.settings.maintenanceMode
                   ? "⚠️ Maintenance Mode ON"
-                  : "Kotlin/Android App v1.0"}
+                  : "Mobile Sync Active · v1.0"}
               </p>
             </div>
             <button
@@ -309,7 +327,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     : "Logged out of HR Admin"
                 );
               }}
-              className="w-full py-2 px-3 rounded-xl bg-white/10 hover:bg-[#C53030] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
+              className="w-full py-2 px-3 rounded-xl bg-white/12 hover:bg-[#C53030] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
               {state.language === "KH" ? "ចាកចេញ (Logout)" : "Logout"}
@@ -319,7 +337,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
         {/* RIGHT MAIN AREA */}
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="h-16 bg-white border-b border-[#E2E8F0] px-4 lg:px-6 flex items-center justify-between sticky top-0 z-20 gap-3">
+          <header className="h-16 bg-white/85 backdrop-blur-md border-b border-[#E2E8F0] px-4 lg:px-7 flex items-center justify-between sticky top-0 z-20 gap-3">
             <div className="flex items-center gap-3 flex-1 min-w-0">
               <button
                 type="button"
@@ -445,6 +463,32 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   ? "Connecting..."
                   : "DB Error"}
               </span>
+
+              {/* Quick Theme Toggle */}
+              <button
+                type="button"
+                title="Toggle Light / Dark Mode"
+                onClick={() => {
+                  const next =
+                    state.settings.themeMode === "dark" ? "light" : "dark";
+                  dispatch({
+                    type: "SAVE_SETTINGS",
+                    settings: { ...state.settings, themeMode: next },
+                  });
+                  notify(
+                    next === "dark"
+                      ? "Switched to Dark Mode"
+                      : "Switched to Light Mode"
+                  );
+                }}
+                className="p-2 rounded-xl bg-[#F5F7FB] border border-[#E2E8F0] hover:bg-slate-100 text-slate-700 cursor-pointer transition"
+              >
+                {state.settings.themeMode === "dark" ? (
+                  <Sun className="w-4 h-4 text-amber-400" />
+                ) : (
+                  <Moon className="w-4 h-4 text-[#0C2D6B]" />
+                )}
+              </button>
 
               {/* Language Switcher EN | ខ្មែរ */}
               <div className="flex items-center bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl p-0.5 text-[11px] font-bold">
