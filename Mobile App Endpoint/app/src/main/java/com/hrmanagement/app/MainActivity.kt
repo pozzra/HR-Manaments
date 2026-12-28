@@ -537,14 +537,14 @@ private fun MaintenanceScreen(
             ) {
                 Surface(
                     shape = RoundedCornerShape(18.dp),
-                    color = AmberBg,
+                    color = YellowBg,
                     modifier = Modifier.size(64.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Default.Build,
                             contentDescription = null,
-                            tint = AmberText,
+                            tint = YellowText,
                             modifier = Modifier.size(30.dp)
                         )
                     }
