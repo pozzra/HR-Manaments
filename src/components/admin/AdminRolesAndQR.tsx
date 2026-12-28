@@ -36,6 +36,7 @@ const ALL_PERMISSIONS: { key: RolePermissionKey; label: string; kh: string }[] =
   { key: "security", label: "Security & Sessions", kh: "សុវត្ថិភាព" },
   { key: "settings", label: "System Settings", kh: "ការកំណត់ប្រព័ន្ធ" },
   { key: "apiGateway", label: "API Gateway (Show / Hide)", kh: "API Gateway (បង្ហាញ / លាក់)" },
+  { key: "mobileControl", label: "Mobile App Maintenance & Version", kh: "ការថែទាំ និងអាប់ដេត Mobile App" },
 ];
 
 /* -------------------------------------------------------------------------- */

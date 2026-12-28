@@ -1003,6 +1003,27 @@
   ],
   "activities": [
     {
+      "id": "ACT-1798443436366-rwbv",
+      "actor": "HR Admin",
+      "action": "Saved System Settings",
+      "time": "02:37 PM",
+      "category": "settings"
+    },
+    {
+      "id": "ACT-1798443433840-dy1l",
+      "actor": "HR Admin",
+      "action": "Saved System Settings",
+      "time": "02:37 PM",
+      "category": "settings"
+    },
+    {
+      "id": "ACT-1798443140382-fphg",
+      "actor": "HR Admin",
+      "action": "Saved System Settings",
+      "time": "02:32 PM",
+      "category": "settings"
+    },
+    {
       "id": "ACT-1798441991610-tzqk",
       "actor": "HR Admin",
       "action": "Saved System Settings",
@@ -1190,27 +1211,6 @@
       "action": "Logged in as HR Controller Admin (ROLE-ADMIN)",
       "time": "02:04 PM",
       "category": "security"
-    },
-    {
-      "id": "ACT-1798441487103-iai1",
-      "actor": "HR Admin",
-      "action": "Logged out (admin@company.com)",
-      "time": "02:04 PM",
-      "category": "security"
-    },
-    {
-      "id": "ACT-1798441456214-daia",
-      "actor": "HR Admin",
-      "action": "Saved System Settings",
-      "time": "02:04 PM",
-      "category": "settings"
-    },
-    {
-      "id": "ACT-1798441452053-ertu",
-      "actor": "HR Admin",
-      "action": "Saved System Settings",
-      "time": "02:04 PM",
-      "category": "settings"
     }
   ],
   "settings": {
@@ -1220,11 +1220,12 @@
     "requireGeofenceClockIn": true,
     "maintenanceMode": false,
     "maintenanceMessage": "System is currently under scheduled maintenance. Please try again shortly.",
-    "mobileAppVersion": "1.0.0",
+    "mobileAppVersion": "1.0.2",
     "mobileMinVersion": "1.0.0",
     "mobileForceUpdate": false,
-    "mobileUpdateUrl": "",
-    "mobileReleaseNotes": "",
+    "mobileAutoSyncGitHub": true,
+    "mobileUpdateUrl": "https://github.com/pozzra/HR-Manaments/releases/latest",
+    "mobileReleaseNotes": "Bug fixes, faster QR check-in, and UI improvements.",
     "companyName": "HR Management Corp",
     "supportEmail": "support@company.com"
   }

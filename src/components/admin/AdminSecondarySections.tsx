@@ -401,9 +401,14 @@ export function SystemSettingsSection({
   const { state, dispatch, hasPermission } = useHRStore();
   const t = getT(state.language);
   const canViewApiGateway = hasPermission("apiGateway");
+  const canManageMobileApp = hasPermission("mobileControl");
 
   const [draft, setDraft] = useState(state.settings);
   const [confirmReset, setConfirmReset] = useState(false);
+
+  useEffect(() => {
+    setDraft(state.settings);
+  }, [state.settings]);
   const [syncingGitHub, setSyncingGitHub] = useState(false);
   const [githubStatus, setGithubStatus] = useState<{
     version: string;
@@ -475,11 +480,11 @@ export function SystemSettingsSection({
   };
 
   useEffect(() => {
-    if (state.settings.mobileAutoSyncGitHub !== false) {
+    if (canManageMobileApp && state.settings.mobileAutoSyncGitHub !== false) {
       void syncFromGitHub(false, true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [canManageMobileApp]);
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -506,7 +511,7 @@ export function SystemSettingsSection({
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-      <div className="xl:col-span-7 bg-white rounded-2xl p-6 border border-[#E2E8F0] shadow-xs space-y-5">
+      <div className={`${canManageMobileApp ? "xl:col-span-7" : "xl:col-span-12 max-w-3xl"} bg-white rounded-2xl p-6 border border-[#E2E8F0] shadow-xs space-y-5`}>
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-bold text-[#0C2D6B]">{t.settings.title}</h2>
@@ -729,6 +734,7 @@ export function SystemSettingsSection({
       </div>
 
       {/* RIGHT COLUMN: MOBILE APP MAINTENANCE & VERSION UPDATE CONTROL */}
+      {canManageMobileApp && (
       <div className="xl:col-span-5 space-y-6">
         {/* Mobile App Maintenance Card */}
         <div className="bg-white rounded-2xl p-6 border border-[#E2E8F0] shadow-xs space-y-4">
@@ -987,6 +993,7 @@ export function SystemSettingsSection({
           </div>
         </div>
       </div>
+      )}
       </div>
 
       <ConfirmModal
