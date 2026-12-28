@@ -1,4 +1,5 @@
 import { writeDatabase } from "@/lib/db";
+import { autoSyncMobileVersionIfEnabled } from "@/lib/github-mobile-sync";
 import {
   authenticateMobileRequest,
   filterUserNotifications,
@@ -26,6 +27,8 @@ export async function GET(request: Request) {
       }
       await writeDatabase(db);
     }
+
+    await autoSyncMobileVersionIfEnabled(db);
     const userNotifications = filterUserNotifications(db.notifications, user);
     const unreadNotifications = userNotifications.filter((n) => n.unread).length;
 

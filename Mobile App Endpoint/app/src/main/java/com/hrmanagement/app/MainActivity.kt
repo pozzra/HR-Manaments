@@ -28,6 +28,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -451,60 +452,106 @@ private fun FloatingBottomNavBar(
                 tabs.forEach { tab ->
                     val isCenterScan = tab.route == AppRoute.QR_SCANNER
                     val selected = currentRoute == tab.route
-                    val iconScale by animateFloatAsState(
-                        targetValue = if (selected || isCenterScan) 1.12f else 1f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMediumLow
-                        ),
-                        label = "navIconScale"
-                    )
-                    val contentColor by animateColorAsState(
-                        targetValue = if (selected || isCenterScan) Color.White else TextSecondary,
-                        animationSpec = tween(180),
-                        label = "navText"
-                    )
 
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(20.dp))
-                            .then(
-                                if (selected || isCenterScan) {
-                                    Modifier.background(
-                                        Brush.horizontalGradient(listOf(NavyPrimary, AccentBlue))
-                                    )
-                                } else {
-                                    Modifier
-                                }
-                            )
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null
-                            ) { onSelect(tab.route) }
-                            .padding(vertical = if (isCenterScan) 9.dp else 8.dp, horizontal = 4.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
+                    if (isCenterScan) {
                         Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null
+                                ) { onSelect(tab.route) }
+                                .padding(vertical = 2.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            Box(modifier = Modifier.scale(iconScale)) {
-                                Icon(
-                                    imageVector = tab.icon,
-                                    contentDescription = tab.labelEn,
-                                    tint = contentColor,
-                                    modifier = Modifier.size(if (isCenterScan) 23.dp else 21.dp)
-                                )
+                            Surface(
+                                shape = CircleShape,
+                                shadowElevation = 4.dp,
+                                border = BorderStroke(1.5.dp, SkyAccent.copy(alpha = 0.7f)),
+                                modifier = Modifier.size(42.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(
+                                            Brush.linearGradient(listOf(NavyPrimary, SkyAccent))
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = tab.icon,
+                                        contentDescription = tab.labelEn,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
                             }
                             Text(
                                 text = if (isKh) tab.labelKh else tab.labelEn,
-                                color = contentColor,
-                                fontSize = 10.sp,
-                                fontWeight = if (selected || isCenterScan) FontWeight.Bold else FontWeight.Medium,
+                                color = TextPrimary,
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
+                        }
+                    } else {
+                        val iconScale by animateFloatAsState(
+                            targetValue = if (selected) 1.14f else 1f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMediumLow
+                            ),
+                            label = "navIconScale"
+                        )
+                        val contentColor by animateColorAsState(
+                            targetValue = if (selected) Color.White else TextSecondary,
+                            animationSpec = tween(180),
+                            label = "navText"
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(20.dp))
+                                .then(
+                                    if (selected) {
+                                        Modifier.background(
+                                            Brush.horizontalGradient(listOf(NavyPrimary, AccentBlue))
+                                        )
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null
+                                ) { onSelect(tab.route) }
+                                .padding(vertical = 8.dp, horizontal = 2.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Box(modifier = Modifier.scale(iconScale)) {
+                                    Icon(
+                                        imageVector = tab.icon,
+                                        contentDescription = tab.labelEn,
+                                        tint = contentColor,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                Text(
+                                    text = if (isKh) tab.labelKh else tab.labelEn,
+                                    color = contentColor,
+                                    fontSize = 9.5.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
                 }

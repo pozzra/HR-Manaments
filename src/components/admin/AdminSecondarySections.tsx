@@ -501,11 +501,16 @@ export function SystemSettingsSection({
   };
 
   useEffect(() => {
-    if (canManageMobileApp && state.settings.mobileAutoSyncGitHub !== false) {
-      void syncFromGitHub(false, true);
+    if (!canManageMobileApp || state.settings.mobileAutoSyncGitHub === false) {
+      return;
     }
+    void syncFromGitHub(false, true);
+    const timer = setInterval(() => {
+      void syncFromGitHub(false, true);
+    }, 20_000);
+    return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canManageMobileApp]);
+  }, [canManageMobileApp, state.settings.mobileAutoSyncGitHub]);
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

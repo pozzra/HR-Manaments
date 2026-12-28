@@ -1,8 +1,13 @@
 import { promises as fs } from "fs";
 import path from "path";
+import type { HRAdminState } from "./hr-defaults";
+import { writeDatabase } from "./db";
 
 const GITHUB_OWNER = "pozzra";
 const GITHUB_REPO = "HR-Manaments";
+
+let lastAutoSyncAt = 0;
+const AUTO_SYNC_INTERVAL_MS = 30_000;
 
 export interface GitHubMobileVersionInfo {
   version: string;
@@ -190,4 +195,49 @@ export async function detectLatestMobileAppFromGitHub(): Promise<GitHubMobileVer
     commitMessage,
     checkedAt,
   };
+}
+
+/**
+ * Automatically checks GitHub Releases and updates db.settings when a newer
+ * release (or its .apk asset URL) becomes available. Throttled to 30s.
+ */
+export async function autoSyncMobileVersionIfEnabled(
+  db: HRAdminState,
+  bypassThrottle = false
+): Promise<{ changed: boolean; detected: GitHubMobileVersionInfo | null }> {
+  if (db.settings.mobileAutoSyncGitHub === false) {
+    return { changed: false, detected: null };
+  }
+  const now = Date.now();
+  if (!bypassThrottle && now - lastAutoSyncAt < AUTO_SYNC_INTERVAL_MS) {
+    return { changed: false, detected: null };
+  }
+  lastAutoSyncAt = now;
+
+  try {
+    const detected = await detectLatestMobileAppFromGitHub();
+    const currentVersion = db.settings.mobileAppVersion || "1.0.0";
+    const isNewer = compareSemver(detected.version, currentVersion) > 0;
+    const isReleaseApkReady =
+      detected.source === "github-release" &&
+      detected.updateUrl.toLowerCase().endsWith(".apk") &&
+      (isNewer ||
+        (compareSemver(detected.version, currentVersion) === 0 &&
+          db.settings.mobileUpdateUrl !== detected.updateUrl));
+
+    if (isReleaseApkReady || (isNewer && detected.source === "github-release")) {
+      db.settings = {
+        ...db.settings,
+        mobileAppVersion: detected.version,
+        mobileUpdateUrl: detected.updateUrl || db.settings.mobileUpdateUrl || "",
+        mobileReleaseNotes:
+          detected.releaseNotes || db.settings.mobileReleaseNotes || "",
+      };
+      await writeDatabase(db);
+      return { changed: true, detected };
+    }
+    return { changed: false, detected };
+  } catch {
+    return { changed: false, detected: null };
+  }
 }

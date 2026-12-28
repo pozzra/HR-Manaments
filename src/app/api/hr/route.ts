@@ -2,10 +2,12 @@ import { NextResponse } from "next/server";
 import { readDatabase, writeDatabase } from "@/lib/db";
 import { EMPTY_HR_STATE } from "@/lib/hr-empty";
 import type { HRAdminState } from "@/lib/hr-defaults";
+import { autoSyncMobileVersionIfEnabled } from "@/lib/github-mobile-sync";
 
 export async function GET() {
   try {
     const data = await readDatabase();
+    await autoSyncMobileVersionIfEnabled(data);
     return NextResponse.json({ ok: true, data });
   } catch (err) {
     return NextResponse.json(
