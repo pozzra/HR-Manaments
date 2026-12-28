@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import {
   Users,
   UserCheck,
@@ -72,13 +72,27 @@ export function AdminOverview({ onNavigate, onNotify }: AdminOverviewProps) {
     onNotify("Exported hr-admin-report-dec-2026.csv");
   };
 
+  const [activeMonthIdx, setActiveMonthIdx] = useState<number>(5);
+
+  const livePresentPct =
+    totalUsers > 0 ? Math.round((presentCount / totalUsers) * 100) : 0;
+  const liveLatePct =
+    totalUsers > 0 ? Math.round((lateCount / totalUsers) * 100) : 0;
+  const liveAbsentPct =
+    totalUsers > 0 ? Math.round((absentCount / totalUsers) * 100) : 0;
+
   const monthlyBars = [
     { month: "Jul", present: 85, late: 8, absent: 7 },
     { month: "Aug", present: 82, late: 10, absent: 8 },
     { month: "Sep", present: 88, late: 6, absent: 6 },
     { month: "Oct", present: 80, late: 11, absent: 9 },
     { month: "Nov", present: 84, late: 9, absent: 7 },
-    { month: "Dec", present: 68, late: 12, absent: 20 },
+    {
+      month: "Dec",
+      present: totalUsers > 0 ? livePresentPct : 68,
+      late: totalUsers > 0 ? liveLatePct : 12,
+      absent: totalUsers > 0 ? liveAbsentPct : 20,
+    },
   ];
 
   const attendancePct =
@@ -243,65 +257,273 @@ export function AdminOverview({ onNavigate, onNotify }: AdminOverviewProps) {
 
       {/* Charts + Admin Activity Log */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="lg:col-span-2 bg-white rounded-xl p-5 border border-[#E2E8F0] space-y-5">
+        <div className="lg:col-span-2 bg-white rounded-xl p-5 border border-[#E2E8F0] space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-bold text-slate-900">
                 {t.overview.attendanceChart}
               </h3>
               <p className="text-[11px] text-slate-500">
-                6-month attendance overview
+                {state.language === "KH"
+                  ? "ក្រាហ្វិកលំហូរវត្តមាន ៦ ខែ (ចុចឬដាក់ម៉ៅលើចំណុច)"
+                  : "6-month attendance flow (hover or tap a point)"}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-600">
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-xs bg-[#0C2D6B]" />{" "}
+                <span className="w-2.5 h-2.5 rounded-full bg-[#1E50A2]" />{" "}
                 {t.common.present} ({presentCount})
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-xs bg-[#D97706]" />{" "}
+                <span className="w-2.5 h-2.5 rounded-full bg-[#D97706]" />{" "}
                 {t.common.late} ({lateCount})
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-xs bg-[#DC2626]" />{" "}
+                <span className="w-2.5 h-2.5 rounded-full bg-[#DC2626]" />{" "}
                 {t.common.absent} ({absentCount})
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-xs bg-[#64748B]" />{" "}
+                <span className="w-2.5 h-2.5 rounded-full bg-[#64748B]" />{" "}
                 {t.common.leave} ({leaveCount})
               </span>
             </div>
           </div>
 
-          <div className="h-48 flex items-end justify-between gap-4 pt-4 border-b border-slate-100 pb-2.5">
-            {monthlyBars.map((m) => (
-              <div
-                key={m.month}
-                className="flex-1 flex flex-col items-center gap-2 h-full justify-end"
-              >
-                <div className="w-full max-w-[38px] flex flex-col-reverse rounded-md overflow-hidden h-36 bg-slate-100 animate-bar-grow">
-                  <div
-                    style={{ height: `${m.present}%` }}
-                    className="bg-[#0C2D6B] w-full"
-                    title={`${t.common.present}: ${m.present}%`}
-                  />
-                  <div
-                    style={{ height: `${m.late}%` }}
-                    className="bg-[#D97706] w-full"
-                    title={`${t.common.late}: ${m.late}%`}
-                  />
-                  <div
-                    style={{ height: `${m.absent}%` }}
-                    className="bg-[#DC2626] w-full"
-                    title={`${t.common.absent}: ${m.absent}%`}
-                  />
+          {/* Interactive SVG Flow Area Chart */}
+          {(() => {
+            const W = 600;
+            const H = 190;
+            const padL = 34;
+            const padR = 18;
+            const padT = 16;
+            const padB = 28;
+            const chartW = W - padL - padR;
+            const chartH = H - padT - padB;
+
+            const toX = (i: number) =>
+              padL + (i / (monthlyBars.length - 1)) * chartW;
+            const toY = (val: number) =>
+              padT + chartH - (Math.max(0, Math.min(100, val)) / 100) * chartH;
+
+            const buildSmoothPath = (pts: { x: number; y: number }[]) => {
+              if (pts.length === 0) return "";
+              let d = `M ${pts[0].x} ${pts[0].y}`;
+              for (let i = 0; i < pts.length - 1; i++) {
+                const p0 = pts[i];
+                const p1 = pts[i + 1];
+                const cx = (p0.x + p1.x) / 2;
+                d += ` C ${cx} ${p0.y}, ${cx} ${p1.y}, ${p1.x} ${p1.y}`;
+              }
+              return d;
+            };
+
+            const presentPts = monthlyBars.map((m, i) => ({
+              x: toX(i),
+              y: toY(m.present),
+            }));
+            const latePts = monthlyBars.map((m, i) => ({
+              x: toX(i),
+              y: toY(m.late),
+            }));
+            const absentPts = monthlyBars.map((m, i) => ({
+              x: toX(i),
+              y: toY(m.absent),
+            }));
+
+            const presentLine = buildSmoothPath(presentPts);
+            const presentArea = `${presentLine} L ${presentPts[presentPts.length - 1].x} ${padT + chartH} L ${presentPts[0].x} ${padT + chartH} Z`;
+            const lateLine = buildSmoothPath(latePts);
+            const absentLine = buildSmoothPath(absentPts);
+
+            const activeItem = monthlyBars[activeMonthIdx] ?? monthlyBars[5];
+            const activeX = toX(activeMonthIdx);
+
+            return (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-[#F5F7FB] border border-[#E2E8F0] rounded-lg px-3 py-2 text-xs">
+                  <span className="font-bold text-slate-900">
+                    {activeItem.month} 2026
+                  </span>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <span className="text-[#1E50A2] font-semibold">
+                      {t.common.present}: {activeItem.present}%
+                    </span>
+                    <span className="text-[#D97706] font-semibold">
+                      {t.common.late}: {activeItem.late}%
+                    </span>
+                    <span className="text-[#DC2626] font-semibold">
+                      {t.common.absent}: {activeItem.absent}%
+                    </span>
+                  </div>
                 </div>
-                <span className="text-[11px] font-medium text-slate-500">
-                  {m.month}
-                </span>
+
+                <div className="w-full overflow-x-auto">
+                  <svg
+                    viewBox={`0 0 ${W} ${H}`}
+                    className="w-full min-w-[360px] h-48 select-none"
+                  >
+                    {[0, 25, 50, 75, 100].map((tick) => {
+                      const y = toY(tick);
+                      return (
+                        <g key={tick}>
+                          <line
+                            x1={padL}
+                            y1={y}
+                            x2={W - padR}
+                            y2={y}
+                            stroke="currentColor"
+                            className="text-slate-200 dark:text-slate-700/70"
+                            strokeDasharray="3 3"
+                            strokeWidth="1"
+                          />
+                          <text
+                            x={padL - 6}
+                            y={y + 3}
+                            textAnchor="end"
+                            className="fill-slate-400 text-[10px]"
+                          >
+                            {tick}%
+                          </text>
+                        </g>
+                      );
+                    })}
+
+                    {/* Active vertical guide */}
+                    <line
+                      x1={activeX}
+                      y1={padT}
+                      x2={activeX}
+                      y2={padT + chartH}
+                      stroke="#1E50A2"
+                      strokeOpacity="0.25"
+                      strokeWidth="1.5"
+                    />
+
+                    {/* Present subtle area + smooth line */}
+                    <path d={presentArea} fill="#1E50A2" fillOpacity="0.1" />
+                    <path
+                      d={presentLine}
+                      fill="none"
+                      stroke="#1E50A2"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                    />
+
+                    {/* Late & Absent lines */}
+                    <path
+                      d={lateLine}
+                      fill="none"
+                      stroke="#D97706"
+                      strokeWidth="2"
+                      strokeDasharray="4 3"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d={absentLine}
+                      fill="none"
+                      stroke="#DC2626"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+
+                    {/* Interactive month points & labels */}
+                    {monthlyBars.map((m, i) => {
+                      const cx = toX(i);
+                      const isSel = i === activeMonthIdx;
+                      return (
+                        <g
+                          key={m.month}
+                          onMouseEnter={() => setActiveMonthIdx(i)}
+                          onClick={() => setActiveMonthIdx(i)}
+                          className="cursor-pointer"
+                        >
+                          <rect
+                            x={cx - 26}
+                            y={padT}
+                            width="52"
+                            height={chartH + padB}
+                            fill="transparent"
+                          />
+                          <circle
+                            cx={cx}
+                            cy={toY(m.present)}
+                            r={isSel ? 5.5 : 3.5}
+                            fill={isSel ? "#1E50A2" : "#FFFFFF"}
+                            stroke="#1E50A2"
+                            strokeWidth="2"
+                          />
+                          <circle
+                            cx={cx}
+                            cy={toY(m.late)}
+                            r={isSel ? 4.5 : 3}
+                            fill={isSel ? "#D97706" : "#FFFFFF"}
+                            stroke="#D97706"
+                            strokeWidth="2"
+                          />
+                          <circle
+                            cx={cx}
+                            cy={toY(m.absent)}
+                            r={isSel ? 4.5 : 3}
+                            fill={isSel ? "#DC2626" : "#FFFFFF"}
+                            stroke="#DC2626"
+                            strokeWidth="2"
+                          />
+                          <text
+                            x={cx}
+                            y={H - 8}
+                            textAnchor="middle"
+                            className={`text-[11px] font-semibold ${
+                              isSel ? "fill-[#1E50A2]" : "fill-slate-400"
+                            }`}
+                          >
+                            {m.month}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+                </div>
+
+                {/* Today's Live Breakdown Bar */}
+                {totalUsers > 0 && (
+                  <div className="pt-1 space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px] text-slate-500">
+                      <span>Today&apos;s Live Distribution ({totalUsers} staff)</span>
+                      <span className="font-semibold text-slate-700">
+                        {attendancePct}% Active Today
+                      </span>
+                    </div>
+                    <div className="h-2.5 w-full rounded-full overflow-hidden bg-slate-100 flex">
+                      {presentCount > 0 && (
+                        <div
+                          style={{ width: `${(presentCount / totalUsers) * 100}%` }}
+                          className="bg-[#1E50A2] h-full"
+                        />
+                      )}
+                      {lateCount > 0 && (
+                        <div
+                          style={{ width: `${(lateCount / totalUsers) * 100}%` }}
+                          className="bg-[#D97706] h-full"
+                        />
+                      )}
+                      {absentCount > 0 && (
+                        <div
+                          style={{ width: `${(absentCount / totalUsers) * 100}%` }}
+                          className="bg-[#DC2626] h-full"
+                        />
+                      )}
+                      {leaveCount > 0 && (
+                        <div
+                          style={{ width: `${(leaveCount / totalUsers) * 100}%` }}
+                          className="bg-[#64748B] h-full"
+                        />
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
-            ))}
-          </div>
+            );
+          })()}
         </div>
 
         <div className="bg-white rounded-xl p-5 border border-[#E2E8F0] space-y-4">
