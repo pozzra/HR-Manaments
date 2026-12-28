@@ -365,68 +365,154 @@ function QRCanvasImage({
   companyName,
   companyLogo,
   label,
+  qrType = "Auto",
+  officeName,
+  workStartTime = "08:00",
+  workEndTime = "17:00",
+  radiusKm = 0.2,
 }: {
   value: string;
   companyName: string;
   companyLogo?: string;
   label: string;
+  qrType?: "Auto" | "Check-In" | "Check-Out";
+  officeName?: string;
+  workStartTime?: string;
+  workEndTime?: string;
+  radiusKm?: number;
 }) {
   const [dataUrl, setDataUrl] = useState<string>("");
 
   useEffect(() => {
+    const accentColor =
+      qrType === "Check-In"
+        ? "#1E50A2"
+        : qrType === "Check-Out"
+        ? "#B45309"
+        : "#0C2D6B";
+    const badgeBg =
+      qrType === "Check-In"
+        ? "#DBEAFE"
+        : qrType === "Check-Out"
+        ? "#FEF3C7"
+        : "#E2E8F0";
+
     QRCode.toDataURL(value, {
-      width: 220,
-      margin: 2,
+      width: 440,
+      margin: 1,
       errorCorrectionLevel: "H",
-      color: { dark: "#0C2D6B", light: "#FFFFFF" },
+      color: { dark: "#0F172A", light: "#FFFFFF" },
     })
       .then((qrUrl) => {
         const canvas = document.createElement("canvas");
-        canvas.width = 280;
-        canvas.height = 350;
+        canvas.width = 560;
+        canvas.height = 720;
         const ctx = canvas.getContext("2d");
         if (!ctx) {
           setDataUrl(qrUrl);
           return;
         }
 
-        // Card background
+        const roundRect = (
+          x: number,
+          y: number,
+          w: number,
+          h: number,
+          r: number
+        ) => {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.lineTo(x + w - r, y);
+          ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+          ctx.lineTo(x + w, y + h - r);
+          ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+          ctx.lineTo(x + r, y + h);
+          ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+          ctx.lineTo(x, y + r);
+          ctx.quadraticCurveTo(x, y, x + r, y);
+          ctx.closePath();
+        };
+
+        // Crisp white poster background
         ctx.fillStyle = "#FFFFFF";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        // Navy top header
-        ctx.fillStyle = "#0C2D6B";
-        ctx.fillRect(0, 0, canvas.width, 54);
+        // Top Navy Header Band
+        ctx.fillStyle = "#0F172A";
+        ctx.fillRect(0, 0, canvas.width, 116);
 
-        // Company Name in header
+        // Accent bottom strip on header
+        ctx.fillStyle = accentColor;
+        ctx.fillRect(0, 112, canvas.width, 6);
+
+        // Company Name & Label
         ctx.fillStyle = "#FFFFFF";
-        ctx.font = "bold 14px Inter, Arial, sans-serif";
+        ctx.font = "bold 24px Inter, Arial, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(companyName || "HR Management Corp", 140, 26);
-        ctx.fillStyle = "#BFDBFE";
-        ctx.font = "11px Inter, Arial, sans-serif";
-        ctx.fillText(label, 140, 44);
+        ctx.fillText(companyName || "HR Management Corp", 280, 48);
+
+        ctx.fillStyle = "#CBD5E1";
+        ctx.font = "500 16px Inter, Arial, sans-serif";
+        ctx.fillText(label || officeName || "Attendance QR", 280, 82);
+
+        // Scan Type Pill
+        const typeText =
+          qrType === "Check-In"
+            ? "CHECK-IN ONLY"
+            : qrType === "Check-Out"
+            ? "CHECK-OUT ONLY"
+            : "CHECK-IN / CHECK-OUT";
+        ctx.fillStyle = badgeBg;
+        roundRect(170, 138, 220, 34, 17);
+        ctx.fill();
+        ctx.fillStyle = accentColor;
+        ctx.font = "bold 14px Inter, Arial, sans-serif";
+        ctx.fillText(typeText, 280, 160);
 
         const drawFooterAndFinish = () => {
-          ctx.fillStyle = "#0C2D6B";
-          ctx.font = "bold 12px Inter, Arial, sans-serif";
+          // Token Pill
+          ctx.fillStyle = "#F1F5F9";
+          roundRect(140, 586, 280, 40, 12);
+          ctx.fill();
+          ctx.fillStyle = "#0F172A";
+          ctx.font = "bold 18px JetBrains Mono, monospace";
           ctx.textBaseline = "alphabetic";
           ctx.textAlign = "center";
-          ctx.fillText(value, 140, 308);
-          ctx.fillStyle = "#22543D";
-          ctx.font = "600 11px Inter, Arial, sans-serif";
-          ctx.fillText("Thank you for scanning!", 140, 330);
+          ctx.fillText(value, 280, 612);
+
+          // Shift & GPS Info
+          ctx.fillStyle = "#475569";
+          ctx.font = "600 14px Inter, Arial, sans-serif";
+          ctx.fillText(
+            `Shift: ${workStartTime} - ${workEndTime}  |  GPS Radius: ${radiusKm} km`,
+            280,
+            658
+          );
+
+          ctx.fillStyle = "#15803D";
+          ctx.font = "600 14px Inter, Arial, sans-serif";
+          ctx.fillText(
+            "Scan with HR Management App  ·  Thank you!",
+            280,
+            688
+          );
           setDataUrl(canvas.toDataURL("image/png"));
         };
 
         const img = new Image();
         img.onload = () => {
-          ctx.drawImage(img, 30, 66, 220, 220);
+          // Subtle frame around QR
+          ctx.strokeStyle = "#E2E8F0";
+          ctx.lineWidth = 2;
+          roundRect(80, 190, 400, 376, 20);
+          ctx.stroke();
 
-          // Center white ring
+          ctx.drawImage(img, 100, 198, 360, 360);
+
+          // Center white badge ring
           ctx.fillStyle = "#FFFFFF";
           ctx.beginPath();
-          ctx.arc(140, 176, 24, 0, Math.PI * 2);
+          ctx.arc(280, 378, 38, 0, Math.PI * 2);
           ctx.fill();
 
           if (companyLogo) {
@@ -434,22 +520,22 @@ function QRCanvasImage({
             logoImg.onload = () => {
               ctx.save();
               ctx.beginPath();
-              ctx.arc(140, 176, 20, 0, Math.PI * 2);
+              ctx.arc(280, 378, 32, 0, Math.PI * 2);
               ctx.clip();
-              ctx.drawImage(logoImg, 120, 156, 40, 40);
+              ctx.drawImage(logoImg, 248, 346, 64, 64);
               ctx.restore();
               drawFooterAndFinish();
             };
             logoImg.onerror = () => drawFooterAndFinish();
             logoImg.src = companyLogo;
           } else {
-            ctx.fillStyle = "#0C2D6B";
+            ctx.fillStyle = accentColor;
             ctx.beginPath();
-            ctx.arc(140, 176, 20, 0, Math.PI * 2);
+            ctx.arc(280, 378, 32, 0, Math.PI * 2);
             ctx.fill();
 
             ctx.fillStyle = "#FFFFFF";
-            ctx.font = "bold 13px Inter, Arial, sans-serif";
+            ctx.font = "bold 20px Inter, Arial, sans-serif";
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             const initials =
@@ -458,35 +544,35 @@ function QRCanvasImage({
                 .slice(0, 2)
                 .map((w) => w[0]?.toUpperCase() || "")
                 .join("") || "HR";
-            ctx.fillText(initials, 140, 177);
+            ctx.fillText(initials, 280, 379);
             drawFooterAndFinish();
           }
         };
         img.src = qrUrl;
       })
       .catch(() => {});
-  }, [value, companyName, companyLogo, label]);
+  }, [value, companyName, companyLogo, label, qrType, officeName, workStartTime, workEndTime, radiusKm]);
 
   if (!dataUrl) {
     return (
-      <div className="w-[180px] h-[220px] bg-slate-100 rounded-xl animate-pulse" />
+      <div className="w-[210px] h-[270px] bg-slate-100 rounded-xl animate-pulse" />
     );
   }
 
   return (
-    <div className="flex flex-col items-center gap-2">
+    <div className="flex flex-col items-center gap-2.5">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={dataUrl}
         alt={`${companyName} - ${value}`}
-        className="w-[190px] h-auto rounded-2xl border border-[#E2E8F0] bg-white shadow-xs"
+        className="w-[215px] h-auto rounded-xl border border-[#E2E8F0] bg-white shadow-sm"
       />
       <a
         href={dataUrl}
         download={`${companyName.replace(/\s+/g, "-")}-${value}.png`}
-        className="text-[11px] font-semibold text-[#1E50A2] hover:underline flex items-center gap-1"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F5F7FB] hover:bg-slate-200/70 border border-[#E2E8F0] text-[11px] font-semibold text-slate-700 transition"
       >
-        <Download className="w-3 h-3" /> Download Branded QR
+        <Download className="w-3.5 h-3.5 text-[#1E50A2]" /> Download Poster PNG
       </a>
     </div>
   );
@@ -1187,17 +1273,17 @@ export function QRAttendanceSection({
             state.qrCodes.map((qr) => (
               <div
                 key={qr.id}
-                className="bg-white rounded-2xl p-5 border border-[#E2E8F0] shadow-xs card-hover flex flex-col items-center text-center space-y-3"
+                className="bg-white rounded-xl p-5 border border-[#E2E8F0] card-hover flex flex-col items-center text-center space-y-3"
               >
-                <div className="w-full flex items-center justify-between text-xs gap-1.5">
-                  <span className="font-mono font-bold text-[#0C2D6B]">
+                <div className="w-full flex items-center justify-between text-xs gap-1.5 pb-2 border-b border-slate-100">
+                  <span className="font-mono font-bold text-slate-900">
                     {qr.token}
                   </span>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5">
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-semibold ${
                         qr.qrType === "Check-In"
-                          ? "bg-blue-50 text-[#1E50A2]"
+                          ? "bg-[#EBF2FF] text-[#1E50A2]"
                           : qr.qrType === "Check-Out"
                           ? "bg-[#FFF8E7] text-[#B7791F]"
                           : "bg-slate-100 text-slate-600"
@@ -1206,7 +1292,7 @@ export function QRAttendanceSection({
                       {qr.qrType || "Auto"}
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-semibold ${
                         qr.active
                           ? "bg-[#E8F5E9] text-[#22543D]"
                           : "bg-[#FEE8E6] text-[#C53030]"
@@ -1222,39 +1308,44 @@ export function QRAttendanceSection({
                   companyName={state.settings.companyName}
                   companyLogo={state.settings.companyLogo}
                   label={qr.label}
+                  qrType={qr.qrType || "Auto"}
+                  officeName={qr.officeName}
+                  workStartTime={qr.workStartTime || "08:00"}
+                  workEndTime={qr.workEndTime || "17:00"}
+                  radiusKm={qr.radiusKm}
                 />
 
-                <div>
-                  <p className="text-xs font-bold text-slate-800">{qr.label}</p>
+                <div className="w-full bg-[#F5F7FB] rounded-lg px-3 py-2 text-xs space-y-0.5">
+                  <p className="font-bold text-slate-900">{qr.label}</p>
                   <p className="text-[11px] text-slate-500">
-                    {qr.officeName} · In {qr.workStartTime || "08:00"} / Out{" "}
-                    {qr.workEndTime || "17:00"}
+                    {qr.officeName} · {qr.workStartTime || "08:00"}–
+                    {qr.workEndTime || "17:00"} · {qr.radiusKm} km
                   </p>
-                  <p className="text-[11px] font-semibold text-[#1E50A2] mt-1">
+                  <p className="text-[11px] font-semibold text-[#1E50A2]">
                     {qr.scannedBy.length} scans recorded
                   </p>
                 </div>
 
-                <div className="w-full flex items-center gap-2 pt-2 border-t border-slate-100 text-xs">
+                <div className="w-full flex items-center gap-2 pt-1 text-xs">
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="flex-1 py-1.5 rounded-lg bg-[#EBF2FF] text-[#1E50A2] font-semibold flex items-center justify-center gap-1 cursor-pointer"
+                    className="flex-1 py-2 rounded-lg bg-[#0C2D6B] hover:bg-[#1E50A2] text-white font-medium flex items-center justify-center gap-1.5 cursor-pointer transition"
                   >
                     <Printer className="w-3.5 h-3.5" />
-                    {isKh ? "បោះពុម្ពបិតជញ្ជាំង" : "Print Wall Poster"}
+                    {isKh ? "បោះពុម្ព" : "Print"}
                   </button>
                   <button
                     type="button"
                     onClick={() => dispatch({ type: "TOGGLE_QR", id: qr.id })}
-                    className="px-2.5 py-1.5 rounded-lg bg-[#F5F7FB] border border-[#E2E8F0] font-semibold cursor-pointer"
+                    className="px-3 py-2 rounded-lg bg-[#F5F7FB] hover:bg-slate-200/70 border border-[#E2E8F0] text-slate-700 font-medium cursor-pointer transition"
                   >
                     {qr.active ? "Disable" : "Enable"}
                   </button>
                   <button
                     type="button"
                     onClick={() => dispatch({ type: "DELETE_QR", id: qr.id })}
-                    className="p-1.5 rounded-lg hover:bg-[#FEE8E6] text-slate-400 hover:text-[#C53030] cursor-pointer"
+                    className="p-2 rounded-lg bg-[#FEE8E6] hover:opacity-80 text-[#C53030] cursor-pointer transition"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

@@ -974,6 +974,20 @@
   ],
   "activities": [
     {
+      "id": "ACT-1798441164669-agm8",
+      "actor": "HR Admin",
+      "action": "Saved System Settings",
+      "time": "01:59 PM",
+      "category": "settings"
+    },
+    {
+      "id": "ACT-1798441149169-1sy5",
+      "actor": "HR Admin",
+      "action": "Saved System Settings",
+      "time": "01:59 PM",
+      "category": "settings"
+    },
+    {
       "id": "ACT-1798440861870-n9is",
       "actor": "HR Admin",
       "action": "Saved System Settings",
@@ -1166,20 +1180,6 @@
       "id": "ACT-1798300007377-dpl1",
       "actor": "HR Admin",
       "action": "Applied Normal User Day-Off schedule to AMRA KUN",
-      "time": "10:46 PM",
-      "category": "attendance"
-    },
-    {
-      "id": "ACT-1798299992454-n32y",
-      "actor": "HR Admin",
-      "action": "Set AMRA KUN 2026-12-14 to DayOff",
-      "time": "10:46 PM",
-      "category": "attendance"
-    },
-    {
-      "id": "ACT-1798299992097-qb1z",
-      "actor": "HR Admin",
-      "action": "Set AMRA KUN 2026-12-15 to DayOff",
       "time": "10:46 PM",
       "category": "attendance"
     }
