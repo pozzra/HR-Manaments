@@ -84,13 +84,13 @@ fun HomeScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             CompanyLogoImage(
-                                logoUrl = state.companyLogo,
+                                logoUrl = state.companyLogo ?: home?.company?.logo,
                                 size = 28.dp,
                                 cornerRadius = 8.dp,
                                 elevation = 2.dp
                             )
                             Text(
-                                text = home?.company?.name ?: state.companyName,
+                                text = state.companyName.ifBlank { home?.company?.name ?: "HR Management" },
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp

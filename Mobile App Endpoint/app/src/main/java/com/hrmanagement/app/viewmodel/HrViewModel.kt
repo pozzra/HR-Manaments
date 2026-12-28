@@ -127,6 +127,8 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
                     if (data.ok) {
                         _uiState.update {
                             it.copy(
+                                companyName = data.companyName.ifBlank { it.companyName },
+                                companyLogo = data.companyLogo ?: it.companyLogo,
                                 maintenanceMode = data.maintenanceMode,
                                 maintenanceMessage = data.maintenanceMessage,
                                 mobileAppUpdate = data.mobileApp ?: it.mobileAppUpdate
@@ -232,9 +234,13 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
                 HrUiState(
                     isLoggedIn = false,
                     language = it.language,
+                    themeMode = it.themeMode,
+                    companyName = it.companyName,
+                    companyLogo = it.companyLogo,
                     toastMessage = "Signed out"
                 )
             }
+            refreshCompanyStatus()
         }
     }
 
