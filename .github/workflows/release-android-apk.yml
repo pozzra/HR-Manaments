@@ -31,6 +31,19 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      - name: Cache persistent signing keystore (fallback when no secret)
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: hr-android-signing-keystore-v1
+
+      - name: Prepare Release Keystore (if configured in Secrets)
+        run: |
+          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "${{ github.workspace }}/release.jks"
+            echo "RELEASE_STORE_FILE=${{ github.workspace }}/release.jks" >> "$GITHUB_ENV"
+          fi
+
       - name: Read app versionName
         id: app_version
         run: |
@@ -38,14 +51,18 @@ jobs:
           if [ -z "$VERSION" ]; then VERSION="1.0.0"; fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Build Android APK
+      - name: Build Shrunk Release APK
         working-directory: Mobile App Endpoint
-        run: gradle assembleDebug --no-daemon
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: gradle assembleRelease --no-daemon
 
       - name: Prepare APK artifact
         run: |
           VERSION="${{ steps.app_version.outputs.version }}"
-          cp "Mobile App Endpoint/app/build/outputs/apk/debug/app-debug.apk" "HR-Management-v${VERSION}.apk"
+          cp "Mobile App Endpoint/app/build/outputs/apk/release/app-release.apk" "HR-Management-v${VERSION}.apk"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
