@@ -37,16 +37,17 @@ export async function POST(request: Request) {
       );
     }
 
-    // Keep the documented built-in admin login consistent with the web app,
-    // even when a seeded admin account already exists in the database.
-    const isBuiltInAdminLogin =
-      (identifier === "admin@company.com" || identifier === "admin") &&
-      password === "admin123";
+    // Match the built-in admin account ("admin" or "admin@company.com") or any user
+    const isAdminIdentifier =
+      identifier === "admin@company.com" || identifier === "admin";
 
-    // Match the same identifiers the admin web login accepts: full email,
-    // username/full name, or the email local part (e.g. "kunamra").
-    let user = isBuiltInAdminLogin
-      ? db.users.find((u) => u.roleId === "ROLE-ADMIN")
+    let user = isAdminIdentifier
+      ? db.users.find(
+          (u) =>
+            u.id === "USR-ADMIN" ||
+            (u.email || "").trim().toLowerCase() === "admin@company.com" ||
+            u.roleId === "ROLE-ADMIN"
+        )
       : db.users.find((u) => {
           const email = (u.email || "").trim().toLowerCase();
           const name = (u.name || "").trim().toLowerCase();
@@ -57,50 +58,40 @@ export async function POST(request: Request) {
           );
         });
 
-    if (isBuiltInAdminLogin) {
-      user =
-        db.users.find((u) => u.id === "USR-ADMIN") ||
-        db.users.find(
-          (u) =>
-            u.roleId === "ROLE-ADMIN" &&
-            (u.email || "").trim().toLowerCase() === "admin@company.com"
-        );
-      if (!user) {
-        user = {
-          id: "USR-ADMIN",
-          name: "ADMIN",
-          email: "admin@company.com",
-          password: "admin123",
-          role: "HR Controller Admin",
-          roleId: "ROLE-ADMIN",
-          department: "HR",
-          status: "Active",
-          initials: "AD",
-          lastMobileLogin: "Just now",
-          todayAttendance: "Present",
-          leaveQuotas: {
-            annualTotal: 18,
-            annualUsed: 0,
-            specialTotal: 7,
-            specialUsed: 0,
-            unpaidTotal: 6,
-            unpaidUsed: 0,
-            sickDays: 0,
-          },
-        };
-        db.users = [user, ...db.users];
-      } else {
-        user.name = "ADMIN";
-        user.initials = "AD";
-      }
+    if (isAdminIdentifier && !user && password === "admin123") {
+      user = {
+        id: "USR-ADMIN",
+        name: "ADMIN",
+        email: "admin@company.com",
+        password: "admin123",
+        role: "HR Controller Admin",
+        roleId: "ROLE-ADMIN",
+        department: "HR",
+        status: "Active",
+        initials: "AD",
+        lastMobileLogin: "Just now",
+        todayAttendance: "Present",
+        leaveQuotas: {
+          annualTotal: 18,
+          annualUsed: 0,
+          specialTotal: 7,
+          specialUsed: 0,
+          unpaidTotal: 6,
+          unpaidUsed: 0,
+          sickDays: 0,
+        },
+      };
+      db.users = [user, ...db.users];
     }
 
     if (!user) {
       return jsonError("Invalid credentials", 401);
     }
 
-    const expectedPassword = (user.password || "123456").trim();
-    if (!isBuiltInAdminLogin && password !== expectedPassword) {
+    const expectedPassword = (
+      user.password || (isAdminIdentifier ? "admin123" : "123456")
+    ).trim();
+    if (password !== expectedPassword) {
       return jsonError("Invalid credentials", 401);
     }
 

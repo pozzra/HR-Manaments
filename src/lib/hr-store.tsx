@@ -99,7 +99,7 @@ type Action =
   }
   | { type: "UPDATE_USER"; id: string; patch: Partial<EmployeeUser> }
   | { type: "DELETE_USER"; id: string }
-  | { type: "RESET_PASSWORD"; id: string }
+  | { type: "RESET_PASSWORD"; id: string; newPassword?: string }
   | { type: "FORCE_LOGOUT"; id: string }
   | { type: "SET_USER_ATTENDANCE"; id: string; status: DayStatus }
   | {
@@ -302,9 +302,15 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
 
     case "RESET_PASSWORD": {
       const target = state.users.find((u) => u.id === action.id);
+      const nextPwd = (action.newPassword || "").trim() || "123456";
       return withActivity(
-        state,
-        `Reset mobile password for ${target?.name || action.id}`,
+        {
+          ...state,
+          users: state.users.map((u) =>
+            u.id === action.id ? { ...u, password: nextPwd } : u
+          ),
+        },
+        `Reset password for ${target?.name || action.id}`,
         "security"
       );
     }
@@ -1448,16 +1454,47 @@ export function HRStoreProvider({ children }: { children: React.ReactNode }) {
       };
     }
 
-    // Built-in HR Controller Admin account
+    // Built-in HR Controller Admin account (editable & password-resettable in Users Management)
+    const builtInAdminUser = state.users.find(
+      (u) =>
+        u.id === "USR-ADMIN" ||
+        u.email.toLowerCase() === "admin@company.com"
+    );
+    const expectedAdminPwd = (builtInAdminUser?.password || "admin123").trim();
     if (
       (cleanId === "admin@company.com" || cleanId === "admin") &&
-      password === "admin123"
+      password === expectedAdminPwd
     ) {
+      if (!builtInAdminUser) {
+        dispatch({
+          type: "ADD_USER",
+          user: {
+            name: "ADMIN",
+            email: "admin@company.com",
+            password: expectedAdminPwd,
+            role: "HR Controller Admin",
+            roleId: "ROLE-ADMIN",
+            department: "HR",
+            status: "Active",
+            initials: "AD",
+            leaveQuotas: {
+              annualTotal: 18,
+              annualUsed: 0,
+              specialTotal: 7,
+              specialUsed: 0,
+              unpaidTotal: 6,
+              unpaidUsed: 0,
+              sickDays: 0,
+            },
+          },
+        });
+      }
       const nextAuth: AdminAuth = {
         loggedIn: true,
-        adminName: "ADMIN",
-        adminEmail: "admin@company.com",
-        roleId: "ROLE-ADMIN",
+        userId: builtInAdminUser?.id || "USR-ADMIN",
+        adminName: builtInAdminUser?.name || "ADMIN",
+        adminEmail: builtInAdminUser?.email || "admin@company.com",
+        roleId: builtInAdminUser?.roleId || "ROLE-ADMIN",
       };
       setAuth(nextAuth);
       try {

@@ -79,6 +79,9 @@ export function EmployeesSection({
     message: string;
     action: () => void;
   }>({ open: false, title: "", message: "", action: () => {} });
+  const [resetPwdUser, setResetPwdUser] = useState<EmployeeUser | null>(null);
+  const [newPwd, setNewPwd] = useState("");
+  const [confirmPwd, setConfirmPwd] = useState("");
 
   const departments = Array.from(new Set(state.users.map((u) => u.department)));
 
@@ -128,6 +131,7 @@ export function EmployeesSection({
     setAddress(u.address || "");
     setRole(u.role);
     setRoleId(u.roleId || "ROLE-USER");
+    setTempPassword("");
     setDepartment(u.department);
     setStatus(u.status);
     setAnnualTotal(u.leaveQuotas.annualTotal);
@@ -168,6 +172,7 @@ export function EmployeesSection({
         patch: {
           name: name.trim(),
           email: email.trim(),
+          ...(tempPassword.trim() ? { password: tempPassword.trim() } : {}),
           avatarUrl: avatarUrl || undefined,
           phone: phone.trim() || undefined,
           gender,
@@ -361,18 +366,11 @@ export function EmployeesSection({
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
-                        setConfirmState({
-                          open: true,
-                          title: t.users.resetPwd,
-                          message: `Send password reset instructions to ${u.email}?`,
-                          action: () => {
-                            dispatch({ type: "RESET_PASSWORD", id: u.id });
-                            onNotify(`Password reset sent to ${u.email}`);
-                            setConfirmState((p) => ({ ...p, open: false }));
-                          },
-                        })
-                      }
+                      onClick={() => {
+                        setResetPwdUser(u);
+                        setNewPwd("");
+                        setConfirmPwd("");
+                      }}
                       title={t.users.resetPwd}
                       className="p-1.5 rounded-lg hover:bg-[#FFF8E7] text-[#B7791F] cursor-pointer"
                     >
@@ -607,19 +605,24 @@ export function EmployeesSection({
                   <option value="Inactive">{t.common.inactive}</option>
                 </select>
               </label>
-              {!editingUser && (
-                <label className="space-y-1">
-                  <span className="font-semibold text-slate-600">
-                    Temporary Password
-                  </span>
-                  <input
-                    type="text"
-                    value={tempPassword}
-                    onChange={(e) => setTempPassword(e.target.value)}
-                    className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2 font-mono"
-                  />
-                </label>
-              )}
+              <label className="space-y-1">
+                <span className="font-semibold text-slate-600">
+                  {editingUser
+                    ? state.language === "KH"
+                      ? "ពាក្យសម្ងាត់ថ្មី (ទុកទទេបើមិនប្តូរ)"
+                      : "New Password (optional)"
+                    : state.language === "KH"
+                    ? "ពាក្យសម្ងាត់បណ្តោះអាសន្ន"
+                    : "Temporary Password"}
+                </span>
+                <input
+                  type="text"
+                  value={tempPassword}
+                  placeholder={editingUser ? "••••••••" : "Temp@2026"}
+                  onChange={(e) => setTempPassword(e.target.value)}
+                  className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2 font-mono"
+                />
+              </label>
             </div>
 
             <div className="grid grid-cols-3 gap-3 text-xs pt-2 border-t border-slate-100">
@@ -775,6 +778,112 @@ export function EmployeesSection({
                 className="px-4 py-2 rounded-xl bg-[#0C2D6B] text-white text-xs font-semibold cursor-pointer"
               >
                 Edit Profile
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {resetPwdUser && (
+        <div
+          onClick={() => setResetPwdUser(null)}
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl border border-[#E2E8F0] animate-modal-in"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-[#0C2D6B]">
+                  {t.users.resetPwd}
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  {resetPwdUser.name} ({resetPwdUser.email})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setResetPwdUser(null)}
+                className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <label className="block space-y-1">
+                <span className="font-semibold text-slate-600">
+                  {state.language === "KH" ? "ពាក្យសម្ងាត់ថ្មី" : "New Password"}
+                </span>
+                <input
+                  type="password"
+                  value={newPwd}
+                  onChange={(e) => setNewPwd(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2 font-mono"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="font-semibold text-slate-600">
+                  {state.language === "KH"
+                    ? "បញ្ជាក់ពាក្យសម្ងាត់ថ្មី"
+                    : "Confirm New Password"}
+                </span>
+                <input
+                  type="password"
+                  value={confirmPwd}
+                  onChange={(e) => setConfirmPwd(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2 font-mono"
+                />
+              </label>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 text-xs">
+              <button
+                type="button"
+                onClick={() => setResetPwdUser(null)}
+                className="px-4 py-2 rounded-xl border border-[#E2E8F0] font-semibold cursor-pointer"
+              >
+                {t.common.cancel}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!newPwd.trim()) {
+                    onNotify(
+                      state.language === "KH"
+                        ? "សូមបញ្ចូលពាក្យសម្ងាត់ថ្មី"
+                        : "Please enter a new password",
+                      "error"
+                    );
+                    return;
+                  }
+                  if (confirmPwd && newPwd.trim() !== confirmPwd.trim()) {
+                    onNotify(
+                      state.language === "KH"
+                        ? "ពាក្យសម្ងាត់មិនដូចគ្នាទេ"
+                        : "Passwords do not match",
+                      "error"
+                    );
+                    return;
+                  }
+                  dispatch({
+                    type: "RESET_PASSWORD",
+                    id: resetPwdUser.id,
+                    newPassword: newPwd.trim(),
+                  });
+                  onNotify(
+                    state.language === "KH"
+                      ? `បានប្តូរពាក្យសម្ងាត់ថ្មីសម្រាប់ ${resetPwdUser.name}`
+                      : `Password updated for ${resetPwdUser.name}`
+                  );
+                  setResetPwdUser(null);
+                }}
+                className="px-4 py-2 rounded-xl bg-[#0C2D6B] hover:bg-[#1E50A2] text-white font-semibold cursor-pointer"
+              >
+                {state.language === "KH" ? "រក្សាទុកពាក្យសម្ងាត់" : "Save New Password"}
               </button>
             </div>
           </div>
