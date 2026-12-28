@@ -28,7 +28,8 @@ export async function POST(request: Request) {
     const db = await readDatabase();
     if (db.settings.maintenanceMode) {
       return jsonError(
-        "System is currently in maintenance mode. Please try again later.",
+        db.settings.maintenanceMessage ||
+          "System is currently in maintenance mode. Please try again later.",
         503
       );
     }

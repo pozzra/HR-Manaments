@@ -2565,7 +2565,7 @@ export function HelpDeskSection({
                 }
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
-                className="flex-1 bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs"
+                className="flex-1 min-w-0 bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs"
               />
               <button
                 type="button"
@@ -2584,7 +2584,7 @@ export function HelpDeskSection({
                   setReplyVoiceUrl(undefined);
                   onNotify("Reply sent & notification pushed");
                 }}
-                className="px-4 py-2 rounded-xl bg-[#0C2D6B] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#0C2D6B] hover:bg-[#1E50A2] text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer transition-colors"
               >
                 <Send className="w-3.5 h-3.5" /> {t.helpdesk.sendReply}
               </button>

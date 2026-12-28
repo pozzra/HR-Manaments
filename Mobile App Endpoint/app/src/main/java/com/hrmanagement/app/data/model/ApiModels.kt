@@ -67,17 +67,30 @@ data class MobileSettings(
     val pushNotificationsEnabled: Boolean = true
 )
 
+data class MobileAppUpdateInfo(
+    val latestVersion: String = "1.0.0",
+    val minVersion: String = "1.0.0",
+    val forceUpdate: Boolean = false,
+    val updateUrl: String = "",
+    val releaseNotes: String = ""
+)
+
 data class CompanyInfo(
     val name: String = "HR Management",
     val logo: String? = null,
     val supportEmail: String = "",
-    val maintenanceMode: Boolean = false
+    val maintenanceMode: Boolean = false,
+    val maintenanceMessage: String = ""
 )
 
 data class CompanyBrandingResponse(
     val ok: Boolean = false,
     val companyName: String = "HR Management",
-    val companyLogo: String? = null
+    val companyLogo: String? = null,
+    val supportEmail: String = "",
+    val maintenanceMode: Boolean = false,
+    val maintenanceMessage: String = "",
+    val mobileApp: MobileAppUpdateInfo? = null
 )
 
 data class GeofenceConfig(
@@ -116,6 +129,7 @@ data class HomeResponse(
     val user: MobileUser? = null,
     val role: SystemRole? = null,
     val company: CompanyInfo? = null,
+    val mobileApp: MobileAppUpdateInfo? = null,
     val geofence: GeofenceConfig? = null,
     val summary: HomeSummary? = null,
     val recentQrLogs: List<QRScanRecord> = emptyList()

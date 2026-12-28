@@ -46,7 +46,17 @@ export async function GET(request: Request) {
         name: db.settings.companyName,
         logo: db.settings.companyLogo || null,
         supportEmail: db.settings.supportEmail,
-        maintenanceMode: db.settings.maintenanceMode,
+        maintenanceMode: Boolean(db.settings.maintenanceMode),
+        maintenanceMessage:
+          db.settings.maintenanceMessage ||
+          "System is currently under scheduled maintenance. Please try again shortly.",
+      },
+      mobileApp: {
+        latestVersion: db.settings.mobileAppVersion || "1.0.0",
+        minVersion: db.settings.mobileMinVersion || "1.0.0",
+        forceUpdate: Boolean(db.settings.mobileForceUpdate),
+        updateUrl: db.settings.mobileUpdateUrl || "",
+        releaseNotes: db.settings.mobileReleaseNotes || "",
       },
       geofence: {
         ...db.geofence,

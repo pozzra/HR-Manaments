@@ -238,6 +238,12 @@ export interface SystemSettings {
   pushNotificationsEnabled: boolean;
   requireGeofenceClockIn: boolean;
   maintenanceMode: boolean;
+  maintenanceMessage?: string;
+  mobileAppVersion?: string;
+  mobileMinVersion?: string;
+  mobileForceUpdate?: boolean;
+  mobileUpdateUrl?: string;
+  mobileReleaseNotes?: string;
   companyName: string;
   companyLogo?: string;
   supportEmail: string;
@@ -787,6 +793,13 @@ export const DEFAULT_HR_STATE: HRAdminState = {
     pushNotificationsEnabled: true,
     requireGeofenceClockIn: true,
     maintenanceMode: false,
+    maintenanceMessage:
+      "System is currently under scheduled maintenance. Please try again shortly.",
+    mobileAppVersion: "1.0.0",
+    mobileMinVersion: "1.0.0",
+    mobileForceUpdate: false,
+    mobileUpdateUrl: "",
+    mobileReleaseNotes: "",
     companyName: "HR Management Corp",
     supportEmail: "it-support@company.com",
   },

@@ -14,6 +14,8 @@ import {
   Moon,
   Monitor,
   Camera,
+  Wrench,
+  DownloadCloud,
 } from "lucide-react";
 import {
   useHRStore,
@@ -426,8 +428,18 @@ export function SystemSettingsSection({
 
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-2xl p-6 border border-[#E2E8F0] shadow-xs space-y-5 max-w-2xl">
-      <h2 className="text-sm font-bold text-[#0C2D6B]">{t.settings.title}</h2>
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+      <div className="xl:col-span-7 bg-white rounded-2xl p-6 border border-[#E2E8F0] shadow-xs space-y-5">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-bold text-[#0C2D6B]">{t.settings.title}</h2>
+          <p className="text-[11px] text-slate-500 mt-0.5">
+            {isKh
+              ? "គ្រប់គ្រងព័ត៌មានក្រុមហ៊ុន រូបរាង ភាសា និងការកំណត់ទូទៅ"
+              : "Manage branding, appearance, language, and general policies"}
+          </p>
+        </div>
+      </div>
 
       {/* Company Logo Upload */}
       <div className="flex items-center gap-4 p-3.5 rounded-xl bg-[#F5F7FB] border border-[#E2E8F0]">
@@ -615,28 +627,6 @@ export function SystemSettingsSection({
             {draft.requireGeofenceClockIn ? "ON" : "OFF"}
           </button>
         </div>
-
-        <div className="py-3 flex items-center justify-between">
-          <div>
-            <p className="font-bold text-slate-800">Maintenance Mode</p>
-            <p className="text-slate-500">
-              Temporarily pause mobile app logins
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() =>
-              setDraft({ ...draft, maintenanceMode: !draft.maintenanceMode })
-            }
-            className={`px-4 py-1.5 rounded-xl font-semibold cursor-pointer ${
-              draft.maintenanceMode
-                ? "bg-[#FEE8E6] text-[#C53030]"
-                : "bg-slate-200 text-slate-600"
-            }`}
-          >
-            {draft.maintenanceMode ? "ON" : "OFF"}
-          </button>
-        </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
@@ -652,12 +642,215 @@ export function SystemSettingsSection({
           type="button"
           onClick={() => {
             dispatch({ type: "SAVE_SETTINGS", settings: draft });
-            onNotify("System settings saved");
+            onNotify(isKh ? "បានរក្សាទុកការកំណត់ប្រព័ន្ធ" : "System settings saved");
           }}
-          className="px-5 py-2 rounded-xl bg-[#0C2D6B] hover:bg-[#1E50A2] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+          className="px-5 py-2 rounded-xl bg-[#0C2D6B] hover:bg-[#1E50A2] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
         >
           <Save className="w-3.5 h-3.5" /> {t.settings.saveSettings}
         </button>
+      </div>
+      </div>
+
+      {/* RIGHT COLUMN: MOBILE APP MAINTENANCE & VERSION UPDATE CONTROL */}
+      <div className="xl:col-span-5 space-y-6">
+        {/* Mobile App Maintenance Card */}
+        <div className="bg-white rounded-2xl p-6 border border-[#E2E8F0] shadow-xs space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-[#FFF8E7] text-[#B7791F] flex items-center justify-center shrink-0">
+                <Wrench className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-[#0C2D6B]">
+                  {isKh ? "ការថែទាំកម្មវិធីទូរស័ព្ទ (Maintenance)" : "Mobile App Maintenance"}
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  {isKh
+                    ? "បិទដំណើរការកម្មវិធីទូរស័ព្ទបណ្តោះអាសន្នពេលកែសម្រួលប្រព័ន្ធ"
+                    : "Pause mobile app access & display a maintenance notice"}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const next = { ...draft, maintenanceMode: !draft.maintenanceMode };
+                setDraft(next);
+                dispatch({ type: "SAVE_SETTINGS", settings: next });
+                onNotify(
+                  next.maintenanceMode
+                    ? isKh
+                      ? "បានបើកការថែទាំកម្មវិធីទូរស័ព្ទ"
+                      : "Mobile maintenance mode enabled"
+                    : isKh
+                    ? "បានបិទការថែទាំកម្មវិធីទូរស័ព្ទ"
+                    : "Mobile maintenance mode disabled"
+                );
+              }}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 cursor-pointer transition-colors ${
+                draft.maintenanceMode
+                  ? "bg-[#FEE8E6] text-[#C53030]"
+                  : "bg-[#E8F5E9] text-[#22543D]"
+              }`}
+            >
+              {draft.maintenanceMode
+                ? isKh
+                  ? "កំពុងថែទាំ (ON)"
+                  : "MAINTENANCE ON"
+                : isKh
+                ? "ដំណើរការធម្មតា (OFF)"
+                : "LIVE (OFF)"}
+            </button>
+          </div>
+
+          <label className="block space-y-1.5 text-xs">
+            <span className="font-semibold text-slate-600">
+              {isKh ? "សារជូនដំណឹងពេលថែទាំ (Maintenance Message)" : "Maintenance Notice Message"}
+            </span>
+            <textarea
+              rows={2}
+              value={draft.maintenanceMessage || ""}
+              onChange={(e) =>
+                setDraft({ ...draft, maintenanceMessage: e.target.value })
+              }
+              placeholder="System is currently under scheduled maintenance. Please try again shortly."
+              className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs resize-none"
+            />
+          </label>
+        </div>
+
+        {/* Mobile App New Version Update Card */}
+        <div className="bg-white rounded-2xl p-6 border border-[#E2E8F0] shadow-xs space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-[#EBF2FF] text-[#1E50A2] flex items-center justify-center shrink-0">
+                <DownloadCloud className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-[#0C2D6B]">
+                  {isKh ? "អាប់ដេតកំណែថ្មី Mobile App" : "Mobile App Version & Update"}
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  {isKh
+                    ? "កំណត់កំណែថ្មី (Version) និងតំណទាញយក APK សម្រាប់ Android"
+                    : "Publish new Android app versions, release notes & force-update"}
+                </p>
+              </div>
+            </div>
+            <span className="px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-[#EBF2FF] text-[#1E50A2] shrink-0">
+              v{draft.mobileAppVersion || "1.0.0"}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <label className="space-y-1">
+              <span className="font-semibold text-slate-600">
+                {isKh ? "កំណែថ្មីបំផុត (Latest Version)" : "Latest Version"}
+              </span>
+              <input
+                type="text"
+                value={draft.mobileAppVersion || ""}
+                onChange={(e) =>
+                  setDraft({ ...draft, mobileAppVersion: e.target.value })
+                }
+                placeholder="1.0.1"
+                className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="font-semibold text-slate-600">
+                {isKh ? "កំណែអប្បបរមា (Min Version)" : "Min Required Version"}
+              </span>
+              <input
+                type="text"
+                value={draft.mobileMinVersion || ""}
+                onChange={(e) =>
+                  setDraft({ ...draft, mobileMinVersion: e.target.value })
+                }
+                placeholder="1.0.0"
+                className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2"
+              />
+            </label>
+          </div>
+
+          <label className="block space-y-1 text-xs">
+            <span className="font-semibold text-slate-600">
+              {isKh ? "តំណទាញយក APK / Play Store URL" : "APK / Store Update URL"}
+            </span>
+            <input
+              type="url"
+              value={draft.mobileUpdateUrl || ""}
+              onChange={(e) =>
+                setDraft({ ...draft, mobileUpdateUrl: e.target.value })
+              }
+              placeholder="https://hr-manaments.vercel.app/downloads/hr-app-v1.0.1.apk"
+              className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs"
+            />
+          </label>
+
+          <label className="block space-y-1 text-xs">
+            <span className="font-semibold text-slate-600">
+              {isKh ? "ព័ត៌មានកំណែថ្មី (Release Notes)" : "Release Notes / What's New"}
+            </span>
+            <textarea
+              rows={2}
+              value={draft.mobileReleaseNotes || ""}
+              onChange={(e) =>
+                setDraft({ ...draft, mobileReleaseNotes: e.target.value })
+              }
+              placeholder="Bug fixes, faster QR check-in, and UI improvements."
+              className="w-full bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs resize-none"
+            />
+          </label>
+
+          <div className="flex items-center justify-between pt-1 text-xs">
+            <div>
+              <p className="font-bold text-slate-800">
+                {isKh ? "បង្ខំឲ្យអាប់ដេត (Force Update)" : "Force Update Required"}
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {isKh
+                  ? "តម្រូវឲ្យអ្នកប្រើប្រាស់អាប់ដេតមុនពេលប្រើបន្ត"
+                  : "Block older versions until updated"}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                setDraft({
+                  ...draft,
+                  mobileForceUpdate: !draft.mobileForceUpdate,
+                })
+              }
+              className={`px-3.5 py-1.5 rounded-xl font-semibold cursor-pointer ${
+                draft.mobileForceUpdate
+                  ? "bg-[#FEE8E6] text-[#C53030]"
+                  : "bg-slate-200 text-slate-600"
+              }`}
+            >
+              {draft.mobileForceUpdate ? "ON" : "OFF"}
+            </button>
+          </div>
+
+          <div className="pt-2 border-t border-slate-100 flex justify-end">
+            <button
+              type="button"
+              onClick={() => {
+                dispatch({ type: "SAVE_SETTINGS", settings: draft });
+                onNotify(
+                  isKh
+                    ? "បានរក្សាទុកការកំណត់ Mobile App"
+                    : "Mobile app version & maintenance saved"
+                );
+              }}
+              className="w-full sm:w-auto px-5 py-2 rounded-xl bg-[#0C2D6B] hover:bg-[#1E50A2] text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <Save className="w-3.5 h-3.5" />
+              {isKh ? "រក្សាទុកការកំណត់ Mobile" : "Save Mobile App Config"}
+            </button>
+          </div>
+        </div>
+      </div>
       </div>
 
       <ConfirmModal
@@ -674,7 +867,6 @@ export function SystemSettingsSection({
         }}
         onCancel={() => setConfirmReset(false)}
       />
-      </div>
 
       {canViewApiGateway && <ApiGatewayPanel onNotify={onNotify} />}
     </div>

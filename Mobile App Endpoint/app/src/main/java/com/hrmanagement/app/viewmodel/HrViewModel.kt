@@ -24,6 +24,10 @@ data class HrUiState(
     val themeMode: String = "system",
     val companyName: String = "HR Management",
     val companyLogo: String? = null,
+    val maintenanceMode: Boolean = false,
+    val maintenanceMessage: String = "",
+    val mobileAppUpdate: MobileAppUpdateInfo? = null,
+    val dismissedUpdateVersion: String? = null,
     val toastMessage: String? = null,
     val isErrorToast: Boolean = false,
     val home: HomeResponse? = null,
@@ -68,7 +72,7 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
             val token = tokenStore.getToken()
             tokenStore.clearLegacyBaseUrl()
             _uiState.update { it.copy(isLoggedIn = !token.isNullOrBlank()) }
-            repository.getCompanyBranding()
+            refreshCompanyStatus()
             if (!token.isNullOrBlank()) {
                 refreshAll()
             }
@@ -106,11 +110,31 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
                 if (_uiState.value.isLoggedIn && !_uiState.value.isLoading) {
                     refreshAll()
                 } else if (!_uiState.value.isLoggedIn) {
-                    try {
-                        repository.getCompanyBranding()
-                    } catch (_: Exception) {}
+                    refreshCompanyStatus()
                 }
             }
+        }
+    }
+
+    fun dismissUpdateDialog(version: String) {
+        _uiState.update { it.copy(dismissedUpdateVersion = version) }
+    }
+
+    fun refreshCompanyStatus() {
+        viewModelScope.launch {
+            try {
+                repository.getCompanyBranding().onSuccess { data ->
+                    if (data.ok) {
+                        _uiState.update {
+                            it.copy(
+                                maintenanceMode = data.maintenanceMode,
+                                maintenanceMessage = data.maintenanceMessage,
+                                mobileAppUpdate = data.mobileApp ?: it.mobileAppUpdate
+                            )
+                        }
+                    }
+                }
+            } catch (_: Exception) {}
         }
     }
 
@@ -246,6 +270,10 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
                             home = homeRes ?: current.home,
                             companyName = homeRes?.company?.name ?: current.companyName,
                             companyLogo = homeRes?.company?.logo ?: current.companyLogo,
+                            maintenanceMode = homeRes?.company?.maintenanceMode ?: current.maintenanceMode,
+                            maintenanceMessage = homeRes?.company?.maintenanceMessage?.takeIf { it.isNotBlank() }
+                                ?: current.maintenanceMessage,
+                            mobileAppUpdate = homeRes?.mobileApp ?: current.mobileAppUpdate,
                             attendance = attRes ?: current.attendance,
                             leave = leaveRes ?: current.leave,
                             tickets = ticketRes ?: current.tickets,

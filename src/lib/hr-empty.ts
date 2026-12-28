@@ -26,6 +26,13 @@ export const EMPTY_HR_STATE: HRAdminState = {
     pushNotificationsEnabled: true,
     requireGeofenceClockIn: true,
     maintenanceMode: false,
+    maintenanceMessage:
+      "System is currently under scheduled maintenance. Please try again shortly.",
+    mobileAppVersion: "1.0.0",
+    mobileMinVersion: "1.0.0",
+    mobileForceUpdate: false,
+    mobileUpdateUrl: "",
+    mobileReleaseNotes: "",
     companyName: "HR Management Corp",
     supportEmail: "support@company.com",
   },

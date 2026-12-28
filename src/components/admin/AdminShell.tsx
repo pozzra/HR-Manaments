@@ -674,7 +674,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     <Link
                       href="/settings"
                       onClick={() => setShowProfileMenu(false)}
-                      className="block px-3 py-2 rounded-lg hover:bg-[#F5F7FB] font-medium"
+                      className="block px-3 py-2 rounded-lg text-slate-700 hover:bg-[#F5F7FB] font-medium transition-colors"
                     >
                       {t.nav.settings}
                     </Link>
@@ -684,7 +684,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                         setShowProfileMenu(false);
                         logout();
                       }}
-                      className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#FEE8E6] text-[#C53030] font-semibold flex items-center gap-1.5 cursor-pointer"
+                      className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#FEE8E6] text-[#C53030] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
                     >
                       <LogOut className="w-3.5 h-3.5" />
                       {state.language === "KH" ? "ចាកចេញ (Logout)" : "Logout"}

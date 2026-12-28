@@ -3,6 +3,7 @@ package com.hrmanagement.app
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -39,6 +40,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -170,7 +172,14 @@ class MainActivity : ComponentActivity() {
                             }
                         ) { innerPadding ->
                             Box(modifier = Modifier.padding(innerPadding)) {
-                                if (!state.isLoggedIn) {
+                                if (state.maintenanceMode) {
+                                    MaintenanceScreen(
+                                        companyName = state.companyName,
+                                        message = state.maintenanceMessage,
+                                        isKh = state.language == "KH",
+                                        onRetry = vm::refreshCompanyStatus
+                                    )
+                                } else if (!state.isLoggedIn) {
                                     LoginScreen(
                                         state = state,
                                         onLogin = vm::login,
@@ -251,6 +260,105 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                             }
+                        }
+
+                        val currentVersion = remember {
+                            try {
+                                packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.0"
+                            } catch (_: Exception) {
+                                "1.0.0"
+                            }
+                        }
+                        val updateInfo = state.mobileAppUpdate
+                        val hasNewVersion = updateInfo != null &&
+                            compareSemanticVersions(currentVersion, updateInfo.latestVersion) < 0
+                        val mustForceUpdate = updateInfo != null && (
+                            updateInfo.forceUpdate ||
+                                compareSemanticVersions(currentVersion, updateInfo.minVersion) < 0
+                            )
+                        val showUpdateDialog = !state.maintenanceMode &&
+                            hasNewVersion &&
+                            (mustForceUpdate || state.dismissedUpdateVersion != updateInfo?.latestVersion)
+
+                        if (showUpdateDialog && updateInfo != null) {
+                            val isKh = state.language == "KH"
+                            AlertDialog(
+                                onDismissRequest = {
+                                    if (!mustForceUpdate) {
+                                        vm.dismissUpdateDialog(updateInfo.latestVersion)
+                                    }
+                                },
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.Default.SystemUpdate,
+                                        contentDescription = null,
+                                        tint = NavyPrimary,
+                                        modifier = Modifier.size(34.dp)
+                                    )
+                                },
+                                title = {
+                                    Text(
+                                        text = if (isKh) {
+                                            "មានកំណែថ្មី v${updateInfo.latestVersion}"
+                                        } else {
+                                            "Update Available (v${updateInfo.latestVersion})"
+                                        },
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                },
+                                text = {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(
+                                            text = if (isKh) {
+                                                "កំណែបច្ចុប្បន្ន: v$currentVersion • កំណែថ្មី: v${updateInfo.latestVersion}"
+                                            } else {
+                                                "Current: v$currentVersion • Latest: v${updateInfo.latestVersion}"
+                                            },
+                                            fontSize = 12.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        if (updateInfo.releaseNotes.isNotBlank()) {
+                                            Text(
+                                                text = updateInfo.releaseNotes,
+                                                fontSize = 13.sp
+                                            )
+                                        } else {
+                                            Text(
+                                                text = if (isKh) {
+                                                    "សូមអាប់ដេតកម្មវិធីដើម្បីទទួលបានមុខងារថ្មីៗ និងការកែលម្អប្រព័ន្ធ។"
+                                                } else {
+                                                    "Please update to the latest version for new features and stability improvements."
+                                                },
+                                                fontSize = 13.sp
+                                            )
+                                        }
+                                    }
+                                },
+                                confirmButton = {
+                                    Button(
+                                        onClick = {
+                                            val url = updateInfo.updateUrl.trim()
+                                            if (url.startsWith("http://") || url.startsWith("https://")) {
+                                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                            } else if (!mustForceUpdate) {
+                                                vm.dismissUpdateDialog(updateInfo.latestVersion)
+                                            }
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary)
+                                    ) {
+                                        Text(if (isKh) "អាប់ដេតឥឡូវនេះ" else "Update Now")
+                                    }
+                                },
+                                dismissButton = if (!mustForceUpdate) {
+                                    {
+                                        TextButton(
+                                            onClick = { vm.dismissUpdateDialog(updateInfo.latestVersion) }
+                                        ) {
+                                            Text(if (isKh) "ពេលក្រោយ" else "Later")
+                                        }
+                                    }
+                                } else null
+                            )
                         }
                     }
                 }
@@ -372,4 +480,95 @@ private fun FloatingBottomNavBar(
             }
         }
     }
+}
+
+@Composable
+private fun MaintenanceScreen(
+    companyName: String,
+    message: String,
+    isKh: Boolean,
+    onRetry: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            shadowElevation = 6.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = AmberBg,
+                    modifier = Modifier.size(64.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Build,
+                            contentDescription = null,
+                            tint = AmberText,
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = companyName,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AccentBlue
+                )
+                Text(
+                    text = if (isKh) "ប្រព័ន្ធកំពុងថែទាំ" else "Scheduled Maintenance",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = message.ifBlank {
+                        if (isKh) {
+                            "កម្មវិធីទូរស័ព្ទកំពុងស្ថិតក្នុងការថែទាំបណ្តោះអាសន្ន។ សូមព្យាយាមម្តងទៀតនៅពេលបន្តិចទៀត។"
+                        } else {
+                            "The mobile app is currently under scheduled maintenance. Please check back shortly."
+                        }
+                    },
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Button(
+                    onClick = onRetry,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(if (isKh) "ពិនិត្យម្តងទៀត" else "Check Again", fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}
+
+private fun compareSemanticVersions(current: String, target: String): Int {
+    val cParts = current.trim().removePrefix("v").split(".").map { it.toIntOrNull() ?: 0 }
+    val tParts = target.trim().removePrefix("v").split(".").map { it.toIntOrNull() ?: 0 }
+    val maxLen = maxOf(cParts.size, tParts.size)
+    for (i in 0 until maxLen) {
+        val c = cParts.getOrElse(i) { 0 }
+        val t = tParts.getOrElse(i) { 0 }
+        if (c != t) return c.compareTo(t)
+    }
+    return 0
 }
