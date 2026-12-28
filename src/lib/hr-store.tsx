@@ -1083,7 +1083,7 @@ export function HRStoreProvider({ children }: { children: React.ReactNode }) {
             type: "HYDRATE",
             payload: nextState,
           });
-          setDbStatus("connected");
+          setDbStatus(isFallback ? "error" : "connected");
         } else if (active) {
           setDbStatus("error");
         }
@@ -1119,12 +1119,17 @@ export function HRStoreProvider({ children }: { children: React.ReactNode }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ data: state }),
         });
-        const json = (await res.json()) as { ok: boolean };
+        const json = (await res.json()) as {
+          ok: boolean;
+          storageMode?: "neon" | "local" | "fallback";
+        };
         if (!cancelled) {
-          if (json.ok) {
+          if (json.ok && json.storageMode !== "fallback") {
             lastServerSnapshotRef.current = JSON.stringify(state);
           }
-          setDbStatus(json.ok ? "connected" : "error");
+          setDbStatus(
+            json.ok && json.storageMode !== "fallback" ? "connected" : "error"
+          );
         }
       } catch {
         if (!cancelled) setDbStatus("error");
