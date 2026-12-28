@@ -106,7 +106,7 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             while (isActive) {
-                delay(5_000L)
+                delay(30_000L)
                 if (_uiState.value.isLoggedIn && !_uiState.value.isLoading) {
                     refreshAll()
                 } else if (!_uiState.value.isLoggedIn) {

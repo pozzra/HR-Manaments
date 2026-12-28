@@ -7,7 +7,7 @@ const GITHUB_OWNER = "pozzra";
 const GITHUB_REPO = "HR-Manaments";
 
 let lastAutoSyncAt = 0;
-const AUTO_SYNC_INTERVAL_MS = 30_000;
+const AUTO_SYNC_INTERVAL_MS = 300_000;
 
 export interface GitHubMobileVersionInfo {
   version: string;

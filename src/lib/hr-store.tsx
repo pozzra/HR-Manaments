@@ -1141,7 +1141,7 @@ export function HRStoreProvider({ children }: { children: React.ReactNode }) {
     };
   }, [state]);
 
-  // Live background sync from /api/hr every 5s so mobile app changes appear without reload
+  // Live background sync from /api/hr every 30s so Neon can auto-suspend on free tier
   useEffect(() => {
     const interval = setInterval(async () => {
       if (!hydratedRef.current || document.visibilityState !== "visible") return;
@@ -1164,7 +1164,7 @@ export function HRStoreProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // ignore transient poll error
       }
-    }, 5000);
+    }, 30000);
     return () => clearInterval(interval);
   }, []);
 
