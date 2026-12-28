@@ -57,19 +57,25 @@ export async function POST(request: Request) {
           );
         });
 
-    if (isBuiltInAdminLogin && !user) {
-      user = db.users.find((u) => u.roleId === "ROLE-ADMIN");
+    if (isBuiltInAdminLogin) {
+      user =
+        db.users.find((u) => u.id === "USR-ADMIN") ||
+        db.users.find(
+          (u) =>
+            u.roleId === "ROLE-ADMIN" &&
+            (u.email || "").trim().toLowerCase() === "admin@company.com"
+        );
       if (!user) {
         user = {
           id: "USR-ADMIN",
-          name: "HR Admin",
+          name: "ADMIN",
           email: "admin@company.com",
           password: "admin123",
           role: "HR Controller Admin",
           roleId: "ROLE-ADMIN",
           department: "HR",
           status: "Active",
-          initials: "HA",
+          initials: "AD",
           lastMobileLogin: "Just now",
           todayAttendance: "Present",
           leaveQuotas: {
@@ -83,6 +89,9 @@ export async function POST(request: Request) {
           },
         };
         db.users = [user, ...db.users];
+      } else {
+        user.name = "ADMIN";
+        user.initials = "AD";
       }
     }
 

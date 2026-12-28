@@ -128,10 +128,14 @@ fun HelpDeskScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             NavyHeader(
                 title = if (isKh) "ជំនួយបច្ចេកទេស IT" else "Help Desk",
-                subtitle = "IT Support & Team Queue"
+                subtitle = if (isKh) "សំណើជំនួយ IT និងក្រុមការងារ" else "IT Support & Team Queue"
             )
 
-            val scopes = listOf("my" to "My Requests", "team" to "Team Queue", "assigned" to "Assigned")
+            val scopes = if (isKh) {
+                listOf("my" to "សំណើរបស់ខ្ញុំ", "team" to "សំណើក្រុម", "assigned" to "បានប្រគល់")
+            } else {
+                listOf("my" to "My Requests", "team" to "Team Queue", "assigned" to "Assigned")
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -171,10 +175,19 @@ fun HelpDeskScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 listOf("All", "Open", "In Progress", "Resolved").forEach { st ->
+                    val label = if (isKh) {
+                        when (st) {
+                            "All" -> "ទាំងអស់"
+                            "Open" -> "កំពុងបើក"
+                            "In Progress" -> "កំពុងដោះស្រាយ"
+                            "Resolved" -> "បានដោះស្រាយ"
+                            else -> st
+                        }
+                    } else st
                     FilterChip(
                         selected = state.ticketStatusFilter == st,
                         onClick = { onChangeFilter(state.ticketScope, st) },
-                        label = { Text(st, fontSize = 12.sp) }
+                        label = { Text(label, fontSize = 12.sp) }
                     )
                 }
             }
@@ -188,8 +201,8 @@ fun HelpDeskScreen(
                     item {
                         ProEmptyState(
                             icon = Icons.Default.SupportAgent,
-                            title = "No Support Tickets",
-                            subtitle = "Tap + below to create a new IT support ticket"
+                            title = if (isKh) "មិនមានសំណើជំនួយទេ" else "No Support Tickets",
+                            subtitle = if (isKh) "ចុច + ខាងក្រោមដើម្បីបង្កើតសំណើថ្មី" else "Tap + below to create a new IT support ticket"
                         )
                     }
                 } else {

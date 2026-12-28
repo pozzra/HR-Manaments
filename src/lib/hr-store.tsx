@@ -1431,7 +1431,7 @@ export function HRStoreProvider({ children }: { children: React.ReactNode }) {
     ) {
       const nextAuth: AdminAuth = {
         loggedIn: true,
-        adminName: "HR Controller Admin",
+        adminName: "ADMIN",
         adminEmail: "admin@company.com",
         roleId: "ROLE-ADMIN",
       };
@@ -1446,7 +1446,7 @@ export function HRStoreProvider({ children }: { children: React.ReactNode }) {
         action: "Logged in as HR Controller Admin (ROLE-ADMIN)",
         category: "security",
       });
-      detectDeviceAndRecordSession("ADMIN", "HR Controller Admin");
+      detectDeviceAndRecordSession("ADMIN", "ADMIN");
       return { ok: true };
     }
 

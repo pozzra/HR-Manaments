@@ -54,36 +54,49 @@ fun LeaveScreen(
                     HrCard {
                         ProSectionTitle(
                             title = if (isKh) "កូតាឈប់សម្រាក" else "Leave Quotas",
-                            trailingText = "${balances?.annual?.remaining ?: 0} d left"
+                            trailingText = if (isKh) "នៅសល់ ${balances?.annual?.remaining ?: 0} ថ្ងៃ" else "${balances?.annual?.remaining ?: 0} d left"
                         )
                         Spacer(Modifier.height(12.dp))
                         QuotaBarRow(
-                            label = "Annual Leave",
+                            label = if (isKh) "ច្បាប់ប្រចាំឆ្នាំ (Annual)" else "Annual Leave",
                             used = balances?.annual?.used ?: 0,
                             total = balances?.annual?.total ?: 18,
-                            barColor = AccentBlue
+                            barColor = AccentBlue,
+                            isKh = isKh
                         )
                         Spacer(Modifier.height(10.dp))
                         QuotaBarRow(
-                            label = "Special Leave",
+                            label = if (isKh) "ច្បាប់ពិសេស (Special)" else "Special Leave",
                             used = balances?.special?.used ?: 0,
                             total = balances?.special?.total ?: 7,
-                            barColor = SkyAccent
+                            barColor = SkyAccent,
+                            isKh = isKh
                         )
                         Spacer(Modifier.height(10.dp))
                         QuotaBarRow(
-                            label = "Unpaid Leave",
+                            label = if (isKh) "ច្បាប់គ្មានប្រាក់ឈ្នួល (Unpaid)" else "Unpaid Leave",
                             used = balances?.unpaid?.used ?: 0,
                             total = balances?.unpaid?.total ?: 6,
-                            barColor = YellowText
+                            barColor = YellowText,
+                            isKh = isKh
                         )
                         Spacer(Modifier.height(10.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Sick Leave Used", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextSecondary)
-                            Text("${balances?.sick?.daysUsed ?: 0} day(s)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = NavyPrimary)
+                            Text(
+                                text = if (isKh) "ច្បាប់ឈឺបានប្រើ" else "Sick Leave Used",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TextSecondary
+                            )
+                            Text(
+                                text = if (isKh) "${balances?.sick?.daysUsed ?: 0} ថ្ងៃ" else "${balances?.sick?.daysUsed ?: 0} day(s)",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = NavyPrimary
+                            )
                         }
                     }
                 }
@@ -91,7 +104,7 @@ fun LeaveScreen(
                 item {
                     ProSectionTitle(
                         title = if (isKh) "សំណើរបស់ខ្ញុំ" else "My Leave Requests",
-                        trailingText = "${leave?.requests?.size ?: 0} total"
+                        trailingText = if (isKh) "សរុប ${leave?.requests?.size ?: 0}" else "${leave?.requests?.size ?: 0} total"
                     )
                 }
 
@@ -113,7 +126,12 @@ fun LeaveScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text("${req.type} Leave · ${req.days} day(s)", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = NavyPrimary)
+                                    Text(
+                                        text = if (isKh) "${req.type} · ${req.days} ថ្ងៃ" else "${req.type} Leave · ${req.days} day(s)",
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 14.sp,
+                                        color = NavyPrimary
+                                    )
                                     Text("${req.dateRange} · ${req.reason}", fontSize = 12.sp, color = TextSecondary)
                                 }
                                 StatusBadge(req.status)
@@ -173,9 +191,9 @@ fun LeaveScreen(
                             )
                         }
                     }
-                    OutlinedTextField(value = dateRange, onValueChange = { dateRange = it }, label = { Text("Date Range") })
-                    OutlinedTextField(value = days, onValueChange = { days = it }, label = { Text("Days") })
-                    OutlinedTextField(value = reason, onValueChange = { reason = it }, label = { Text("Reason") })
+                    OutlinedTextField(value = dateRange, onValueChange = { dateRange = it }, label = { Text(if (isKh) "កាលបរិច្ឆេទ" else "Date Range") })
+                    OutlinedTextField(value = days, onValueChange = { days = it }, label = { Text(if (isKh) "ចំនួនថ្ងៃ" else "Days") })
+                    OutlinedTextField(value = reason, onValueChange = { reason = it }, label = { Text(if (isKh) "មូលហេតុ" else "Reason") })
                 }
             },
             confirmButton = {
@@ -186,17 +204,17 @@ fun LeaveScreen(
                     },
                     enabled = reason.isNotBlank() && dateRange.isNotBlank(),
                     colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary)
-                ) { Text("Submit") }
+                ) { Text(if (isKh) "ដាក់ស្នើ" else "Submit") }
             },
             dismissButton = {
-                TextButton(onClick = { showCreateDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showCreateDialog = false }) { Text(if (isKh) "បោះបង់" else "Cancel") }
             }
         )
     }
 }
 
 @Composable
-private fun QuotaBarRow(label: String, used: Int, total: Int, barColor: Color) {
+private fun QuotaBarRow(label: String, used: Int, total: Int, barColor: Color, isKh: Boolean = false) {
     val ratio = if (total > 0) (used.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(
@@ -204,7 +222,12 @@ private fun QuotaBarRow(label: String, used: Int, total: Int, barColor: Color) {
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
-            Text("$used / $total days", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = NavyPrimary)
+            Text(
+                text = if (isKh) "$used / $total ថ្ងៃ" else "$used / $total days",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = NavyPrimary
+            )
         }
         AnimatedProgressBar(
             targetProgress = ratio,

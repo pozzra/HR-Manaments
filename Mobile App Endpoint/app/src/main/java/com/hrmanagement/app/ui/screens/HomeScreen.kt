@@ -182,7 +182,11 @@ fun HomeScreen(
                                         color = TextPrimary
                                     )
                                     Text(
-                                        text = "Allowed Radius: ${home?.geofence?.radiusKm ?: 0.2} km",
+                                        text = if (isKh) {
+                                            "ចម្ងាយអនុញ្ញាត៖ ${home?.geofence?.radiusKm ?: 0.2} គ.ម"
+                                        } else {
+                                            "Allowed Radius: ${home?.geofence?.radiusKm ?: 0.2} km"
+                                        },
                                         fontSize = 12.sp,
                                         color = TextSecondary
                                     )
@@ -219,7 +223,7 @@ fun HomeScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         QuickActionTile(
                             title = if (isKh) "សុំច្បាប់" else "Request Leave",
-                            subtitle = "${summary?.pendingLeaveCount ?: 0} pending",
+                            subtitle = if (isKh) "${summary?.pendingLeaveCount ?: 0} កំពុងរង់ចាំ" else "${summary?.pendingLeaveCount ?: 0} pending",
                             icon = Icons.Default.EventNote,
                             iconBg = Color(0xFFEFF6FF),
                             iconTint = AccentBlue,
@@ -228,7 +232,7 @@ fun HomeScreen(
                         )
                         QuickActionTile(
                             title = if (isKh) "ស្នើមកយឺត" else "Arrive Late",
-                            subtitle = "Late form",
+                            subtitle = if (isKh) "ទម្រង់ស្នើមកយឺត" else "Late form",
                             icon = Icons.Default.Schedule,
                             iconBg = YellowBg,
                             iconTint = YellowText,
@@ -240,7 +244,7 @@ fun HomeScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         QuickActionTile(
                             title = if (isKh) "ភារកិច្ចការងារ" else "Work Tasks",
-                            subtitle = "${summary?.activeWorkTasksCount ?: 0} active",
+                            subtitle = if (isKh) "${summary?.activeWorkTasksCount ?: 0} កំពុងធ្វើ" else "${summary?.activeWorkTasksCount ?: 0} active",
                             icon = Icons.Default.Assignment,
                             iconBg = GreenBg,
                             iconTint = GreenText,
@@ -249,7 +253,7 @@ fun HomeScreen(
                         )
                         QuickActionTile(
                             title = if (isKh) "ជំនួយ IT" else "IT Support",
-                            subtitle = "${summary?.openTicketsCount ?: 0} open",
+                            subtitle = if (isKh) "${summary?.openTicketsCount ?: 0} កំពុងបើក" else "${summary?.openTicketsCount ?: 0} open",
                             icon = Icons.Default.SupportAgent,
                             iconBg = RedBg,
                             iconTint = RedText,

@@ -103,7 +103,11 @@ fun AttendanceScreen(
     ) {
         NavyHeader(
             title = if (isKh) "វត្តមាន" else "Attendance",
-            subtitle = "Today: ${state.attendance?.todayAttendance ?: "Present"}",
+            subtitle = if (isKh) {
+                "ថ្ងៃនេះ៖ ${state.attendance?.todayAttendance ?: "Present"}"
+            } else {
+                "Today: ${state.attendance?.todayAttendance ?: "Present"}"
+            },
             trailing = {
                 Surface(
                     shape = CircleShape,
@@ -198,7 +202,11 @@ fun AttendanceScreen(
                                     color = TextPrimary
                                 )
                                 Text(
-                                    text = "${monthDayOffNumbers.size} Day Off · ${daysInMonth - monthDayOffNumbers.size} Working",
+                                    text = if (isKh) {
+                                        "ឈប់ ${monthDayOffNumbers.size} ថ្ងៃ · ធ្វើការ ${daysInMonth - monthDayOffNumbers.size} ថ្ងៃ"
+                                    } else {
+                                        "${monthDayOffNumbers.size} Day Off · ${daysInMonth - monthDayOffNumbers.size} Working"
+                                    },
                                     fontSize = 11.sp,
                                     color = AccentBlue,
                                     fontWeight = FontWeight.SemiBold
