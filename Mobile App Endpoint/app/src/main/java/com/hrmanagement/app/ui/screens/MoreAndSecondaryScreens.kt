@@ -348,6 +348,8 @@ fun SessionsScreen(
 @Composable
 fun MoreScreen(
     state: HrUiState,
+    hasNewAppVersion: Boolean = false,
+    onOpenAppUpdate: () -> Unit = {},
     onOpenWorkTasks: () -> Unit,
     onOpenNotifications: () -> Unit,
     onOpenSessions: () -> Unit,
@@ -553,6 +555,21 @@ fun MoreScreen(
                     RedText,
                     onClick = onOpenNotifications
                 )
+            }
+            if (hasNewAppVersion && state.mobileAppUpdate != null) {
+                item {
+                    MoreMenuItem(
+                        Icons.Default.SystemUpdate,
+                        if (isKh) {
+                            "អាប់ដេតកម្មវិធីថ្មី (v${state.mobileAppUpdate.latestVersion})"
+                        } else {
+                            "Update Available (v${state.mobileAppUpdate.latestVersion})"
+                        },
+                        BlueSoftBg,
+                        AccentBlue,
+                        onClick = onOpenAppUpdate
+                    )
+                }
             }
             item {
                 var showLogoutConfirm by remember { mutableStateOf(false) }

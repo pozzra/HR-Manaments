@@ -82,6 +82,24 @@ class MainActivity : ComponentActivity() {
                 }
                 var currentRoute by remember { mutableStateOf(AppRoute.HOME) }
                 var deepLinkTicketId by remember { mutableStateOf<String?>(null) }
+                var showManualUpdateDialog by remember { mutableStateOf(false) }
+
+                val currentVersion = remember {
+                    try {
+                        packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.0"
+                    } catch (_: Exception) {
+                        "1.0.0"
+                    }
+                }
+                val updateInfo = state.mobileAppUpdate
+                val hasNewVersion = updateInfo != null && (
+                    compareSemanticVersions(currentVersion, updateInfo.latestVersion) < 0 ||
+                        compareSemanticVersions(currentVersion, updateInfo.minVersion) < 0
+                    )
+                val mustForceUpdate = updateInfo != null && (
+                    updateInfo.forceUpdate ||
+                        compareSemanticVersions(currentVersion, updateInfo.minVersion) < 0
+                    )
 
                 LaunchedEffect(pendingDeepLink) {
                     val dl = pendingDeepLink ?: return@LaunchedEffect
@@ -235,6 +253,8 @@ class MainActivity : ComponentActivity() {
                                             )
                                             AppRoute.MORE -> MoreScreen(
                                                 state = state,
+                                                hasNewAppVersion = hasNewVersion,
+                                                onOpenAppUpdate = { showManualUpdateDialog = true },
                                                 onOpenWorkTasks = { currentRoute = AppRoute.WORK_TASKS },
                                                 onOpenNotifications = { currentRoute = AppRoute.NOTIFICATIONS },
                                                 onOpenSessions = { currentRoute = AppRoute.SESSIONS },
@@ -275,27 +295,13 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
-                        val currentVersion = remember {
-                            try {
-                                packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.0"
-                            } catch (_: Exception) {
-                                "1.0.0"
-                            }
-                        }
-                        val updateInfo = state.mobileAppUpdate
-                        val hasNewVersion = updateInfo != null && (
-                            compareSemanticVersions(currentVersion, updateInfo.latestVersion) < 0 ||
-                                compareSemanticVersions(currentVersion, updateInfo.minVersion) < 0
-                            )
-                        val mustForceUpdate = updateInfo != null && (
-                            updateInfo.forceUpdate ||
-                                compareSemanticVersions(currentVersion, updateInfo.minVersion) < 0
-                            )
-                        val showUpdateDialog = updateInfo != null && (
-                            mustForceUpdate ||
-                                (!state.maintenanceMode &&
-                                    hasNewVersion &&
-                                    state.dismissedUpdateVersion != updateInfo.latestVersion)
+                        val showUpdateDialog = showManualUpdateDialog || (
+                            updateInfo != null && (
+                                mustForceUpdate ||
+                                    (!state.maintenanceMode &&
+                                        hasNewVersion &&
+                                        state.dismissedUpdateVersion != updateInfo.latestVersion)
+                                )
                             )
 
                         if (showUpdateDialog && updateInfo != null) {
@@ -303,6 +309,7 @@ class MainActivity : ComponentActivity() {
                             AlertDialog(
                                 onDismissRequest = {
                                     if (!mustForceUpdate) {
+                                        showManualUpdateDialog = false
                                         vm.dismissUpdateDialog(updateInfo.latestVersion)
                                     }
                                 },
@@ -382,7 +389,10 @@ class MainActivity : ComponentActivity() {
                                 dismissButton = if (!mustForceUpdate) {
                                     {
                                         TextButton(
-                                            onClick = { vm.dismissUpdateDialog(updateInfo.latestVersion) }
+                                            onClick = {
+                                                showManualUpdateDialog = false
+                                                vm.dismissUpdateDialog(updateInfo.latestVersion)
+                                            }
                                         ) {
                                             Text(if (isKh) "ពេលក្រោយ" else "Later")
                                         }

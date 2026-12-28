@@ -31,8 +31,12 @@ import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.FlashlightOff
 import androidx.compose.material.icons.filled.FlashlightOn
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Login
+import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -65,6 +69,7 @@ import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
+import com.hrmanagement.app.ui.components.CompanyLogoImage
 import com.hrmanagement.app.ui.components.HrCard
 import com.hrmanagement.app.ui.components.NavyHeader
 import com.hrmanagement.app.ui.components.ProEmptyState
@@ -592,6 +597,28 @@ fun QrScannerScreen(
             .addOnFailureListener { sendWithLocation(null) }
     }
 
+    val galleryLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null && !scanLock.get()) {
+            try {
+                val inputImage = InputImage.fromFilePath(context, uri)
+                val options = BarcodeScannerOptions.Builder()
+                    .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+                    .build()
+                val scanner = BarcodeScanning.getClient(options)
+                scanner.process(inputImage)
+                    .addOnSuccessListener { barcodes ->
+                        val value = barcodes.firstNotNullOfOrNull { it.rawValue?.takeIf(String::isNotBlank) }
+                        if (!value.isNullOrBlank() && scanLock.compareAndSet(false, true)) {
+                            scanLocked = true
+                            fetchLocationAndSend(value)
+                        }
+                    }
+            } catch (_: Exception) {}
+        }
+    }
+
     val infiniteTransition = rememberInfiniteTransition(label = "qrLaser")
     val laserProgress by infiniteTransition.animateFloat(
         initialValue = 0.08f,
@@ -670,7 +697,7 @@ fun QrScannerScreen(
                 modifier = Modifier.fillMaxSize()
             )
 
-            // Banking-style dark mask + viewfinder cutout + animated laser line
+            // Banking-style dark mask + rounded gold corner brackets + animated laser line
             Canvas(
                 modifier = Modifier
                     .fillMaxSize()
@@ -678,46 +705,91 @@ fun QrScannerScreen(
             ) {
                 val boxSize = size.width * 0.68f
                 val left = (size.width - boxSize) / 2f
-                val top = (size.height - boxSize) / 2f - 40.dp.toPx()
+                val top = (size.height - boxSize) / 2f - 76.dp.toPx()
+                val radius = 24.dp.toPx()
 
                 // Dimmed surround
-                drawRect(color = Color.Black.copy(alpha = 0.58f))
+                drawRect(color = Color.Black.copy(alpha = 0.72f))
 
                 // Transparent cutout
                 drawRoundRect(
                     color = Color.Transparent,
                     topLeft = Offset(left, top),
                     size = Size(boxSize, boxSize),
-                    cornerRadius = CornerRadius(24.dp.toPx(), 24.dp.toPx()),
+                    cornerRadius = CornerRadius(radius, radius),
                     blendMode = BlendMode.Clear
                 )
 
-                // Corner brackets
-                val cornerLen = 28.dp.toPx()
-                val stroke = 4.dp.toPx()
-                val bracketColor = Color(0xFF38BDF8)
+                // Rounded Gold Corner Brackets (Banking QR style)
+                val cornerLen = 34.dp.toPx()
+                val arcSize = radius * 2f
+                val strokeWidth = 5.dp.toPx()
+                val goldColor = Color(0xFFF5B800)
+                val bracketStroke = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = strokeWidth,
+                    cap = StrokeCap.Round
+                )
 
-                // Top-left
-                drawLine(bracketColor, Offset(left, top + cornerLen), Offset(left, top), stroke, StrokeCap.Round)
-                drawLine(bracketColor, Offset(left, top), Offset(left + cornerLen, top), stroke, StrokeCap.Round)
-                // Top-right
-                drawLine(bracketColor, Offset(left + boxSize - cornerLen, top), Offset(left + boxSize, top), stroke, StrokeCap.Round)
-                drawLine(bracketColor, Offset(left + boxSize, top), Offset(left + boxSize, top + cornerLen), stroke, StrokeCap.Round)
-                // Bottom-left
-                drawLine(bracketColor, Offset(left, top + boxSize - cornerLen), Offset(left, top + boxSize), stroke, StrokeCap.Round)
-                drawLine(bracketColor, Offset(left, top + boxSize), Offset(left + cornerLen, top + boxSize), stroke, StrokeCap.Round)
-                // Bottom-right
-                drawLine(bracketColor, Offset(left + boxSize - cornerLen, top + boxSize), Offset(left + boxSize, top + boxSize), stroke, StrokeCap.Round)
-                drawLine(bracketColor, Offset(left + boxSize, top + boxSize - cornerLen), Offset(left + boxSize, top + boxSize), stroke, StrokeCap.Round)
+                // Top-left corner
+                drawArc(
+                    color = goldColor,
+                    startAngle = 180f,
+                    sweepAngle = 90f,
+                    useCenter = false,
+                    topLeft = Offset(left, top),
+                    size = Size(arcSize, arcSize),
+                    style = bracketStroke
+                )
+                drawLine(goldColor, Offset(left, top + radius), Offset(left, top + cornerLen), strokeWidth, StrokeCap.Round)
+                drawLine(goldColor, Offset(left + radius, top), Offset(left + cornerLen, top), strokeWidth, StrokeCap.Round)
 
-                // Animated scan laser
+                // Top-right corner
+                drawArc(
+                    color = goldColor,
+                    startAngle = 270f,
+                    sweepAngle = 90f,
+                    useCenter = false,
+                    topLeft = Offset(left + boxSize - arcSize, top),
+                    size = Size(arcSize, arcSize),
+                    style = bracketStroke
+                )
+                drawLine(goldColor, Offset(left + boxSize - cornerLen, top), Offset(left + boxSize - radius, top), strokeWidth, StrokeCap.Round)
+                drawLine(goldColor, Offset(left + boxSize, top + radius), Offset(left + boxSize, top + cornerLen), strokeWidth, StrokeCap.Round)
+
+                // Bottom-left corner
+                drawArc(
+                    color = goldColor,
+                    startAngle = 90f,
+                    sweepAngle = 90f,
+                    useCenter = false,
+                    topLeft = Offset(left, top + boxSize - arcSize),
+                    size = Size(arcSize, arcSize),
+                    style = bracketStroke
+                )
+                drawLine(goldColor, Offset(left, top + boxSize - cornerLen), Offset(left, top + boxSize - radius), strokeWidth, StrokeCap.Round)
+                drawLine(goldColor, Offset(left + radius, top + boxSize), Offset(left + cornerLen, top + boxSize), strokeWidth, StrokeCap.Round)
+
+                // Bottom-right corner
+                drawArc(
+                    color = goldColor,
+                    startAngle = 0f,
+                    sweepAngle = 90f,
+                    useCenter = false,
+                    topLeft = Offset(left + boxSize - arcSize, top + boxSize - arcSize),
+                    size = Size(arcSize, arcSize),
+                    style = bracketStroke
+                )
+                drawLine(goldColor, Offset(left + boxSize - cornerLen, top + boxSize), Offset(left + boxSize - radius, top + boxSize), strokeWidth, StrokeCap.Round)
+                drawLine(goldColor, Offset(left + boxSize, top + boxSize - cornerLen), Offset(left + boxSize, top + boxSize - radius), strokeWidth, StrokeCap.Round)
+
+                // Animated gold scan laser
                 if (!scanLocked) {
                     val y = top + boxSize * laserProgress
                     drawLine(
-                        color = Color(0xFF38BDF8),
-                        start = Offset(left + 16.dp.toPx(), y),
-                        end = Offset(left + boxSize - 16.dp.toPx(), y),
-                        strokeWidth = 3.dp.toPx(),
+                        color = goldColor.copy(alpha = 0.85f),
+                        start = Offset(left + 18.dp.toPx(), y),
+                        end = Offset(left + boxSize - 18.dp.toPx(), y),
+                        strokeWidth = 2.5.dp.toPx(),
                         cap = StrokeCap.Round
                     )
                 }
@@ -751,7 +823,7 @@ fun QrScannerScreen(
             }
         }
 
-        // Top Overlay Bar (Back + Centered Title)
+        // Top Overlay Bar (Back + Title + Company Logo)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -760,98 +832,170 @@ fun QrScannerScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(
-                shape = CircleShape,
-                color = Color.Black.copy(alpha = 0.52f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
-                onClick = onBack
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.ArrowBack,
-                    contentDescription = "Back",
-                    tint = Color.White,
-                    modifier = Modifier.padding(10.dp)
-                )
-            }
-
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = if (isKh) "ស្កេន QR វត្តមាន" else "Scan Attendance QR",
-                    color = Color.White,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 17.sp
-                )
                 Surface(
-                    color = Color(0xFF0F172A).copy(alpha = 0.72f),
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.35f)),
-                    modifier = Modifier.padding(top = 4.dp)
+                    shape = CircleShape,
+                    color = Color.White.copy(alpha = 0.14f),
+                    onClick = onBack
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.VerifiedUser,
-                            contentDescription = null,
-                            tint = Color(0xFF38BDF8),
-                            modifier = Modifier.size(12.dp)
-                        )
-                        Text(
-                            text = "GPS Verified",
-                            color = Color(0xFFBAE6FD),
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Default.ChevronLeft,
+                        contentDescription = "Back",
+                        tint = Color.White,
+                        modifier = Modifier.padding(8.dp).size(22.dp)
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = if (isKh) "ស្កេន QR វត្តមាន" else "Scan Attendance QR",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp
+                    )
+                    Icon(
+                        imageVector = Icons.Default.Info,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.7f),
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.size(42.dp))
+            CompanyLogoImage(
+                logoUrl = state.companyLogo,
+                size = 34.dp,
+                cornerRadius = 10.dp,
+                elevation = 2.dp
+            )
         }
 
-        // Centered Flashlight (ពិល) Button below the scan box
-        if (hasPermissions) {
-            Box(
+        // Below Scan Box: Supported Badges + Two Circular Action Buttons (ពន្លឺ & ជ្រើសរើស QR)
+        if (hasPermissions && !scanLocked && !state.isLoading && !waitingForLocation) {
+            Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = 240.dp),
-                contentAlignment = Alignment.Center
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(bottom = 34.dp, start = 20.dp, end = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = if (torchEnabled) Color(0xFF38BDF8) else Color(0xFF0F172A).copy(alpha = 0.78f),
-                    border = BorderStroke(
-                        1.2.dp,
-                        if (torchEnabled) Color.White.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.22f)
-                    ),
-                    shadowElevation = 6.dp,
-                    onClick = {
-                        torchEnabled = !torchEnabled
-                        cameraRef?.cameraControl?.enableTorch(torchEnabled)
-                    }
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    Text(
+                        text = if (isKh) "ស្កេនវត្តមានជាមួយ" else "Attendance Verified With",
+                        color = Color.White,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                     Row(
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = if (torchEnabled) Icons.Default.FlashlightOn else Icons.Default.FlashlightOff,
-                            contentDescription = "Flashlight",
-                            tint = if (torchEnabled) Color(0xFF0F172A) else Color.White,
-                            modifier = Modifier.size(20.dp)
+                        CompanyLogoImage(
+                            logoUrl = state.companyLogo,
+                            size = 32.dp,
+                            cornerRadius = 16.dp,
+                            elevation = 2.dp
                         )
+                        Surface(
+                            shape = CircleShape,
+                            color = GreenBg,
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Login, contentDescription = null, tint = GreenText, modifier = Modifier.size(16.dp))
+                            }
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = YellowBg,
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Logout, contentDescription = null, tint = YellowText, modifier = Modifier.size(16.dp))
+                            }
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = BlueSoftBg,
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.VerifiedUser, contentDescription = null, tint = AccentBlue, modifier = Modifier.size(16.dp))
+                            }
+                        }
+                    }
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(52.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Left Button: Flashlight (ពន្លឺ)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = if (torchEnabled) Color(0xFFF5B800) else Color.White.copy(alpha = 0.16f),
+                            modifier = Modifier.size(58.dp),
+                            onClick = {
+                                torchEnabled = !torchEnabled
+                                cameraRef?.cameraControl?.enableTorch(torchEnabled)
+                            }
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = if (torchEnabled) Icons.Default.FlashlightOn else Icons.Default.FlashlightOff,
+                                    contentDescription = "Flashlight",
+                                    tint = if (torchEnabled) Color(0xFF0F172A) else Color.White,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            }
+                        }
                         Text(
-                            text = if (isKh) {
-                                if (torchEnabled) "បិទពិល" else "បើកពិល"
-                            } else {
-                                if (torchEnabled) "Torch ON" else "Flashlight"
-                            },
-                            color = if (torchEnabled) Color(0xFF0F172A) else Color.White,
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.Bold
+                            text = if (isKh) "ពន្លឺ" else "Flash",
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+
+                    // Right Button: Upload QR (ជ្រើសរើស QR)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.White.copy(alpha = 0.16f),
+                            modifier = Modifier.size(58.dp),
+                            onClick = { galleryLauncher.launch("image/*") }
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.Upload,
+                                    contentDescription = "Upload QR",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = if (isKh) "ជ្រើសរើស QR" else "Upload QR",
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
                         )
                     }
                 }
