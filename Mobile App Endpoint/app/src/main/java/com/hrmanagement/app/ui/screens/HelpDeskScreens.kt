@@ -429,20 +429,7 @@ private fun TicketDetailScreen(
         NavyHeader(
             title = ticket.id,
             subtitle = ticket.title,
-            trailing = {
-                Surface(
-                    shape = CircleShape,
-                    color = Color.White.copy(alpha = 0.16f),
-                    onClick = onBack
-                ) {
-                    Icon(
-                        Icons.Default.ArrowBack,
-                        contentDescription = "Back",
-                        tint = Color.White,
-                        modifier = Modifier.padding(9.dp)
-                    )
-                }
-            }
+            onBack = onBack
         )
 
         LazyColumn(

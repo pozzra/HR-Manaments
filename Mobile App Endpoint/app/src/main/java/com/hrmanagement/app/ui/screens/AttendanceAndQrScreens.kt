@@ -597,28 +597,6 @@ fun QrScannerScreen(
             .addOnFailureListener { sendWithLocation(null) }
     }
 
-    val galleryLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { uri ->
-        if (uri != null && !scanLock.get()) {
-            try {
-                val inputImage = InputImage.fromFilePath(context, uri)
-                val options = BarcodeScannerOptions.Builder()
-                    .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
-                    .build()
-                val scanner = BarcodeScanning.getClient(options)
-                scanner.process(inputImage)
-                    .addOnSuccessListener { barcodes ->
-                        val value = barcodes.firstNotNullOfOrNull { it.rawValue?.takeIf(String::isNotBlank) }
-                        if (!value.isNullOrBlank() && scanLock.compareAndSet(false, true)) {
-                            scanLocked = true
-                            fetchLocationAndSend(value)
-                        }
-                    }
-            } catch (_: Exception) {}
-        }
-    }
-
     val infiniteTransition = rememberInfiniteTransition(label = "qrLaser")
     val laserProgress by infiniteTransition.animateFloat(
         initialValue = 0.08f,
@@ -875,16 +853,16 @@ fun QrScannerScreen(
             )
         }
 
-        // Below Scan Box: Supported Badges + Two Circular Action Buttons (ពន្លឺ & ជ្រើសរើស QR)
+        // Below Scan Box: Supported Badges + Centered Flashlight Button (ពន្លឺ)
         if (hasPermissions && !scanLocked && !state.isLoading && !waitingForLocation) {
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(bottom = 34.dp, start = 20.dp, end = 20.dp),
+                    .padding(bottom = 86.dp, start = 20.dp, end = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(18.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -936,68 +914,35 @@ fun QrScannerScreen(
                     }
                 }
 
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(52.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                // Centered Flashlight (ពន្លឺ) Button only (no file upload allowed)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    // Left Button: Flashlight (ពន្លឺ)
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = if (torchEnabled) Color(0xFFF5B800) else Color.White.copy(alpha = 0.16f),
-                            modifier = Modifier.size(58.dp),
-                            onClick = {
-                                torchEnabled = !torchEnabled
-                                cameraRef?.cameraControl?.enableTorch(torchEnabled)
-                            }
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = if (torchEnabled) Icons.Default.FlashlightOn else Icons.Default.FlashlightOff,
-                                    contentDescription = "Flashlight",
-                                    tint = if (torchEnabled) Color(0xFF0F172A) else Color.White,
-                                    modifier = Modifier.size(26.dp)
-                                )
-                            }
+                    Surface(
+                        shape = CircleShape,
+                        color = if (torchEnabled) Color(0xFFF5B800) else Color.White.copy(alpha = 0.16f),
+                        modifier = Modifier.size(56.dp),
+                        onClick = {
+                            torchEnabled = !torchEnabled
+                            cameraRef?.cameraControl?.enableTorch(torchEnabled)
                         }
-                        Text(
-                            text = if (isKh) "ពន្លឺ" else "Flash",
-                            color = Color.White,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-
-                    // Right Button: Upload QR (ជ្រើសរើស QR)
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.16f),
-                            modifier = Modifier.size(58.dp),
-                            onClick = { galleryLauncher.launch("image/*") }
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.Upload,
-                                    contentDescription = "Upload QR",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(26.dp)
-                                )
-                            }
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (torchEnabled) Icons.Default.FlashlightOn else Icons.Default.FlashlightOff,
+                                contentDescription = "Flashlight",
+                                tint = if (torchEnabled) Color(0xFF0F172A) else Color.White,
+                                modifier = Modifier.size(25.dp)
+                            )
                         }
-                        Text(
-                            text = if (isKh) "ជ្រើសរើស QR" else "Upload QR",
-                            color = Color.White,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
-                        )
                     }
+                    Text(
+                        text = if (isKh) "ពន្លឺ" else "Flash",
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
             }
         }

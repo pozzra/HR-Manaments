@@ -50,11 +50,7 @@ fun WorkTasksScreen(
         NavyHeader(
             title = if (isKh) "ដំណើរការការងារ" else "Work Tasks",
             subtitle = "${state.workTasks.size} assigned task(s)",
-            trailing = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
-                }
-            }
+            onBack = onBack
         )
 
         LazyColumn(
@@ -165,15 +161,11 @@ fun NotificationsScreen(
     ) {
         NavyHeader(
             title = if (isKh) "ការជូនដំណឹង" else "Notifications",
-            subtitle = "${state.unreadNotifications} unread",
+            subtitle = if (isKh) "${state.unreadNotifications} មិនទាន់អាន" else "${state.unreadNotifications} unread",
+            onBack = onBack,
             trailing = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onMarkAllRead) {
-                        Text(if (isKh) "អានទាំងអស់" else "Mark all", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
-                    }
+                TextButton(onClick = onMarkAllRead) {
+                    Text(if (isKh) "អានទាំងអស់" else "Mark all", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         )
@@ -206,12 +198,12 @@ fun NotificationsScreen(
                     }
                     Surface(
                         shape = RoundedCornerShape(18.dp),
-                        color = if (item.unread) SurfaceWhite else SurfaceWhite.copy(alpha = 0.85f),
+                        color = if (item.unread) BlueSoftBg else SurfaceWhite,
                         border = BorderStroke(
-                            width = if (item.unread) 1.3.dp else 1.dp,
-                            color = if (item.unread) AccentBlue.copy(alpha = 0.5f) else BorderSlate
+                            width = if (item.unread) 1.5.dp else 1.dp,
+                            color = if (item.unread) AccentBlue.copy(alpha = 0.65f) else BorderSlate
                         ),
-                        shadowElevation = if (item.unread) 3.dp else 1.dp,
+                        shadowElevation = if (item.unread) 4.dp else 0.5.dp,
                         onClick = { onMarkRead(item.id) },
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -223,7 +215,7 @@ fun NotificationsScreen(
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = badgeBg,
+                                color = if (item.unread) badgeBg else BackgroundSoft,
                                 modifier = Modifier.size(40.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
@@ -234,7 +226,7 @@ fun NotificationsScreen(
                                             else -> Icons.Default.SupportAgent
                                         },
                                         contentDescription = null,
-                                        tint = badgeText,
+                                        tint = if (item.unread) badgeText else TextSecondary,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -248,21 +240,55 @@ fun NotificationsScreen(
                                 ) {
                                     Text(
                                         text = item.title,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = if (item.unread) FontWeight.ExtraBold else FontWeight.Medium,
                                         fontSize = 14.sp,
-                                        color = TextPrimary,
+                                        color = if (item.unread) TextPrimary else TextSecondary,
                                         modifier = Modifier.weight(1f)
                                     )
                                     if (item.unread) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(9.dp)
-                                                .clip(CircleShape)
-                                                .background(RedText)
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Surface(
+                                                color = RedBg,
+                                                shape = RoundedCornerShape(6.dp)
+                                            ) {
+                                                Text(
+                                                    text = if (isKh) "ថ្មី" else "New",
+                                                    color = RedText,
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                )
+                                            }
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(8.dp)
+                                                    .clip(CircleShape)
+                                                    .background(RedText)
+                                            )
+                                        }
+                                    } else {
+                                        Surface(
+                                            color = BackgroundSoft,
+                                            shape = RoundedCornerShape(6.dp)
+                                        ) {
+                                            Text(
+                                                text = if (isKh) "បានអាន" else "Read",
+                                                color = TextSecondary,
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                            )
+                                        }
                                     }
                                 }
-                                Text(item.message, fontSize = 12.5.sp, color = TextSecondary)
+                                Text(
+                                    text = item.message,
+                                    fontSize = 12.5.sp,
+                                    color = if (item.unread) TextPrimary.copy(alpha = 0.85f) else TextSecondary
+                                )
                                 Spacer(Modifier.height(2.dp))
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -306,11 +332,7 @@ fun SessionsScreen(
         NavyHeader(
             title = "Where You Signed In",
             subtitle = "${state.sessions.size} active device(s)",
-            trailing = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
-                }
-            }
+            onBack = onBack
         )
 
         LazyColumn(
