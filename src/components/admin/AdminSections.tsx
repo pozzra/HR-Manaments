@@ -821,6 +821,10 @@ export function AttendanceSection({
     }
   }, []);
 
+  // Matrix Date & History Filter
+  const [matrixDate, setMatrixDate] = useState<string>("");
+  const [showAllHistory, setShowAllHistory] = useState<boolean>(false);
+
   // Calendar State (Dec 2026 default)
   const [calUserId, setCalUserId] = useState(
     auth.userId || state.users[0]?.id || ""
@@ -986,7 +990,176 @@ export function AttendanceSection({
 
       {/* Attendance Matrix */}
       {subTab === "matrix" && (
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-xs overflow-x-auto">
+        <div className="space-y-4">
+          {/* Date Selector & History Toggle Bar */}
+          <div className="bg-white rounded-2xl p-4 border border-[#E2E8F0] shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-bold text-[#0C2D6B]">
+                {state.language === "KH" ? "ជ្រើសរើសថ្ងៃ (Date)៖" : "Select Date:"}
+              </span>
+              <input
+                type="date"
+                value={matrixDate}
+                onChange={(e) => {
+                  setMatrixDate(e.target.value);
+                  if (e.target.value) setShowAllHistory(false);
+                }}
+                className="bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-3 py-1.5 font-semibold"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const todayStr = new Intl.DateTimeFormat("en-CA", {
+                    timeZone: "Asia/Phnom_Penh",
+                    year: "numeric",
+                    month: "2-digit",
+                    day: "2-digit",
+                  }).format(new Date());
+                  setMatrixDate(todayStr);
+                  setShowAllHistory(false);
+                }}
+                className={`px-3 py-1.5 rounded-xl font-semibold cursor-pointer transition ${
+                  matrixDate && !showAllHistory
+                    ? "bg-[#EBF2FF] text-[#1E50A2]"
+                    : "bg-[#F5F7FB] text-slate-600 hover:bg-slate-200/70"
+                }`}
+              >
+                {state.language === "KH" ? "ថ្ងៃនេះ" : "Today"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMatrixDate("");
+                  setShowAllHistory(false);
+                }}
+                className={`px-3 py-1.5 rounded-xl font-semibold cursor-pointer transition ${
+                  !matrixDate && !showAllHistory
+                    ? "bg-[#0C2D6B] text-white"
+                    : "bg-[#F5F7FB] text-slate-600 hover:bg-slate-200/70"
+                }`}
+              >
+                {state.language === "KH" ? "ចុងក្រោយ (Latest)" : "Latest"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAllHistory(true);
+                  setMatrixDate("");
+                }}
+                className={`px-3 py-1.5 rounded-xl font-semibold cursor-pointer transition ${
+                  showAllHistory
+                    ? "bg-[#0C2D6B] text-white"
+                    : "bg-[#F5F7FB] text-slate-600 hover:bg-slate-200/70"
+                }`}
+              >
+                {state.language === "KH" ? "ប្រវត្តិស្កេនទាំងអស់ (History)" : "All Scan History"}
+              </button>
+            </div>
+            <span className="text-[11px] text-slate-500">
+              {showAllHistory
+                ? state.language === "KH"
+                  ? `កំណត់ត្រាស្កេនសរុប ${(state.qrLogs || []).length}`
+                  : `${(state.qrLogs || []).length} total scan record(s)`
+                : matrixDate
+                ? state.language === "KH"
+                  ? `បង្ហាញវត្តមានថ្ងៃ ${matrixDate}`
+                  : `Showing attendance for ${matrixDate}`
+                : state.language === "KH"
+                ? "បង្ហាញទិន្នន័យចុងក្រោយ"
+                : "Showing latest status"}
+            </span>
+          </div>
+
+          {showAllHistory ? (
+            <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-xs overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-[#F5F7FB] border-b border-[#E2E8F0] text-slate-500 font-semibold">
+                    <th className="py-3 px-4">{t.users.fullName}</th>
+                    <th className="py-3 px-4">{state.language === "KH" ? "ថ្ងៃទី (Date)" : "Date"}</th>
+                    <th className="py-3 px-4">{state.language === "KH" ? "សកម្មភាព (Action)" : "Action"}</th>
+                    <th className="py-3 px-4">{state.language === "KH" ? "ម៉ោង (Time)" : "Time"}</th>
+                    <th className="py-3 px-4">{state.language === "KH" ? "ទីតាំង & ឧបករណ៍" : "Location & Device"}</th>
+                    <th className="py-3 px-4">{t.common.status}</th>
+                    <th className="py-3 px-4">{state.language === "KH" ? "កំណត់សម្គាល់" : "Note"}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {(state.qrLogs || []).filter((l) =>
+                    visibleAttendanceUsers.some((u) => u.id === l.userId)
+                  ).length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-8 text-center text-slate-400 text-xs">
+                        {state.language === "KH" ? "មិនទាន់មានប្រវត្តិស្កេនទេ។" : "No scan history yet."}
+                      </td>
+                    </tr>
+                  ) : (
+                    (state.qrLogs || [])
+                      .filter((l) =>
+                        visibleAttendanceUsers.some((u) => u.id === l.userId)
+                      )
+                      .map((log) => {
+                        const logUser = state.users.find((u) => u.id === log.userId);
+                        return (
+                          <tr key={log.id} className="hover:bg-slate-50/70">
+                            <td className="py-3 px-4 font-bold text-[#0C2D6B]">
+                              {logUser?.name || log.userName}
+                            </td>
+                            <td className="py-3 px-4 font-mono text-slate-600">
+                              {log.deviceDate}
+                            </td>
+                            <td className="py-3 px-4">
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold ${
+                                  log.action === "Check-In"
+                                    ? "bg-[#EBF2FF] text-[#1E50A2]"
+                                    : "bg-[#FFF8E7] text-[#B7791F]"
+                                }`}
+                              >
+                                {log.action}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 font-mono font-semibold text-slate-700">
+                              {log.deviceTime}
+                            </td>
+                            <td className="py-3 px-4 text-[11px] text-slate-600">
+                              {log.deviceLat !== undefined && log.deviceLng !== undefined ? (
+                                <div>
+                                  <p className="font-mono font-semibold text-[#0C2D6B]">
+                                    📍 {log.deviceLat.toFixed(4)}, {log.deviceLng.toFixed(4)}
+                                  </p>
+                                  <p className="text-[10px] text-slate-400">
+                                    {log.distanceKm !== undefined ? `${log.distanceKm} km · ` : ""}
+                                    {log.deviceInfo}
+                                  </p>
+                                </div>
+                              ) : (
+                                log.deviceInfo
+                              )}
+                            </td>
+                            <td className="py-3 px-4">
+                              <span
+                                className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                                  log.attendanceStatus === "Present"
+                                    ? "bg-[#E8F5E9] text-[#22543D]"
+                                    : log.attendanceStatus === "Late"
+                                    ? "bg-[#FFF8E7] text-[#B7791F]"
+                                    : "bg-[#FEE8E6] text-[#C53030]"
+                                }`}
+                              >
+                                {log.attendanceStatus}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 text-slate-500">{log.note}</td>
+                          </tr>
+                        );
+                      })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-xs overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-[#F5F7FB] border-b border-[#E2E8F0] text-slate-500 font-semibold">
@@ -1020,22 +1193,27 @@ export function AttendanceSection({
               ) : (
                 visibleAttendanceUsers.map((u) => {
                   const userLogs = (state.qrLogs || []).filter(
-                    (l) => l.userId === u.id
+                    (l) =>
+                      l.userId === u.id &&
+                      (!matrixDate || l.deviceDate === matrixDate)
                   );
                   const lastIn = userLogs.find((l) => l.action === "Check-In");
                   const lastOut = userLogs.find(
                     (l) => l.action === "Check-Out"
                   );
                   const latestLog = userLogs[0];
+                  const effectiveStatus: DayStatus = matrixDate
+                    ? latestLog?.attendanceStatus || "Absent"
+                    : u.todayAttendance;
 
                   const statusLabel =
-                    u.todayAttendance === "Present"
+                    effectiveStatus === "Present"
                       ? t.common.present
-                      : u.todayAttendance === "Late"
+                      : effectiveStatus === "Late"
                       ? t.common.late
-                      : u.todayAttendance === "Absent"
+                      : effectiveStatus === "Absent"
                       ? t.common.absent
-                      : u.todayAttendance === "Leave"
+                      : effectiveStatus === "Leave"
                       ? t.common.leave
                       : t.common.holiday;
 
@@ -1100,11 +1278,11 @@ export function AttendanceSection({
                       <td className="py-3 px-4">
                         <span
                           className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                            u.todayAttendance === "Present" ||
-                            u.todayAttendance === "Holiday"
+                            effectiveStatus === "Present" ||
+                            effectiveStatus === "Holiday"
                               ? "bg-[#E8F5E9] text-[#22543D]"
-                              : u.todayAttendance === "Late" ||
-                                u.todayAttendance === "Leave"
+                              : effectiveStatus === "Late" ||
+                                effectiveStatus === "Leave"
                               ? "bg-[#FFF8E7] text-[#B7791F]"
                               : "bg-[#FEE8E6] text-[#C53030]"
                           }`}
@@ -1142,6 +1320,8 @@ export function AttendanceSection({
               )}
             </tbody>
           </table>
+        </div>
+          )}
         </div>
       )}
 
