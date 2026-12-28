@@ -176,7 +176,9 @@ data class QrScanRequest(
     val latitude: Double?,
     val longitude: Double?,
     val isMockLocation: Boolean,
-    val deviceInfo: String
+    val deviceInfo: String,
+    val deviceDate: String,
+    val deviceTime: String
 )
 
 data class QrScanResponse(

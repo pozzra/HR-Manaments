@@ -91,10 +91,21 @@ export async function POST(request: Request) {
     }
 
     const now = new Date();
-    const deviceDate =
-      body.deviceDate?.trim() || now.toISOString().slice(0, 10);
-    const deviceTime =
-      body.deviceTime?.trim() || now.toTimeString().slice(0, 8);
+    const tzDate = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Phnom_Penh",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(now);
+    const tzTime = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Phnom_Penh",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    }).format(now);
+    const deviceDate = body.deviceDate?.trim() || tzDate;
+    const deviceTime = body.deviceTime?.trim() || tzTime;
 
     const todayLogs = db.qrLogs.filter(
       (l) => l.userId === user.id && l.deviceDate === deviceDate

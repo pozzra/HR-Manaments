@@ -7,6 +7,9 @@ import com.hrmanagement.app.data.api.HrApiService
 import com.hrmanagement.app.data.local.TokenStore
 import com.hrmanagement.app.data.model.*
 import retrofit2.Response
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 
 class HrRepository(
     private val tokenStore: TokenStore,
@@ -90,12 +93,16 @@ class HrRepository(
         longitude: Double?,
         isMockLocation: Boolean
     ): Result<QrScanResponse> {
+        val localDate = LocalDate.now().toString()
+        val localTime = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"))
         val body = QrScanRequest(
             qrToken = qrToken,
             latitude = latitude,
             longitude = longitude,
             isMockLocation = isMockLocation,
-            deviceInfo = "${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE})"
+            deviceInfo = "${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE})",
+            deviceDate = localDate,
+            deviceTime = localTime
         )
         return safeCall { it.submitQrScan(body) }
     }
