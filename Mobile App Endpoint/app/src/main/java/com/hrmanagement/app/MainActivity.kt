@@ -291,10 +291,12 @@ class MainActivity : ComponentActivity() {
                             updateInfo.forceUpdate ||
                                 compareSemanticVersions(currentVersion, updateInfo.minVersion) < 0
                             )
-                        val showUpdateDialog = !state.maintenanceMode &&
-                            updateInfo != null &&
-                            (hasNewVersion || updateInfo.forceUpdate) &&
-                            (mustForceUpdate || state.dismissedUpdateVersion != updateInfo.latestVersion)
+                        val showUpdateDialog = updateInfo != null && (
+                            mustForceUpdate ||
+                                (!state.maintenanceMode &&
+                                    hasNewVersion &&
+                                    state.dismissedUpdateVersion != updateInfo.latestVersion)
+                            )
 
                         if (showUpdateDialog && updateInfo != null) {
                             val isKh = state.language == "KH"
