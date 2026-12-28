@@ -1113,7 +1113,7 @@ export function HRStoreProvider({ children }: { children: React.ReactNode }) {
         const json = (await res.json()) as {
           ok: boolean;
           data?: HRAdminState;
-          storageMode?: "neon" | "local" | "fallback";
+          storageMode?: "supabase" | "neon" | "postgres" | "local" | "fallback";
         };
         if (active && json.ok && json.data) {
           const localRaw = localStorage.getItem(DATA_STORAGE_KEY);
@@ -1175,7 +1175,7 @@ export function HRStoreProvider({ children }: { children: React.ReactNode }) {
         });
         const json = (await res.json()) as {
           ok: boolean;
-          storageMode?: "neon" | "local" | "fallback";
+          storageMode?: "supabase" | "neon" | "postgres" | "local" | "fallback";
         };
         if (!cancelled) {
           if (json.ok && json.storageMode !== "fallback") {
@@ -1204,7 +1204,7 @@ export function HRStoreProvider({ children }: { children: React.ReactNode }) {
         const json = (await res.json()) as {
           ok: boolean;
           data?: HRAdminState;
-          storageMode?: "neon" | "local" | "fallback";
+          storageMode?: "supabase" | "neon" | "postgres" | "local" | "fallback";
         };
         if (json.ok && json.data && json.storageMode !== "fallback") {
           const incomingStr = JSON.stringify(json.data);
