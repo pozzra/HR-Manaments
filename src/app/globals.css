@@ -9,16 +9,14 @@
 
 /* Base Canvas & Crisp Typography */
 body {
-  background-color: #f4f7fb;
+  background-color: #f8fafc;
   color: #0f172a;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 .admin-canvas-bg {
-  background-color: #f4f7fb;
-  background-image: radial-gradient(rgba(12, 45, 107, 0.045) 1px, transparent 1px);
-  background-size: 22px 22px;
+  background-color: #f8fafc;
 }
 
 /* Custom Sleek Scrollbar */
@@ -30,22 +28,21 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.45);
+  background: rgba(148, 163, 184, 0.4);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.7);
+  background: rgba(100, 116, 139, 0.65);
 }
 
-/* Dark mode surface & text overrides for HR Admin Controller */
+/* Dark mode surface & text overrides */
 html.dark body {
-  background-color: #070d19;
+  background-color: #0b1120;
   color: #e2e8f0;
 }
 
 html.dark .admin-canvas-bg {
-  background-color: #070d19;
-  background-image: radial-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+  background-color: #0b1120;
 }
 
 html.dark .bg-\[\#F5F7FB\] {
@@ -55,22 +52,22 @@ html.dark .bg-\[\#F5F7FB\] {
 html.dark .bg-white,
 html.dark .bg-white\/85,
 html.dark .bg-white\/90 {
-  background-color: #111c32 !important;
+  background-color: #162032 !important;
   color: #f1f5f9;
 }
 
 html.dark .border-\[\#E2E8F0\],
 html.dark .border-slate-100,
 html.dark .border-slate-200 {
-  border-color: #1e2d4a !important;
+  border-color: #24324b !important;
 }
 
 html.dark .divide-slate-100 > :not(:last-child) {
-  border-color: #1e2d4a !important;
+  border-color: #24324b !important;
 }
 
 html.dark .text-\[\#0C2D6B\] {
-  color: #93c5fd !important;
+  color: #e2e8f0 !important;
 }
 
 html.dark .text-slate-900,
@@ -104,7 +101,7 @@ html.dark .hover\:bg-slate-100:hover {
 @keyframes fadeSlideUp {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -115,7 +112,7 @@ html.dark .hover\:bg-slate-100:hover {
 @keyframes modalPop {
   from {
     opacity: 0;
-    transform: scale(0.95) translateY(6px);
+    transform: scale(0.97) translateY(4px);
   }
   to {
     opacity: 1;
@@ -126,7 +123,7 @@ html.dark .hover\:bg-slate-100:hover {
 @keyframes drawerSlide {
   from {
     opacity: 0;
-    transform: translateX(28px);
+    transform: translateX(24px);
   }
   to {
     opacity: 1;
@@ -137,22 +134,22 @@ html.dark .hover\:bg-slate-100:hover {
 @keyframes toastSlide {
   from {
     opacity: 0;
-    transform: translateY(14px) scale(0.96);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
 @keyframes dropdownFade {
   from {
     opacity: 0;
-    transform: translateY(-6px) scale(0.98);
+    transform: translateY(-4px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
@@ -166,47 +163,45 @@ html.dark .hover\:bg-slate-100:hover {
 }
 
 .animate-page-in {
-  animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fadeSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-card-in {
-  animation: fadeSlideUp 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-modal-in {
-  animation: modalPop 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: modalPop 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-drawer-in {
-  animation: drawerSlide 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: drawerSlide 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-toast-in {
-  animation: toastSlide 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: toastSlide 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-dropdown-in {
-  animation: dropdownFade 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: dropdownFade 0.15s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-bar-grow {
   transform-origin: bottom;
-  animation: barGrow 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: barGrow 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .card-hover {
-  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.22s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .card-hover:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 14px 30px -10px rgba(12, 45, 107, 0.14);
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.08);
 }
 
-.stagger-1 { animation-delay: 40ms; }
-.stagger-2 { animation-delay: 80ms; }
-.stagger-3 { animation-delay: 120ms; }
-.stagger-4 { animation-delay: 160ms; }
-.stagger-5 { animation-delay: 200ms; }
+.stagger-1 { animation-delay: 30ms; }
+.stagger-2 { animation-delay: 60ms; }
+.stagger-3 { animation-delay: 90ms; }
+.stagger-4 { animation-delay: 120ms; }
+.stagger-5 { animation-delay: 150ms; }

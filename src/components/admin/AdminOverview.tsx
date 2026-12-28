@@ -11,7 +11,6 @@ import {
   Megaphone,
   Download,
   Activity,
-  ArrowUpRight,
   Clock,
 } from "lucide-react";
 import { useHRStore } from "@/lib/hr-store";
@@ -23,7 +22,7 @@ interface AdminOverviewProps {
 }
 
 export function AdminOverview({ onNavigate, onNotify }: AdminOverviewProps) {
-  const { state, auth } = useHRStore();
+  const { state } = useHRStore();
   const t = getT(state.language);
 
   const totalUsers = state.users.length;
@@ -86,273 +85,218 @@ export function AdminOverview({ onNavigate, onNotify }: AdminOverviewProps) {
     totalUsers > 0 ? Math.round(((presentCount + lateCount) / totalUsers) * 100) : 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {pendingLate.length > 0 && (
-        <div className="bg-gradient-to-r from-[#FFF8E7] to-amber-50 border border-amber-300/80 rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+        <div className="bg-[#FFFBEB] border border-amber-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 text-xs">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-[#B7791F] flex items-center justify-center shrink-0">
-              <Clock className="w-4 h-4" />
-            </div>
+            <Clock className="w-4 h-4 text-[#B45309] shrink-0" />
             <div>
-              <p className="font-bold text-[#B7791F]">
+              <span className="font-semibold text-[#92400E]">
                 {state.language === "KH"
                   ? `មានសំណើមកយឺតកំពុងរង់ចាំការអនុម័ត (${pendingLate.length})`
                   : `${pendingLate.length} Pending Late Request(s)`}
-              </p>
-              <p className="text-amber-800/90 mt-0.5">
+              </span>
+              <span className="text-amber-700 ml-2">
                 {pendingLate
                   .slice(0, 3)
                   .map((l) => `${l.employeeName} (${l.date} @ ${l.expectedTime})`)
                   .join(" · ")}
-              </p>
+              </span>
             </div>
           </div>
           <button
             type="button"
             onClick={() => onNavigate("attendance?tab=late")}
-            className="px-4 py-2 rounded-xl bg-[#0C2D6B] hover:bg-[#1E50A2] text-white text-xs font-bold cursor-pointer transition shadow-xs"
+            className="px-3 py-1.5 rounded-lg bg-[#0C2D6B] hover:bg-[#1E50A2] text-white text-xs font-medium cursor-pointer transition"
           >
-            {state.language === "KH" ? "ពិនិត្យសំណើមកយឺត →" : "Review Late Requests →"}
+            {state.language === "KH" ? "ពិនិត្យសំណើមកយឺត" : "Review"}
           </button>
         </div>
       )}
 
-      {/* Hero Welcome Banner & Quick Actions */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#081C44] via-[#0C2D6B] to-[#1E50A2] text-white p-6 shadow-lg">
-        <div className="absolute -right-10 -top-12 w-52 h-52 rounded-full bg-white/10 blur-2xl pointer-events-none" />
-        <div className="absolute right-24 -bottom-16 w-40 h-40 rounded-full bg-sky-400/15 blur-2xl pointer-events-none" />
+      {/* Clean Page Header */}
+      <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-bold text-slate-900">
+            {t.overview.title}
+          </h2>
+          <p className="text-xs text-slate-500 mt-0.5">{t.overview.subtitle}</p>
+        </div>
 
-        <div className="relative flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/12 border border-white/15 text-[10.5px] font-semibold text-blue-100">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-              {state.settings.companyName} · Live Control Center
-            </span>
-            <h2 className="text-lg lg:text-xl font-extrabold tracking-tight pt-1">
-              {state.language === "KH"
-                ? `សួស្តី, ${auth.adminName}`
-                : `Welcome back, ${auth.adminName}`}
-            </h2>
-            <p className="text-xs text-blue-100/85">{t.overview.subtitle}</p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => onNavigate("employees")}
-              className="px-4 py-2.5 rounded-xl bg-white text-[#0C2D6B] hover:bg-blue-50 text-xs font-bold flex items-center gap-1.5 transition shadow-sm cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" /> {t.overview.createUser}
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate("announcements")}
-              className="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer backdrop-blur-xs"
-            >
-              <Megaphone className="w-3.5 h-3.5" /> {t.overview.sendBroadcast}
-            </button>
-            <button
-              type="button"
-              onClick={exportCSV}
-              className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" /> {t.overview.exportCsv}
-            </button>
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onNavigate("employees")}
+            className="px-3.5 py-2 rounded-lg bg-[#0C2D6B] hover:bg-[#1E50A2] text-white text-xs font-medium flex items-center gap-1.5 transition cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" /> {t.overview.createUser}
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate("announcements")}
+            className="px-3.5 py-2 rounded-lg bg-[#F8FAFC] hover:bg-slate-100 border border-[#E2E8F0] text-slate-700 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer"
+          >
+            <Megaphone className="w-3.5 h-3.5" /> {t.overview.sendBroadcast}
+          </button>
+          <button
+            type="button"
+            onClick={exportCSV}
+            className="px-3.5 py-2 rounded-lg bg-[#F8FAFC] hover:bg-slate-100 border border-[#E2E8F0] text-slate-700 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" /> {t.overview.exportCsv}
+          </button>
         </div>
       </div>
 
-      {/* 5 Live KPI Cards */}
+      {/* 5 Clean KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <div
           onClick={() => onNavigate("employees")}
-          className="bg-white rounded-2xl p-5 border border-[#E2E8F0] shadow-xs card-hover animate-card-in stagger-1 cursor-pointer relative overflow-hidden"
+          className="bg-white rounded-xl p-4 border border-[#E2E8F0] card-hover animate-card-in stagger-1 cursor-pointer"
         >
-          <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#0C2D6B] to-[#2563EB]" />
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">
+            <span className="text-xs font-medium text-slate-500">
               {t.overview.totalUsers}
             </span>
-            <div className="w-9 h-9 rounded-xl bg-[#EBF2FF] text-[#0C2D6B] flex items-center justify-center">
-              <Users className="w-4 h-4" />
-            </div>
+            <Users className="w-4 h-4 text-slate-400" />
           </div>
-          <div className="flex items-baseline justify-between mt-3">
-            <p className="text-3xl font-extrabold text-[#0C2D6B] tracking-tight">
-              {totalUsers}
-            </p>
-            <ArrowUpRight className="w-4 h-4 text-slate-300" />
-          </div>
-          <p className="text-[11px] text-slate-400 mt-1">
-            {t.common.active}: {activeUsers} · {t.common.inactive}:{" "}
-            {inactiveUsers}
+          <p className="text-2xl font-bold text-slate-900 mt-2.5 tabular-nums">
+            {totalUsers}
+          </p>
+          <p className="text-[11px] text-slate-500 mt-1">
+            {t.common.active}: {activeUsers} · {t.common.inactive}: {inactiveUsers}
           </p>
         </div>
 
         <div
           onClick={() => onNavigate("attendance")}
-          className="bg-white rounded-2xl p-5 border border-[#E2E8F0] shadow-xs card-hover animate-card-in stagger-2 cursor-pointer relative overflow-hidden"
+          className="bg-white rounded-xl p-4 border border-[#E2E8F0] card-hover animate-card-in stagger-2 cursor-pointer"
         >
-          <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-500" />
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">
+            <span className="text-xs font-medium text-slate-500">
               {t.overview.activeVsInactive}
             </span>
-            <div className="w-9 h-9 rounded-xl bg-[#E8F5E9] text-[#22543D] flex items-center justify-center">
-              <UserCheck className="w-4 h-4" />
-            </div>
+            <UserCheck className="w-4 h-4 text-emerald-600" />
           </div>
-          <div className="flex items-baseline justify-between mt-3">
-            <p className="text-3xl font-extrabold text-[#22543D] tracking-tight">
-              {activeUsers}
-              <span className="text-base font-bold text-slate-400">
-                /{totalUsers}
-              </span>
-            </p>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E8F5E9] text-[#22543D]">
-              {attendancePct}% On-site
-            </span>
-          </div>
-          <p className="text-[11px] text-slate-400 mt-1">
+          <p className="text-2xl font-bold text-slate-900 mt-2.5 tabular-nums">
+            {attendancePct}%
+          </p>
+          <p className="text-[11px] text-slate-500 mt-1">
             Present: {presentCount} · Late: {lateCount}
           </p>
         </div>
 
         <div
           onClick={() => onNavigate("leave")}
-          className="bg-white rounded-2xl p-5 border border-[#E2E8F0] shadow-xs card-hover animate-card-in stagger-3 cursor-pointer relative overflow-hidden"
+          className="bg-white rounded-xl p-4 border border-[#E2E8F0] card-hover animate-card-in stagger-3 cursor-pointer"
         >
-          <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-amber-400 to-orange-500" />
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">
+            <span className="text-xs font-medium text-slate-500">
               {t.overview.pendingLeave}
             </span>
-            <div className="w-9 h-9 rounded-xl bg-[#FFF8E7] text-[#B7791F] flex items-center justify-center">
-              <CalendarClock className="w-4 h-4" />
-            </div>
+            <CalendarClock className="w-4 h-4 text-amber-600" />
           </div>
-          <div className="flex items-baseline justify-between mt-3">
-            <p className="text-3xl font-extrabold text-[#B7791F] tracking-tight">
-              {pendingLeave}
-            </p>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFF8E7] text-[#B7791F]">
-              {t.common.pending}
-            </span>
-          </div>
-          <p className="text-[11px] text-slate-400 mt-1">
+          <p className="text-2xl font-bold text-slate-900 mt-2.5 tabular-nums">
+            {pendingLeave}
+          </p>
+          <p className="text-[11px] text-slate-500 mt-1">
             On leave today: {leaveCount}
           </p>
         </div>
 
         <div
           onClick={() => onNavigate("helpdesk")}
-          className="bg-white rounded-2xl p-5 border border-[#E2E8F0] shadow-xs card-hover animate-card-in stagger-4 cursor-pointer relative overflow-hidden"
+          className="bg-white rounded-xl p-4 border border-[#E2E8F0] card-hover animate-card-in stagger-4 cursor-pointer"
         >
-          <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-blue-600 to-sky-400" />
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">
+            <span className="text-xs font-medium text-slate-500">
               {t.overview.openTickets}
             </span>
-            <div className="w-9 h-9 rounded-xl bg-[#EBF2FF] text-[#1E50A2] flex items-center justify-center">
-              <Headphones className="w-4 h-4" />
-            </div>
+            <Headphones className="w-4 h-4 text-[#1E50A2]" />
           </div>
-          <div className="flex items-baseline justify-between mt-3">
-            <p className="text-3xl font-extrabold text-[#1E50A2] tracking-tight">
-              {openTickets}
-            </p>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EBF2FF] text-[#1E50A2]">
-              {t.common.open}
-            </span>
-          </div>
-          <p className="text-[11px] text-slate-400 mt-1">
+          <p className="text-2xl font-bold text-slate-900 mt-2.5 tabular-nums">
+            {openTickets}
+          </p>
+          <p className="text-[11px] text-slate-500 mt-1">
             Total tickets: {state.tickets.length}
           </p>
         </div>
 
         <div
           onClick={() => onNavigate("announcements")}
-          className="bg-white rounded-2xl p-5 border border-[#E2E8F0] shadow-xs card-hover animate-card-in stagger-5 cursor-pointer relative overflow-hidden"
+          className="bg-white rounded-xl p-4 border border-[#E2E8F0] card-hover animate-card-in stagger-5 cursor-pointer"
         >
-          <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-rose-500 to-pink-500" />
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">
+            <span className="text-xs font-medium text-slate-500">
               {t.overview.unreadNotifs}
             </span>
-            <div className="w-9 h-9 rounded-xl bg-[#FEE8E6] text-[#C53030] flex items-center justify-center">
-              <Bell className="w-4 h-4" />
-            </div>
+            <Bell className="w-4 h-4 text-rose-600" />
           </div>
-          <div className="flex items-baseline justify-between mt-3">
-            <p className="text-3xl font-extrabold text-[#C53030] tracking-tight">
-              {unreadNotifs}
-            </p>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FEE8E6] text-[#C53030]">
-              Mobile Push
-            </span>
-          </div>
-          <p className="text-[11px] text-slate-400 mt-1">
-            Broadcasts & alerts
+          <p className="text-2xl font-bold text-slate-900 mt-2.5 tabular-nums">
+            {unreadNotifs}
+          </p>
+          <p className="text-[11px] text-slate-500 mt-1">
+            Unread alerts & push
           </p>
         </div>
       </div>
 
       {/* Charts + Admin Activity Log */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div className="lg:col-span-2 bg-white rounded-2xl p-6 border border-[#E2E8F0] shadow-xs space-y-5">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="lg:col-span-2 bg-white rounded-xl p-5 border border-[#E2E8F0] space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-bold text-[#0C2D6B]">
+              <h3 className="text-sm font-bold text-slate-900">
                 {t.overview.attendanceChart}
               </h3>
-              <p className="text-[11px] text-slate-400">
-                6-month workforce attendance distribution
+              <p className="text-[11px] text-slate-500">
+                6-month attendance overview
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
+            <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-600">
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#22543D]" />{" "}
+                <span className="w-2.5 h-2.5 rounded-xs bg-[#0C2D6B]" />{" "}
                 {t.common.present} ({presentCount})
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#D97706]" />{" "}
+                <span className="w-2.5 h-2.5 rounded-xs bg-[#D97706]" />{" "}
                 {t.common.late} ({lateCount})
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#C53030]" />{" "}
+                <span className="w-2.5 h-2.5 rounded-xs bg-[#DC2626]" />{" "}
                 {t.common.absent} ({absentCount})
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#1E50A2]" />{" "}
+                <span className="w-2.5 h-2.5 rounded-xs bg-[#64748B]" />{" "}
                 {t.common.leave} ({leaveCount})
               </span>
             </div>
           </div>
 
-          <div className="h-52 flex items-end justify-between gap-4 pt-4 border-b border-slate-100 pb-3">
+          <div className="h-48 flex items-end justify-between gap-4 pt-4 border-b border-slate-100 pb-2.5">
             {monthlyBars.map((m) => (
               <div
                 key={m.month}
-                className="group flex-1 flex flex-col items-center gap-2 h-full justify-end"
+                className="flex-1 flex flex-col items-center gap-2 h-full justify-end"
               >
-                <div className="w-full max-w-[44px] flex flex-col-reverse rounded-xl overflow-hidden h-40 bg-slate-100/80 animate-bar-grow group-hover:scale-105 transition-transform shadow-inner">
+                <div className="w-full max-w-[38px] flex flex-col-reverse rounded-md overflow-hidden h-36 bg-slate-100 animate-bar-grow">
                   <div
                     style={{ height: `${m.present}%` }}
-                    className="bg-gradient-to-t from-[#0C2D6B] to-[#1E50A2] w-full"
+                    className="bg-[#0C2D6B] w-full"
                     title={`${t.common.present}: ${m.present}%`}
                   />
                   <div
                     style={{ height: `${m.late}%` }}
-                    className="bg-[#F59E0B] w-full"
+                    className="bg-[#D97706] w-full"
                     title={`${t.common.late}: ${m.late}%`}
                   />
                   <div
                     style={{ height: `${m.absent}%` }}
-                    className="bg-[#EF4444] w-full"
+                    className="bg-[#DC2626] w-full"
                     title={`${t.common.absent}: ${m.absent}%`}
                   />
                 </div>
-                <span className="text-[11px] font-bold text-slate-600">
+                <span className="text-[11px] font-medium text-slate-500">
                   {m.month}
                 </span>
               </div>
@@ -360,17 +304,15 @@ export function AdminOverview({ onNavigate, onNotify }: AdminOverviewProps) {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl p-6 border border-[#E2E8F0] shadow-xs space-y-4">
+        <div className="bg-white rounded-xl p-5 border border-[#E2E8F0] space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-[#0C2D6B] flex items-center gap-1.5">
-              <Activity className="w-4 h-4 text-[#1E50A2]" />
+            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <Activity className="w-4 h-4 text-slate-500" />
               {t.overview.activityLog}
             </h3>
-            <span className="text-[10.5px] font-semibold text-slate-400">
-              Live Feed
-            </span>
+            <span className="text-[11px] text-slate-400">Recent</span>
           </div>
-          <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+          <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
             {state.activities.length === 0 ? (
               <p className="text-xs text-slate-400 text-center py-8">
                 No recent activity yet.
@@ -379,16 +321,14 @@ export function AdminOverview({ onNavigate, onNotify }: AdminOverviewProps) {
               state.activities.map((act) => (
                 <div
                   key={act.id}
-                  className="flex items-start gap-2.5 p-3 rounded-xl bg-[#F5F7FB] border border-slate-200/60 text-xs hover:border-blue-200 transition"
+                  className="flex items-start gap-2.5 p-2.5 rounded-lg bg-[#F5F7FB] border border-slate-200/70 text-xs"
                 >
-                  <span className="w-2 h-2 rounded-full mt-1.5 shrink-0 bg-[#1E50A2]" />
+                  <span className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 bg-[#0C2D6B]" />
                   <div className="min-w-0 flex-1">
-                    <p className="font-bold text-[#0C2D6B] truncate">
+                    <p className="font-semibold text-slate-900 truncate">
                       {act.actor}
                     </p>
-                    <p className="text-[11px] text-slate-600 leading-relaxed">
-                      {act.action}
-                    </p>
+                    <p className="text-[11px] text-slate-600">{act.action}</p>
                     <p className="text-[10px] text-slate-400 mt-0.5">
                       {act.time}
                     </p>
