@@ -748,7 +748,7 @@ fun QrScannerScreen(
             }
         }
 
-        // Top Overlay Bar (Back + Title + Flash Toggle)
+        // Top Overlay Bar (Back + Centered Title)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -759,7 +759,8 @@ fun QrScannerScreen(
         ) {
             Surface(
                 shape = CircleShape,
-                color = Color.Black.copy(alpha = 0.45f),
+                color = Color.Black.copy(alpha = 0.52f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
                 onClick = onBack
             ) {
                 Icon(
@@ -777,27 +778,80 @@ fun QrScannerScreen(
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 17.sp
                 )
-                Text(
-                    text = "HR Management · GPS Verified",
-                    color = Color(0xFF93C5FD),
-                    fontSize = 11.sp
-                )
+                Surface(
+                    color = Color(0xFF0F172A).copy(alpha = 0.72f),
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.35f)),
+                    modifier = Modifier.padding(top = 4.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.VerifiedUser,
+                            contentDescription = null,
+                            tint = Color(0xFF38BDF8),
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Text(
+                            text = "GPS Verified",
+                            color = Color(0xFFBAE6FD),
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
             }
 
-            Surface(
-                shape = CircleShape,
-                color = if (torchEnabled) AccentBlue else Color.Black.copy(alpha = 0.45f),
-                onClick = {
-                    torchEnabled = !torchEnabled
-                    cameraRef?.cameraControl?.enableTorch(torchEnabled)
-                }
+            Spacer(modifier = Modifier.size(42.dp))
+        }
+
+        // Centered Flashlight (ពិល) Button below the scan box
+        if (hasPermissions) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = 240.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = if (torchEnabled) Icons.Default.FlashOn else Icons.Default.FlashOff,
-                    contentDescription = "Flash",
-                    tint = Color.White,
-                    modifier = Modifier.padding(10.dp)
-                )
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = if (torchEnabled) Color(0xFF38BDF8) else Color(0xFF0F172A).copy(alpha = 0.78f),
+                    border = BorderStroke(
+                        1.2.dp,
+                        if (torchEnabled) Color.White.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.22f)
+                    ),
+                    shadowElevation = 6.dp,
+                    onClick = {
+                        torchEnabled = !torchEnabled
+                        cameraRef?.cameraControl?.enableTorch(torchEnabled)
+                    }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (torchEnabled) Icons.Default.FlashlightOn else Icons.Default.FlashlightOff,
+                            contentDescription = "Flashlight",
+                            tint = if (torchEnabled) Color(0xFF0F172A) else Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = if (isKh) {
+                                if (torchEnabled) "បិទពិល" else "បើកពិល"
+                            } else {
+                                if (torchEnabled) "Torch ON" else "Flashlight"
+                            },
+                            color = if (torchEnabled) Color(0xFF0F172A) else Color.White,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
             }
         }
 

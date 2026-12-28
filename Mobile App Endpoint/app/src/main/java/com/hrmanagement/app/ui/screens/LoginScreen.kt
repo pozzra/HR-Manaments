@@ -47,106 +47,90 @@ fun LoginScreen(
 
     LaunchedEffect(Unit) { visible = true }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(BackgroundSoft)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .imePadding()
     ) {
-        // Gradient Hero Header
-        Box(
+        // Top-right Language Switcher
+        Surface(
+            color = SurfaceWhite,
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, BorderSlate),
+            onClick = { onLanguageChange(if (isKh) "EN" else "KH") },
             modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(NavyPrimary, AccentBlue)
-                    ),
-                    shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
-                )
-                .statusBarsPadding()
-                .padding(horizontal = 22.dp, vertical = 28.dp)
+                .align(Alignment.TopEnd)
+                .padding(top = 16.dp, end = 20.dp)
         ) {
-            Column {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        CompanyLogoImage(
-                            logoUrl = state.companyLogo,
-                            size = 46.dp,
-                            cornerRadius = 14.dp,
-                            elevation = 4.dp
-                        )
-                        Column {
-                            Text(
-                                text = state.companyName.ifBlank { "HR Management" },
-                                color = Color.White,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                            Text(
-                                text = "Mobile Portal v1.0.0",
-                                color = Color(0xFFBFDBFE),
-                                fontSize = 12.sp
-                            )
-                        }
-                    }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Surface(
-                            color = Color.White.copy(alpha = 0.15f),
-                            shape = RoundedCornerShape(10.dp),
-                            onClick = { onLanguageChange(if (isKh) "EN" else "KH") }
-                        ) {
-                            Text(
-                                text = if (isKh) "EN" else "ខ្មែរ",
-                                color = Color.White,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                            )
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(18.dp))
-
-                Text(
-                    text = if (isKh) "សូមស្វាគមន៍!" else "Welcome Back",
-                    color = Color.White,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Language,
+                    contentDescription = null,
+                    tint = AccentBlue,
+                    modifier = Modifier.size(16.dp)
                 )
                 Text(
-                    text = if (isKh) "បញ្ចូលគណនីបុគ្គលិកដើម្បីបន្ត" else "Sign in with your employee credentials",
-                    color = Color(0xFFBFDBFE),
-                    fontSize = 13.sp
+                    text = if (isKh) "EN" else "ខ្មែរ",
+                    color = TextPrimary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
 
+        // Centered Logo + Welcome + Login Card
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp, vertical = 24.dp),
-            verticalArrangement = Arrangement.Center
+                .padding(horizontal = 22.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             AnimatedVisibility(
                 visible = visible,
-                enter = fadeIn(tween(500)) + slideInVertically(tween(500)) { it / 4 }
+                enter = fadeIn(tween(450)) + slideInVertically(tween(450)) { it / 6 }
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(bottom = 22.dp)
+                ) {
+                    CompanyLogoImage(
+                        logoUrl = state.companyLogo,
+                        size = 72.dp,
+                        cornerRadius = 20.dp,
+                        elevation = 6.dp
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = state.companyName.ifBlank { "HR Management" },
+                        color = TextPrimary,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        text = if (isKh) "សូមស្វាគមន៍! បញ្ចូលគណនីបុគ្គលិកដើម្បីបន្ត" else "Welcome back! Sign in to continue",
+                        color = TextSecondary,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+
+            AnimatedVisibility(
+                visible = visible,
+                enter = fadeIn(tween(550)) + slideInVertically(tween(550)) { it / 4 }
             ) {
                 Card(
                     shape = RoundedCornerShape(24.dp),
                     colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                     border = BorderStroke(1.dp, BorderSlate),
                     modifier = Modifier.fillMaxWidth()
                 ) {

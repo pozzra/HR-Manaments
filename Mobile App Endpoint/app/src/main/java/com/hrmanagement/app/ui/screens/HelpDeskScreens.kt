@@ -449,18 +449,43 @@ private fun TicketDetailScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item(key = "ticket_info") {
-                HrCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = SurfaceWhite,
+                    border = BorderStroke(1.dp, BorderSlate),
+                    shadowElevation = 2.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text("${ticket.supportType} · ${ticket.issueType}", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = NavyPrimary)
-                        StatusBadge(ticket.status)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "${ticket.supportType} · ${ticket.issueType}",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.5.sp,
+                                color = TextPrimary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            StatusBadge(ticket.status)
+                        }
+                        Text(
+                            text = "Priority: ${ticket.priority} · Assigned: ${ticket.assignedTo}",
+                            fontSize = 12.sp,
+                            color = TextSecondary
+                        )
+                        Text(
+                            text = "Tip: Tap & hold your message to Edit or Delete",
+                            fontSize = 11.sp,
+                            color = AccentBlue,
+                            fontWeight = FontWeight.Medium
+                        )
                     }
-                    Spacer(Modifier.height(4.dp))
-                    Text("Priority: ${ticket.priority} · Assigned: ${ticket.assignedTo}", fontSize = 12.sp, color = TextSecondary)
-                    Text("Tip: Tap & hold your message to Edit or Delete", fontSize = 11.sp, color = AccentBlue)
                 }
             }
 
@@ -594,11 +619,12 @@ private fun TicketDetailScreen(
             }
         }
 
-        // Messenger-style input bar
+        // Modern Messenger-style input bar
         Surface(
             color = SurfaceWhite,
-            shadowElevation = 8.dp,
-            shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+            shadowElevation = 10.dp,
+            border = BorderStroke(1.dp, BorderSlate),
+            shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
         ) {
             Column(
                 modifier = Modifier

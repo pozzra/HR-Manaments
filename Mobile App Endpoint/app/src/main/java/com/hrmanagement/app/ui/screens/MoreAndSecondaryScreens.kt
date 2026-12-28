@@ -191,46 +191,97 @@ fun NotificationsScreen(
                 }
             } else {
                 items(state.notifications) { item ->
-                    HrCard(modifier = Modifier.clickable { onMarkRead(item.id) }) {
+                    val isAlert = item.type.equals("Alert", ignoreCase = true)
+                    val isAnnouncement = item.type.equals("Announcement", ignoreCase = true)
+                    val badgeBg = when {
+                        isAlert -> RedBg
+                        isAnnouncement -> GreenBg
+                        else -> BlueSoftBg
+                    }
+                    val badgeText = when {
+                        isAlert -> RedText
+                        isAnnouncement -> GreenText
+                        else -> AccentBlue
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = if (item.unread) SurfaceWhite else SurfaceWhite.copy(alpha = 0.85f),
+                        border = BorderStroke(
+                            width = if (item.unread) 1.3.dp else 1.dp,
+                            color = if (item.unread) AccentBlue.copy(alpha = 0.5f) else BorderSlate
+                        ),
+                        shadowElevation = if (item.unread) 3.dp else 1.dp,
+                        onClick = { onMarkRead(item.id) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
                             verticalAlignment = Alignment.Top
                         ) {
                             Surface(
-                                shape = CircleShape,
-                                color = if (item.unread) RedBg else BlueSoftBg,
-                                modifier = Modifier.size(36.dp)
+                                shape = RoundedCornerShape(12.dp),
+                                color = badgeBg,
+                                modifier = Modifier.size(40.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        Icons.Default.Notifications,
+                                        imageVector = when {
+                                            isAlert -> Icons.Default.Warning
+                                            isAnnouncement -> Icons.Default.Campaign
+                                            else -> Icons.Default.SupportAgent
+                                        },
                                         contentDescription = null,
-                                        tint = if (item.unread) RedText else AccentBlue,
-                                        modifier = Modifier.size(18.dp)
+                                        tint = badgeText,
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
                             }
                             Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(item.title, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                                    Text(
+                                        text = item.title,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                        color = TextPrimary,
+                                        modifier = Modifier.weight(1f)
+                                    )
                                     if (item.unread) {
                                         Box(
                                             modifier = Modifier
-                                                .size(8.dp)
+                                                .size(9.dp)
                                                 .clip(CircleShape)
                                                 .background(RedText)
                                         )
                                     }
                                 }
+                                Text(item.message, fontSize = 12.5.sp, color = TextSecondary)
                                 Spacer(Modifier.height(2.dp))
-                                Text(item.message, fontSize = 12.sp, color = TextSecondary)
-                                Spacer(Modifier.height(4.dp))
-                                Text("${item.type} · ${item.time}", fontSize = 11.sp, color = AccentBlue, fontWeight = FontWeight.SemiBold)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Surface(
+                                        color = badgeBg,
+                                        shape = RoundedCornerShape(8.dp)
+                                    ) {
+                                        Text(
+                                            text = item.type,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = badgeText,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                    Text(item.time, fontSize = 11.sp, color = TextSecondary)
+                                }
                             }
                         }
                     }
@@ -503,9 +554,10 @@ fun MoreScreen(
                 )
             }
             item {
+                var showLogoutConfirm by remember { mutableStateOf(false) }
                 Spacer(Modifier.height(4.dp))
                 OutlinedButton(
-                    onClick = onLogout,
+                    onClick = { showLogoutConfirm = true },
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = RedText),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
@@ -515,6 +567,50 @@ fun MoreScreen(
                     Icon(Icons.Default.Logout, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(if (isKh) "ចាកចេញ" else "Sign Out", fontWeight = FontWeight.Bold)
+                }
+
+                if (showLogoutConfirm) {
+                    AlertDialog(
+                        onDismissRequest = { showLogoutConfirm = false },
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Default.Logout,
+                                contentDescription = null,
+                                tint = RedText
+                            )
+                        },
+                        title = {
+                            Text(
+                                text = if (isKh) "បញ្ជាក់ការចាកចេញ" else "Confirm Sign Out",
+                                fontWeight = FontWeight.Bold
+                            )
+                        },
+                        text = {
+                            Text(
+                                text = if (isKh) {
+                                    "តើអ្នកពិតជាចង់ចាកចេញពីគណនីមែនទេ?"
+                                } else {
+                                    "Are you sure you want to sign out of your account?"
+                                }
+                            )
+                        },
+                        confirmButton = {
+                            Button(
+                                onClick = {
+                                    showLogoutConfirm = false
+                                    onLogout()
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = RedText)
+                            ) {
+                                Text(if (isKh) "ចាកចេញ" else "Sign Out", color = Color.White)
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showLogoutConfirm = false }) {
+                                Text(if (isKh) "បោះបង់" else "Cancel")
+                            }
+                        }
+                    )
                 }
             }
         }
