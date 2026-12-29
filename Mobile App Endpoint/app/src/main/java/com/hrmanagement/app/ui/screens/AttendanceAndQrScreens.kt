@@ -1282,6 +1282,27 @@ fun QrScannerScreen(
                                     fontWeight = FontWeight.SemiBold
                                 )
                             } ?: state.lastQrError?.let { err ->
+                                val localizedErr = if (isKh) {
+                                    when {
+                                        err.contains("already checked in", ignoreCase = true) ->
+                                            "អ្នកបានស្កេនចូលធ្វើការរួចហើយសម្រាប់ថ្ងៃនេះ។ ក្នុង ១ ថ្ងៃអាចស្កេនចូលបានតែ ១ ដងប៉ុណ្ណោះ។"
+                                        err.contains("already checked out", ignoreCase = true) ->
+                                            "អ្នកបានស្កេនចេញពីធ្វើការរួចហើយសម្រាប់ថ្ងៃនេះ។ ក្នុង ១ ថ្ងៃអាចស្កេនចេញបានតែ ១ ដងប៉ុណ្ណោះ។"
+                                        err.contains("outside allowed geofence", ignoreCase = true) ->
+                                            "អ្នកស្ថិតនៅក្រៅតំបន់ការិយាល័យដែលអនុញ្ញាត។ សូមចូលទៅជិតការិយាល័យរួចស្កេនម្តងទៀត។"
+                                        err.contains("mock location", ignoreCase = true) || err.contains("fake gps", ignoreCase = true) ->
+                                            "រកឃើញការប្រើប្រាស់ទីតាំងក្លែងក្លាយ (Fake GPS)។ សូមបិទវាមុនពេលស្កេន។"
+                                        err.contains("location is off", ignoreCase = true) ->
+                                            "ទីតាំង GPS ត្រូវបានបិទ ឬមិនអាចរកឃើញ។ សូមបើក GPS ជាមុនសិន។"
+                                        err.contains("invalid qr", ignoreCase = true) ->
+                                            "លេខកូដ QR មិនត្រឹមត្រូវទេ។"
+                                        err.contains("disabled", ignoreCase = true) ->
+                                            "លេខកូដ QR នេះត្រូវបានបិទដំណើរការ។"
+                                        else -> err
+                                    }
+                                } else {
+                                    err
+                                }
                                 Text(
                                     text = if (isKh) "ស្កេនមិនជោគជ័យ" else "Scan Failed",
                                     fontWeight = FontWeight.ExtraBold,
@@ -1289,7 +1310,7 @@ fun QrScannerScreen(
                                     color = RedText
                                 )
                                 Text(
-                                    err,
+                                    localizedErr,
                                     fontSize = 13.sp,
                                     color = RedText,
                                     textAlign = TextAlign.Center
