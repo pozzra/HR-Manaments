@@ -9,6 +9,8 @@ import android.media.ToneGenerator
 import android.os.Build
 import android.os.SystemClock
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import kotlin.coroutines.resume
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.Camera
@@ -1093,6 +1095,7 @@ fun QrScannerScreen(
         LaunchedEffect(scanLocked, state.isLoading, waitingForLocation, state.lastQrScanResult) {
             val rec = state.lastQrScanResult?.record
             if (scanLocked && !state.isLoading && !waitingForLocation && rec != null) {
+                val startMs = SystemClock.elapsedRealtime()
                 if (state.scanSoundEnabled) {
                     try {
                         val tg = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 90)
@@ -1134,26 +1137,59 @@ fun QrScannerScreen(
 
                     val spokenText = if (isKh) khSpoken else enSpoken
 
+                    // Wait briefly if TTS engine is still initializing
+                    var waitInitMs = 0L
+                    while (!ttsReady && waitInitMs < 1500L) {
+                        kotlinx.coroutines.delay(100L)
+                        waitInitMs += 100L
+                    }
+
                     if (ttsReady) {
                         try {
                             val targetLocale = if (isKh) Locale("km", "KH") else Locale.US
                             val res = tts.setLanguage(targetLocale)
-                            if (isKh && (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED)) {
+                            val textToSpeak = if (isKh && (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED)) {
                                 tts.setLanguage(Locale.US)
-                                tts.speak(
-                                    enSpoken,
-                                    TextToSpeech.QUEUE_FLUSH,
-                                    null,
-                                    "qr_scan_tts"
-                                )
+                                enSpoken
                             } else {
-                                tts.speak(spokenText, TextToSpeech.QUEUE_FLUSH, null, "qr_scan_tts")
+                                spokenText
                             }
+                            kotlinx.coroutines.withTimeoutOrNull(15_000L) {
+                                kotlinx.coroutines.suspendCancellableCoroutine<Unit> { cont ->
+                                    val utteranceId = "qr_scan_tts"
+                                    tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                                        override fun onStart(id: String?) {}
+                                        override fun onDone(id: String?) {
+                                            if (id == utteranceId && cont.isActive) cont.resume(Unit)
+                                        }
+                                        @Deprecated("Deprecated in Java")
+                                        override fun onError(id: String?) {
+                                            if (id == utteranceId && cont.isActive) cont.resume(Unit)
+                                        }
+                                        override fun onError(id: String?, errorCode: Int) {
+                                            if (id == utteranceId && cont.isActive) cont.resume(Unit)
+                                        }
+                                    })
+                                    val queued = tts.speak(textToSpeak, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+                                    if (queued != TextToSpeech.SUCCESS && cont.isActive) {
+                                        cont.resume(Unit)
+                                    }
+                                    cont.invokeOnCancellation {
+                                        tts.setOnUtteranceProgressListener(null)
+                                    }
+                                }
+                            }
+                            tts.setOnUtteranceProgressListener(null)
+                            kotlinx.coroutines.delay(450L)
                         } catch (_: Exception) {}
                     }
                 }
 
-                kotlinx.coroutines.delay(5000L)
+                val elapsedMs = SystemClock.elapsedRealtime() - startMs
+                val remainingMs = 5000L - elapsedMs
+                if (remainingMs > 0L) {
+                    kotlinx.coroutines.delay(remainingMs)
+                }
                 onBack()
             }
         }
