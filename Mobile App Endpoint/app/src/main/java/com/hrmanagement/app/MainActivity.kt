@@ -94,12 +94,14 @@ class MainActivity : ComponentActivity() {
                 }
                 val updateInfo = state.mobileAppUpdate
                 val hasNewVersion = updateInfo != null &&
+                    updateInfo.latestVersion.isNotBlank() &&
                     compareSemanticVersions(currentVersion, updateInfo.latestVersion) < 0
                 val belowMinVersion = updateInfo != null &&
+                    updateInfo.minVersion.isNotBlank() &&
                     compareSemanticVersions(currentVersion, updateInfo.minVersion) < 0
-                val mustForceUpdate = updateInfo != null && (
-                    belowMinVersion || (updateInfo.forceUpdate && hasNewVersion)
-                    )
+                val mustForceUpdate = updateInfo != null &&
+                    hasNewVersion &&
+                    (updateInfo.forceUpdate || belowMinVersion)
 
                 LaunchedEffect(pendingDeepLink) {
                     val dl = pendingDeepLink ?: return@LaunchedEffect
@@ -297,7 +299,7 @@ class MainActivity : ComponentActivity() {
 
                         val showUpdateDialog = showManualUpdateDialog || (
                             updateInfo != null &&
-                                (hasNewVersion || belowMinVersion) && (
+                                hasNewVersion && (
                                     mustForceUpdate || (
                                         !state.maintenanceMode &&
                                             state.dismissedUpdateVersion != updateInfo.latestVersion
@@ -684,6 +686,7 @@ private fun MaintenanceScreen(
 }
 
 private fun compareSemanticVersions(current: String, target: String): Int {
+    if (current.isBlank() || target.isBlank()) return 0
     val cParts = current.trim().removePrefix("v").split(".").map { it.toIntOrNull() ?: 0 }
     val tParts = target.trim().removePrefix("v").split(".").map { it.toIntOrNull() ?: 0 }
     val maxLen = maxOf(cParts.size, tParts.size)
