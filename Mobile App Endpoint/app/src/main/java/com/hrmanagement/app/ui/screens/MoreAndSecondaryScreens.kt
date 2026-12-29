@@ -510,6 +510,7 @@ fun MoreScreen(
     onOpenSessions: () -> Unit,
     onLanguageChange: (String) -> Unit,
     onThemeModeChange: (String) -> Unit,
+    onScanSoundEnabledChange: (Boolean) -> Unit = {},
     onLogout: () -> Unit
 ) {
     val isKh = state.language == "KH"
@@ -696,6 +697,63 @@ fun MoreScreen(
                                 }
                             }
                         }
+                    }
+                }
+            }
+
+            // QR Scan Voice & Sound Switcher
+            item {
+                HrCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (state.scanSoundEnabled) GreenBg else RedBg,
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = if (state.scanSoundEnabled) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
+                                        contentDescription = null,
+                                        tint = if (state.scanSoundEnabled) GreenText else RedText,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                            Column {
+                                Text(
+                                    text = if (isKh) "សំឡេងស្កេន QR" else "QR Scan Voice & Sound",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    color = TextPrimary
+                                )
+                                Text(
+                                    text = if (isKh) {
+                                        if (state.scanSoundEnabled) "បើកសំឡេងនិយាយពេលស្កេន" else "បិទសំឡេងពេលស្កេន"
+                                    } else {
+                                        if (state.scanSoundEnabled) "Voice confirmation enabled" else "Voice confirmation muted"
+                                    },
+                                    fontSize = 11.sp,
+                                    color = TextSecondary
+                                )
+                            }
+                        }
+                        Switch(
+                            checked = state.scanSoundEnabled,
+                            onCheckedChange = onScanSoundEnabledChange,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = NavyPrimary
+                            )
+                        )
                     }
                 }
             }

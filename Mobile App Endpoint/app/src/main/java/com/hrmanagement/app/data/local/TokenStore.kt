@@ -1,6 +1,7 @@
 package com.hrmanagement.app.data.local
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -22,6 +23,7 @@ class TokenStore(private val context: Context) {
         private val KEY_COMPANY_NAME = stringPreferencesKey("company_name")
         private val KEY_COMPANY_LOGO = stringPreferencesKey("company_logo")
         private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
+        private val KEY_SCAN_SOUND_ENABLED = booleanPreferencesKey("scan_sound_enabled")
         const val API_BASE_URL = "https://hr-manaments.vercel.app/"
     }
 
@@ -37,6 +39,9 @@ class TokenStore(private val context: Context) {
     }
     val themeModeFlow: Flow<String> = context.dataStore.data.map {
         it[KEY_THEME_MODE] ?: "system"
+    }
+    val scanSoundEnabledFlow: Flow<Boolean> = context.dataStore.data.map {
+        it[KEY_SCAN_SOUND_ENABLED] ?: true
     }
 
     suspend fun getToken(): String? = tokenFlow.first()
@@ -65,6 +70,12 @@ class TokenStore(private val context: Context) {
     suspend fun saveThemeMode(mode: String) {
         context.dataStore.edit { prefs ->
             prefs[KEY_THEME_MODE] = mode
+        }
+    }
+
+    suspend fun saveScanSoundEnabled(enabled: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_SCAN_SOUND_ENABLED] = enabled
         }
     }
 

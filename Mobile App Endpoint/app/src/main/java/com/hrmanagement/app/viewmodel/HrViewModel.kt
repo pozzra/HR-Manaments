@@ -23,6 +23,7 @@ data class HrUiState(
     val isLoading: Boolean = false,
     val language: String = "EN",
     val themeMode: String = "system",
+    val scanSoundEnabled: Boolean = true,
     val companyName: String = "HR Management",
     val companyLogo: String? = null,
     val deviceBanned: Boolean = false,
@@ -98,6 +99,11 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             tokenStore.themeModeFlow.collect { mode ->
                 _uiState.update { it.copy(themeMode = mode) }
+            }
+        }
+        viewModelScope.launch {
+            tokenStore.scanSoundEnabledFlow.collect { enabled ->
+                _uiState.update { it.copy(scanSoundEnabled = enabled) }
             }
         }
         viewModelScope.launch {
@@ -177,6 +183,12 @@ class HrViewModel(application: Application) : AndroidViewModel(application) {
     fun setThemeMode(mode: String) {
         viewModelScope.launch {
             tokenStore.saveThemeMode(mode)
+        }
+    }
+
+    fun setScanSoundEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            tokenStore.saveScanSoundEnabled(enabled)
         }
     }
 

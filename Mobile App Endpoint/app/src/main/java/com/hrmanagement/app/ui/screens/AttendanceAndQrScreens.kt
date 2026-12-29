@@ -1093,37 +1093,67 @@ fun QrScannerScreen(
         LaunchedEffect(scanLocked, state.isLoading, waitingForLocation, state.lastQrScanResult) {
             val rec = state.lastQrScanResult?.record
             if (scanLocked && !state.isLoading && !waitingForLocation && rec != null) {
-                try {
-                    val tg = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 90)
-                    tg.startTone(ToneGenerator.TONE_PROP_ACK, 180)
-                } catch (_: Exception) {}
-
-                val isCheckOut = rec.action.equals("Check-Out", ignoreCase = true)
-                val spokenText = if (isKh) {
-                    if (isCheckOut) "ស្កេនចេញពីធ្វើការបានជោគជ័យ" else "ស្កេនចូលធ្វើការបានជោគជ័យ"
-                } else {
-                    if (isCheckOut) "Check out successfully" else "Check in successfully"
-                }
-
-                if (ttsReady) {
+                if (state.scanSoundEnabled) {
                     try {
-                        val targetLocale = if (isKh) Locale("km", "KH") else Locale.US
-                        val res = tts.setLanguage(targetLocale)
-                        if (isKh && (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED)) {
-                            tts.setLanguage(Locale.US)
-                            tts.speak(
-                                if (isCheckOut) "Check out successfully" else "Check in successfully",
-                                TextToSpeech.QUEUE_FLUSH,
-                                null,
-                                "qr_scan_tts"
-                            )
-                        } else {
-                            tts.speak(spokenText, TextToSpeech.QUEUE_FLUSH, null, "qr_scan_tts")
-                        }
+                        val tg = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 90)
+                        tg.startTone(ToneGenerator.TONE_PROP_ACK, 180)
                     } catch (_: Exception) {}
+
+                    val isCheckOut = rec.action.equals("Check-Out", ignoreCase = true)
+                    val isLateStatus = rec.attendanceStatus.equals("Late", ignoreCase = true)
+                    val lateMin = Regex("Late by (\\d+)\\s*min", RegexOption.IGNORE_CASE)
+                        .find(rec.note)?.groupValues?.getOrNull(1)?.toIntOrNull()
+                    val earlyMin = Regex("Early Out by (\\d+)\\s*min", RegexOption.IGNORE_CASE)
+                        .find(rec.note)?.groupValues?.getOrNull(1)?.toIntOrNull()
+
+                    val enSpoken = when {
+                        isCheckOut && isLateStatus && earlyMin != null ->
+                            "Check out successfully. Early out by $earlyMin ${if (earlyMin == 1) "minute" else "minutes"}."
+                        isCheckOut ->
+                            "Check out successfully."
+                        isLateStatus && lateMin != null ->
+                            "Check in successfully. You are late $lateMin ${if (lateMin == 1) "minute" else "minutes"}."
+                        isLateStatus ->
+                            "Check in successfully. You are late."
+                        else ->
+                            "Check in successfully."
+                    }
+
+                    val khSpoken = when {
+                        isCheckOut && isLateStatus && earlyMin != null ->
+                            "ស្កេនចេញពីធ្វើការបានជោគជ័យ។ អ្នកចេញមុនម៉ោង $earlyMin នាទី។"
+                        isCheckOut ->
+                            "ស្កេនចេញពីធ្វើការបានជោគជ័យ។"
+                        isLateStatus && lateMin != null ->
+                            "ស្កេនចូលធ្វើការបានជោគជ័យ។ អ្នកមកយឺត $lateMin នាទី។"
+                        isLateStatus ->
+                            "ស្កេនចូលធ្វើការបានជោគជ័យ។ អ្នកមកយឺត។"
+                        else ->
+                            "ស្កេនចូលធ្វើការបានជោគជ័យ។"
+                    }
+
+                    val spokenText = if (isKh) khSpoken else enSpoken
+
+                    if (ttsReady) {
+                        try {
+                            val targetLocale = if (isKh) Locale("km", "KH") else Locale.US
+                            val res = tts.setLanguage(targetLocale)
+                            if (isKh && (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED)) {
+                                tts.setLanguage(Locale.US)
+                                tts.speak(
+                                    enSpoken,
+                                    TextToSpeech.QUEUE_FLUSH,
+                                    null,
+                                    "qr_scan_tts"
+                                )
+                            } else {
+                                tts.speak(spokenText, TextToSpeech.QUEUE_FLUSH, null, "qr_scan_tts")
+                            }
+                        } catch (_: Exception) {}
+                    }
                 }
 
-                kotlinx.coroutines.delay(1800L)
+                kotlinx.coroutines.delay(5000L)
                 onBack()
             }
         }

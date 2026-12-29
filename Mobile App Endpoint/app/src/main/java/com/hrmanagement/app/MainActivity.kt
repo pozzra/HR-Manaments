@@ -261,6 +261,7 @@ class MainActivity : ComponentActivity() {
                                                 onOpenSessions = { currentRoute = AppRoute.SESSIONS },
                                                 onLanguageChange = vm::setLanguage,
                                                 onThemeModeChange = vm::setThemeMode,
+                                                onScanSoundEnabledChange = vm::setScanSoundEnabled,
                                                 onLogout = vm::logout
                                             )
                                             AppRoute.WORK_TASKS -> WorkTasksScreen(
