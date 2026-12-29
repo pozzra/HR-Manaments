@@ -118,6 +118,26 @@ export async function POST(request: Request) {
             ? "Check-Out"
             : "Check-In");
 
+    if (
+      action === "Check-In" &&
+      todayLogs.some((l) => l.action === "Check-In")
+    ) {
+      return jsonError(
+        "You have already checked in today. Only 1 Check-In per day is allowed.",
+        409
+      );
+    }
+
+    if (
+      action === "Check-Out" &&
+      todayLogs.some((l) => l.action === "Check-Out")
+    ) {
+      return jsonError(
+        "You have already checked out today. Only 1 Check-Out per day is allowed.",
+        409
+      );
+    }
+
     const scanMinutes = toMinutes(deviceTime.slice(0, 5));
     const startMinutes = toMinutes(qr.workStartTime || "08:00");
     const endMinutes = toMinutes(qr.workEndTime || "17:00");

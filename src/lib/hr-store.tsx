@@ -204,6 +204,7 @@ type Action =
   | { type: "DELETE_QR"; id: string }
   | { type: "DELETE_QR_LOG"; id: string }
   | { type: "DELETE_ALL_QR_LOGS" }
+  | { type: "DELETE_USER_QR_LOGS"; userId: string; date?: string }
   | {
     type: "SCAN_QR";
     token: string;
@@ -980,6 +981,27 @@ function hrReducer(state: HRAdminState, action: Action): HRAdminState {
         "Cleared all QR scan logs",
         "attendance"
       );
+
+    case "DELETE_USER_QR_LOGS": {
+      const remainingLogs = (state.qrLogs || []).filter(
+        (l) =>
+          !(
+            l.userId === action.userId &&
+            (!action.date || l.deviceDate === action.date)
+          )
+      );
+      return withActivity(
+        {
+          ...state,
+          qrLogs: remainingLogs,
+          users: state.users.map((u) =>
+            u.id === action.userId ? { ...u, todayAttendance: "Absent" } : u
+          ),
+        },
+        `Deleted attendance scan logs for user ${action.userId}${action.date ? ` on ${action.date}` : ""}`,
+        "attendance"
+      );
+    }
 
     case "SCAN_QR": {
       const qr = state.qrCodes.find(

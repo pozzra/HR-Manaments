@@ -1164,19 +1164,38 @@ export function AttendanceSection({
                 {state.language === "KH" ? "ប្រវត្តិស្កេនទាំងអស់ (History)" : "All Scan History"}
               </button>
             </div>
-            <span className="text-[11px] text-slate-500">
-              {showAllHistory
-                ? state.language === "KH"
-                  ? `កំណត់ត្រាស្កេនសរុប ${(state.qrLogs || []).length}`
-                  : `${(state.qrLogs || []).length} total scan record(s)`
-                : matrixDate
-                ? state.language === "KH"
-                  ? `បង្ហាញវត្តមានថ្ងៃ ${matrixDate}`
-                  : `Showing attendance for ${matrixDate}`
-                : state.language === "KH"
-                ? "បង្ហាញទិន្នន័យចុងក្រោយ"
-                : "Showing latest status"}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] text-slate-500">
+                {showAllHistory
+                  ? state.language === "KH"
+                    ? `កំណត់ត្រាស្កេនសរុប ${(state.qrLogs || []).length}`
+                    : `${(state.qrLogs || []).length} total scan record(s)`
+                  : matrixDate
+                  ? state.language === "KH"
+                    ? `បង្ហាញវត្តមានថ្ងៃ ${matrixDate}`
+                    : `Showing attendance for ${matrixDate}`
+                  : state.language === "KH"
+                  ? "បង្ហាញទិន្នន័យចុងក្រោយ"
+                  : "Showing latest status"}
+              </span>
+              {showAllHistory && canEditCalendar && (state.qrLogs || []).length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    dispatch({ type: "DELETE_ALL_QR_LOGS" });
+                    onNotify(
+                      state.language === "KH"
+                        ? "បានលុបប្រវត្តិស្កេនទាំងអស់"
+                        : "Cleared all scan history"
+                    );
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-[#FEE8E6] text-[#C53030] hover:bg-[#fbd5d1] font-semibold text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  {state.language === "KH" ? "លុបទាំងអស់" : "Delete All"}
+                </button>
+              )}
+            </div>
           </div>
 
           {showAllHistory ? (
@@ -1191,6 +1210,9 @@ export function AttendanceSection({
                     <th className="py-3 px-4">{state.language === "KH" ? "ទីតាំង & ឧបករណ៍" : "Location & Device"}</th>
                     <th className="py-3 px-4">{t.common.status}</th>
                     <th className="py-3 px-4">{state.language === "KH" ? "កំណត់សម្គាល់" : "Note"}</th>
+                    {canEditCalendar && (
+                      <th className="py-3 px-4 text-right">{state.language === "KH" ? "លុប" : "Delete"}</th>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1198,7 +1220,7 @@ export function AttendanceSection({
                     visibleAttendanceUsers.some((u) => u.id === l.userId)
                   ).length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-8 text-center text-slate-400 text-xs">
+                      <td colSpan={canEditCalendar ? 8 : 7} className="py-8 text-center text-slate-400 text-xs">
                         {state.language === "KH" ? "មិនទាន់មានប្រវត្តិស្កេនទេ។" : "No scan history yet."}
                       </td>
                     </tr>
@@ -1260,6 +1282,25 @@ export function AttendanceSection({
                               </span>
                             </td>
                             <td className="py-3 px-4 text-slate-500">{log.note}</td>
+                            {canEditCalendar && (
+                              <td className="py-3 px-4 text-right">
+                                <button
+                                  type="button"
+                                  title={state.language === "KH" ? "លុបទិន្នន័យ" : "Delete log"}
+                                  onClick={() => {
+                                    dispatch({ type: "DELETE_QR_LOG", id: log.id });
+                                    onNotify(
+                                      state.language === "KH"
+                                        ? "បានលុបទិន្នន័យស្កេន"
+                                        : "Deleted scan record"
+                                    );
+                                  }}
+                                  className="p-1.5 rounded-lg bg-[#FEE8E6] text-[#C53030] hover:bg-[#fbd5d1] inline-flex items-center justify-center cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </td>
+                            )}
                           </tr>
                         );
                       })
@@ -1401,26 +1442,49 @@ export function AttendanceSection({
                       </td>
                       {canEditCalendar && (
                         <td className="py-3 px-4 text-right">
-                          <select
-                            value={u.todayAttendance}
-                            onChange={(e) => {
-                              dispatch({
-                                type: "SET_USER_ATTENDANCE",
-                                id: u.id,
-                                status: e.target.value as DayStatus,
-                              });
-                              onNotify(
-                                `${u.name} attendance set to ${e.target.value}`
-                              );
-                            }}
-                            className="bg-[#F5F7FB] border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 font-semibold"
-                          >
-                            <option value="Present">{t.common.present}</option>
-                            <option value="Late">{t.common.late}</option>
-                            <option value="Absent">{t.common.absent}</option>
-                            <option value="Leave">{t.common.leave}</option>
-                            <option value="Holiday">{t.common.holiday}</option>
-                          </select>
+                          <div className="inline-flex items-center justify-end gap-2">
+                            <select
+                              value={u.todayAttendance}
+                              onChange={(e) => {
+                                dispatch({
+                                  type: "SET_USER_ATTENDANCE",
+                                  id: u.id,
+                                  status: e.target.value as DayStatus,
+                                });
+                                onNotify(
+                                  `${u.name} attendance set to ${e.target.value}`
+                                );
+                              }}
+                              className="bg-[#F5F7FB] border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 font-semibold"
+                            >
+                              <option value="Present">{t.common.present}</option>
+                              <option value="Late">{t.common.late}</option>
+                              <option value="Absent">{t.common.absent}</option>
+                              <option value="Leave">{t.common.leave}</option>
+                              <option value="Holiday">{t.common.holiday}</option>
+                            </select>
+                            {userLogs.length > 0 && (
+                              <button
+                                type="button"
+                                title={state.language === "KH" ? "លុបទិន្នន័យវត្តមាន" : "Delete attendance logs"}
+                                onClick={() => {
+                                  dispatch({
+                                    type: "DELETE_USER_QR_LOGS",
+                                    userId: u.id,
+                                    date: matrixDate || undefined,
+                                  });
+                                  onNotify(
+                                    state.language === "KH"
+                                      ? `បានលុបវត្តមានរបស់ ${u.name}`
+                                      : `Cleared attendance for ${u.name}`
+                                  );
+                                }}
+                                className="p-1.5 rounded-lg bg-[#FEE8E6] text-[#C53030] hover:bg-[#fbd5d1] inline-flex items-center justify-center cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
                         </td>
                       )}
                     </tr>
@@ -1693,7 +1757,25 @@ export function AttendanceSection({
               No late requests yet.
             </p>
           ) : (
-            visibleLateRequests.map((lr) => (
+            <>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    dispatch({ type: "DELETE_ALL_LATE_REQUESTS" });
+                    onNotify(
+                      state.language === "KH"
+                        ? "បានលុបសំណើមកយឺតទាំងអស់"
+                        : "Cleared all late requests"
+                    );
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-[#FEE8E6] text-[#C53030] hover:bg-[#fbd5d1] font-semibold text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  {state.language === "KH" ? "លុបទាំងអស់" : "Delete All"}
+                </button>
+              </div>
+              {visibleLateRequests.map((lr) => (
             <div
               key={lr.id}
               className="flex flex-wrap items-center justify-between gap-3 bg-[#F5F7FB] border border-[#E2E8F0] rounded-xl px-4 py-3 text-xs"
@@ -1752,9 +1834,28 @@ export function AttendanceSection({
                 >
                   {t.common.reject}
                 </button>
+                <button
+                  type="button"
+                  title={state.language === "KH" ? "លុប" : "Delete"}
+                  onClick={() => {
+                    dispatch({
+                      type: "DELETE_LATE_REQUEST",
+                      id: lr.id,
+                    });
+                    onNotify(
+                      state.language === "KH"
+                        ? `បានលុបសំណើ ${lr.id}`
+                        : `Deleted late request ${lr.id}`
+                    );
+                  }}
+                  className="p-1.5 rounded-lg bg-[#FEE8E6] text-[#C53030] hover:bg-[#fbd5d1] inline-flex items-center justify-center cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
               </div>
             </div>
-          ))
+          ))}
+            </>
           )}
         </div>
       )}
