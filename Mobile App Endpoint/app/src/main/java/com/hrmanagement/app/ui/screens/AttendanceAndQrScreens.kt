@@ -4,8 +4,11 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import android.location.Location
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.os.Build
 import android.os.SystemClock
+import android.speech.tts.TextToSpeech
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.Camera
@@ -604,9 +607,25 @@ fun QrScannerScreen(
     val fused = remember(context) { LocationServices.getFusedLocationProviderClient(context) }
     var latestLocation by remember { mutableStateOf<Location?>(null) }
     val cameraExecutor = remember { Executors.newSingleThreadExecutor() }
+    var ttsReady by remember { mutableStateOf(false) }
+    val tts = remember(context) {
+        var instance: TextToSpeech? = null
+        instance = TextToSpeech(context.applicationContext) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                ttsReady = true
+            }
+        }
+        instance
+    }
 
-    DisposableEffect(cameraExecutor) {
-        onDispose { cameraExecutor.shutdown() }
+    DisposableEffect(cameraExecutor, tts) {
+        onDispose {
+            cameraExecutor.shutdown()
+            try {
+                tts.stop()
+                tts.shutdown()
+            } catch (_: Exception) {}
+        }
     }
 
     val locationCallback = remember(fused) {
@@ -1070,10 +1089,41 @@ fun QrScannerScreen(
             }
         }
 
-        // Auto-return to Home screen after a successful QR scan
+        // Speak Check-In / Check-Out confirmation in EN or KH and auto-return to Home
         LaunchedEffect(scanLocked, state.isLoading, waitingForLocation, state.lastQrScanResult) {
-            if (scanLocked && !state.isLoading && !waitingForLocation && state.lastQrScanResult?.record != null) {
-                kotlinx.coroutines.delay(1400L)
+            val rec = state.lastQrScanResult?.record
+            if (scanLocked && !state.isLoading && !waitingForLocation && rec != null) {
+                try {
+                    val tg = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 90)
+                    tg.startTone(ToneGenerator.TONE_PROP_ACK, 180)
+                } catch (_: Exception) {}
+
+                val isCheckOut = rec.action.equals("Check-Out", ignoreCase = true)
+                val spokenText = if (isKh) {
+                    if (isCheckOut) "ស្កេនចេញពីធ្វើការបានជោគជ័យ" else "ស្កេនចូលធ្វើការបានជោគជ័យ"
+                } else {
+                    if (isCheckOut) "Check out successfully" else "Check in successfully"
+                }
+
+                if (ttsReady) {
+                    try {
+                        val targetLocale = if (isKh) Locale("km", "KH") else Locale.US
+                        val res = tts.setLanguage(targetLocale)
+                        if (isKh && (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED)) {
+                            tts.setLanguage(Locale.US)
+                            tts.speak(
+                                if (isCheckOut) "Check out successfully" else "Check in successfully",
+                                TextToSpeech.QUEUE_FLUSH,
+                                null,
+                                "qr_scan_tts"
+                            )
+                        } else {
+                            tts.speak(spokenText, TextToSpeech.QUEUE_FLUSH, null, "qr_scan_tts")
+                        }
+                    } catch (_: Exception) {}
+                }
+
+                kotlinx.coroutines.delay(1800L)
                 onBack()
             }
         }
