@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
@@ -37,6 +38,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Login
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.*
@@ -73,10 +75,13 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import com.hrmanagement.app.ui.components.CompanyLogoImage
 import com.hrmanagement.app.ui.components.HrCard
+import com.hrmanagement.app.ui.components.KhmerDatePickerDialog
+import com.hrmanagement.app.ui.components.KhmerTimePickerDialog
 import com.hrmanagement.app.ui.components.NavyHeader
 import com.hrmanagement.app.ui.components.ProEmptyState
 import com.hrmanagement.app.ui.components.ProSectionTitle
 import com.hrmanagement.app.ui.components.StatusBadge
+import com.hrmanagement.app.ui.components.formatLocalizedDate
 import com.hrmanagement.app.ui.theme.*
 import com.hrmanagement.app.viewmodel.HrUiState
 import java.time.LocalDate
@@ -440,34 +445,137 @@ fun AttendanceScreen(
     }
 
     if (showLateDialog) {
-        var date by remember { mutableStateOf(LocalDate.now().toString()) }
-        var expectedTime by remember { mutableStateOf("08:30") }
+        var selectedDate by remember { mutableStateOf(LocalDate.now()) }
+        var selectedHour by remember { mutableIntStateOf(8) }
+        var selectedMinute by remember { mutableIntStateOf(30) }
         var reason by remember { mutableStateOf("") }
+        var showDatePicker by remember { mutableStateOf(false) }
+        var showTimePicker by remember { mutableStateOf(false) }
+        val formattedTime = "%02d:%02d".format(selectedHour, selectedMinute)
 
         AlertDialog(
             onDismissRequest = { showLateDialog = false },
-            title = { Text(if (isKh) "ដាក់សំណើមកយឺត" else "Submit Late Request", fontWeight = FontWeight.Bold) },
+            title = {
+                Text(
+                    text = if (isKh) "ដាក់សំណើមកយឺត" else "Submit Late Request",
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+            },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = date, onValueChange = { date = it }, label = { Text("Date (YYYY-MM-DD)") })
-                    OutlinedTextField(value = expectedTime, onValueChange = { expectedTime = it }, label = { Text("Expected Time (HH:mm)") })
-                    OutlinedTextField(value = reason, onValueChange = { reason = it }, label = { Text("Reason") })
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = BackgroundSoft,
+                        border = BorderStroke(1.dp, BorderSlate),
+                        onClick = { showDatePicker = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column {
+                                Text(
+                                    text = if (isKh) "ថ្ងៃទីមកយឺត" else "Late Date",
+                                    fontSize = 11.sp,
+                                    color = TextSecondary
+                                )
+                                Text(
+                                    text = formatLocalizedDate(selectedDate, isKh),
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextPrimary
+                                )
+                            }
+                            Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = AccentBlue)
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = BackgroundSoft,
+                        border = BorderStroke(1.dp, BorderSlate),
+                        onClick = { showTimePicker = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column {
+                                Text(
+                                    text = if (isKh) "ម៉ោងរំពឹងថាមកដល់" else "Expected Arrival Time",
+                                    fontSize = 11.sp,
+                                    color = TextSecondary
+                                )
+                                Text(
+                                    text = formattedTime,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextPrimary
+                                )
+                            }
+                            Icon(Icons.Default.Schedule, contentDescription = null, tint = AccentBlue)
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = reason,
+                        onValueChange = { reason = it },
+                        label = { Text(if (isKh) "មូលហេតុមកយឺត" else "Reason") },
+                        placeholder = { Text(if (isKh) "ឧ. ស្ទះចរាចរណ៍ ឬធុរៈផ្ទាល់ខ្លួន..." else "e.g. Heavy traffic...") },
+                        shape = RoundedCornerShape(14.dp),
+                        minLines = 2,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        onSubmitLateRequest(date, expectedTime, reason)
+                        onSubmitLateRequest(selectedDate.toString(), formattedTime, reason.trim())
                         showLateDialog = false
                     },
                     enabled = reason.isNotBlank(),
-                    colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary)
-                ) { Text("Submit") }
+                    colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary),
+                    shape = RoundedCornerShape(12.dp)
+                ) { Text(if (isKh) "ដាក់ស្នើ" else "Submit", fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { showLateDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showLateDialog = false }) {
+                    Text(if (isKh) "បោះបង់" else "Cancel")
+                }
             }
         )
+
+        if (showDatePicker) {
+            KhmerDatePickerDialog(
+                initialDate = selectedDate,
+                isKh = isKh,
+                onDismiss = { showDatePicker = false },
+                onConfirm = {
+                    selectedDate = it
+                    showDatePicker = false
+                }
+            )
+        }
+
+        if (showTimePicker) {
+            KhmerTimePickerDialog(
+                initialHour = selectedHour,
+                initialMinute = selectedMinute,
+                isKh = isKh,
+                onDismiss = { showTimePicker = false },
+                onConfirm = { h, m ->
+                    selectedHour = h
+                    selectedMinute = m
+                    showTimePicker = false
+                }
+            )
+        }
     }
 }
 

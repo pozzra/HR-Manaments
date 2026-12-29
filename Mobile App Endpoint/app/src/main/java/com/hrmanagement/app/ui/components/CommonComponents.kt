@@ -16,6 +16,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -23,6 +24,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -36,11 +41,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hrmanagement.app.ui.theme.*
 import kotlinx.coroutines.delay
+import java.time.LocalDate
+import java.time.YearMonth
 
 @Composable
 fun AnimatedEntrance(
@@ -406,4 +414,278 @@ private fun decodeSafeAvatarOrLogo(dataUri: String?, maxDim: Int): Bitmap? {
     } catch (_: Throwable) {
         null
     }
+}
+
+private val KHMER_MONTHS = listOf(
+    "មករា", "កុម្ភៈ", "មីនា", "មេសា", "ឧសភា", "មិថុនា",
+    "កក្កដា", "សីហា", "កញ្ញា", "តុលា", "វិច្ឆិកា", "ធ្នូ"
+)
+
+private val EN_MONTHS = listOf(
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"
+)
+
+fun formatLocalizedDate(date: LocalDate, isKh: Boolean): String {
+    return if (isKh) {
+        "${date.dayOfMonth} ${KHMER_MONTHS[date.monthValue - 1]} ${date.year}"
+    } else {
+        "${EN_MONTHS[date.monthValue - 1].take(3)} ${date.dayOfMonth}, ${date.year}"
+    }
+}
+
+@Composable
+fun KhmerDatePickerDialog(
+    initialDate: LocalDate,
+    isKh: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (LocalDate) -> Unit
+) {
+    var currentMonth by remember { mutableStateOf(YearMonth.from(initialDate)) }
+    var selectedDate by remember { mutableStateOf(initialDate) }
+    val weekHeaders = if (isKh) {
+        listOf("អា", "ច", "អ", "ព", "ព្រ", "សុ", "ស")
+    } else {
+        listOf("Su", "Mo", "Tu", "We", "Th", "Fr", "Sa")
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = if (isKh) "ជ្រើសរើសកាលបរិច្ឆេទ" else "Select Date",
+                    fontSize = 13.sp,
+                    color = TextSecondary
+                )
+                Text(
+                    text = formatLocalizedDate(selectedDate, isKh),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = NavyPrimary
+                )
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = { currentMonth = currentMonth.minusMonths(1) }) {
+                        Icon(Icons.Default.ChevronLeft, contentDescription = "Prev", tint = NavyPrimary)
+                    }
+                    Text(
+                        text = if (isKh) {
+                            "${KHMER_MONTHS[currentMonth.monthValue - 1]} ${currentMonth.year}"
+                        } else {
+                            "${EN_MONTHS[currentMonth.monthValue - 1]} ${currentMonth.year}"
+                        },
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = TextPrimary
+                    )
+                    IconButton(onClick = { currentMonth = currentMonth.plusMonths(1) }) {
+                        Icon(Icons.Default.ChevronRight, contentDescription = "Next", tint = NavyPrimary)
+                    }
+                }
+
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    weekHeaders.forEachIndexed { idx, w ->
+                        Text(
+                            text = w,
+                            modifier = Modifier.weight(1f),
+                            textAlign = TextAlign.Center,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (idx == 0) RedText else TextSecondary
+                        )
+                    }
+                }
+
+                val daysInMonth = currentMonth.lengthOfMonth()
+                val firstDow = currentMonth.atDay(1).dayOfWeek.value % 7
+                val rows = (firstDow + daysInMonth + 6) / 7
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    for (r in 0 until rows) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            for (c in 0 until 7) {
+                                val dayNum = r * 7 + c - firstDow + 1
+                                if (dayNum in 1..daysInMonth) {
+                                    val d = currentMonth.atDay(dayNum)
+                                    val isSelected = d == selectedDate
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = if (isSelected) NavyPrimary else Color.Transparent,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .aspectRatio(1f)
+                                            .clip(CircleShape)
+                                            .clickable { selectedDate = d }
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Text(
+                                                text = "$dayNum",
+                                                fontSize = 12.sp,
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                color = if (isSelected) Color.White else TextPrimary
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    Spacer(modifier = Modifier.weight(1f).aspectRatio(1f))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onConfirm(selectedDate) },
+                colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(if (isKh) "យល់ព្រម" else "OK", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(if (isKh) "បោះបង់" else "Cancel")
+            }
+        }
+    )
+}
+
+@Composable
+fun KhmerTimePickerDialog(
+    initialHour: Int,
+    initialMinute: Int,
+    isKh: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (Int, Int) -> Unit
+) {
+    var hour by remember { mutableIntStateOf(initialHour.coerceIn(0, 23)) }
+    var minute by remember { mutableIntStateOf(initialMinute.coerceIn(0, 59)) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = if (isKh) "ជ្រើសរើសម៉ោង" else "Select Time",
+                fontWeight = FontWeight.Bold,
+                color = NavyPrimary
+            )
+        },
+        text = {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Hour stepper
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = if (isKh) "ម៉ោង" else "Hour",
+                            fontSize = 11.sp,
+                            color = TextSecondary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        IconButton(onClick = { hour = (hour + 1) % 24 }) {
+                            Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Hour+", tint = NavyPrimary)
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = BlueSoftBg,
+                            border = BorderStroke(1.dp, AccentBlue.copy(alpha = 0.4f))
+                        ) {
+                            Text(
+                                text = "%02d".format(hour),
+                                fontSize = 26.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = NavyPrimary,
+                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
+                            )
+                        }
+                        IconButton(onClick = { hour = (hour + 23) % 24 }) {
+                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Hour-", tint = NavyPrimary)
+                        }
+                    }
+
+                    Text(":", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = NavyPrimary)
+
+                    // Minute stepper
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = if (isKh) "នាទី" else "Minute",
+                            fontSize = 11.sp,
+                            color = TextSecondary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        IconButton(onClick = { minute = (minute + 5) % 60 }) {
+                            Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Min+", tint = NavyPrimary)
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = BlueSoftBg,
+                            border = BorderStroke(1.dp, AccentBlue.copy(alpha = 0.4f))
+                        ) {
+                            Text(
+                                text = "%02d".format(minute),
+                                fontSize = 26.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = NavyPrimary,
+                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
+                            )
+                        }
+                        IconButton(onClick = { minute = (minute + 55) % 60 }) {
+                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Min-", tint = NavyPrimary)
+                        }
+                    }
+                }
+
+                // Quick time presets
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    listOf("08:15" to (8 to 15), "08:30" to (8 to 30), "09:00" to (9 to 0)).forEach { (label, pair) ->
+                        FilterChip(
+                            selected = hour == pair.first && minute == pair.second,
+                            onClick = {
+                                hour = pair.first
+                                minute = pair.second
+                            },
+                            label = { Text(label, fontSize = 11.sp) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onConfirm(hour, minute) },
+                colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(if (isKh) "យល់ព្រម" else "OK", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(if (isKh) "បោះបង់" else "Cancel")
+            }
+        }
+    )
 }

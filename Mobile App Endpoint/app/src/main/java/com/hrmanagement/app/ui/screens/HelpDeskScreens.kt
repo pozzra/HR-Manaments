@@ -257,35 +257,102 @@ fun HelpDeskScreen(
 
         AlertDialog(
             onDismissRequest = { showCreateDialog = false },
-            title = { Text("New Support Ticket", fontWeight = FontWeight.Bold) },
+            title = {
+                Text(
+                    text = if (isKh) "បង្កើតសំណើជំនួយ IT ថ្មី" else "New Support Ticket",
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+            },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") })
-                    OutlinedTextField(value = issueType, onValueChange = { issueType = it }, label = { Text("Issue Type") })
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("Low", "Medium", "High", "Urgent").forEach { p ->
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = title,
+                        onValueChange = { title = it },
+                        label = { Text(if (isKh) "ចំណងជើងបញ្ហា" else "Ticket Title") },
+                        placeholder = { Text(if (isKh) "ឧ. បញ្ហាអ៊ីនធឺណិត ឬកុំព្យូទ័រ..." else "e.g. Wi-Fi or laptop issue...") },
+                        shape = RoundedCornerShape(14.dp),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Text(
+                        text = if (isKh) "ប្រភេទបញ្ហា" else "Issue Category",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TextSecondary
+                    )
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf(
+                            "Computer / hardware",
+                            "Network / VPN",
+                            "Software / Email",
+                            "HR / Other"
+                        ).forEach { cat ->
                             FilterChip(
-                                selected = priority == p,
-                                onClick = { priority = p },
-                                label = { Text(p, fontSize = 10.sp) }
+                                selected = issueType == cat,
+                                onClick = { issueType = cat },
+                                label = { Text(cat, fontSize = 10.5.sp) }
                             )
                         }
                     }
-                    OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text("Description") })
+
+                    Text(
+                        text = if (isKh) "កម្រិតអាទិភាព" else "Priority",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TextSecondary
+                    )
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf("Low", "Medium", "High", "Urgent").forEach { p ->
+                            val pLabel = if (isKh) {
+                                when (p) {
+                                    "Low" -> "ទាប"
+                                    "Medium" -> "មធ្យម"
+                                    "High" -> "ខ្ពស់"
+                                    else -> "បន្ទាន់"
+                                }
+                            } else p
+                            FilterChip(
+                                selected = priority == p,
+                                onClick = { priority = p },
+                                label = { Text(pLabel, fontSize = 10.5.sp) }
+                            )
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = desc,
+                        onValueChange = { desc = it },
+                        label = { Text(if (isKh) "ព័ត៌មានលម្អិត" else "Description") },
+                        placeholder = { Text(if (isKh) "រៀបរាប់ពីបញ្ហាដែលកំពុងជួបប្រទះ..." else "Describe the issue...") },
+                        shape = RoundedCornerShape(14.dp),
+                        minLines = 2,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        onCreateTicket(title, "IT Support", issueType, priority, desc)
+                        onCreateTicket(title.trim(), "IT Support", issueType, priority, desc.trim())
                         showCreateDialog = false
                     },
                     enabled = title.isNotBlank(),
-                    colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary)
-                ) { Text("Create") }
+                    colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary),
+                    shape = RoundedCornerShape(12.dp)
+                ) { Text(if (isKh) "បង្កើតសំណើ" else "Create", fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { showCreateDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showCreateDialog = false }) {
+                    Text(if (isKh) "បោះបង់" else "Cancel")
+                }
             }
         )
     }

@@ -1,11 +1,15 @@
 package com.hrmanagement.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.EventNote
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -18,12 +22,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hrmanagement.app.ui.components.AnimatedProgressBar
 import com.hrmanagement.app.ui.components.HrCard
+import com.hrmanagement.app.ui.components.KhmerDatePickerDialog
 import com.hrmanagement.app.ui.components.NavyHeader
 import com.hrmanagement.app.ui.components.ProEmptyState
 import com.hrmanagement.app.ui.components.ProSectionTitle
 import com.hrmanagement.app.ui.components.StatusBadge
+import com.hrmanagement.app.ui.components.formatLocalizedDate
 import com.hrmanagement.app.ui.theme.*
 import com.hrmanagement.app.viewmodel.HrUiState
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import java.util.Locale
 
 @Composable
 fun LeaveScreen(
@@ -173,43 +183,182 @@ fun LeaveScreen(
 
     if (showCreateDialog) {
         var type by remember { mutableStateOf("Annual") }
-        var dateRange by remember { mutableStateOf("Dec 28 - Dec 29") }
-        var days by remember { mutableStateOf("1") }
+        var startDate by remember { mutableStateOf(LocalDate.now()) }
+        var endDate by remember { mutableStateOf(LocalDate.now()) }
         var reason by remember { mutableStateOf("") }
+        var showStartPicker by remember { mutableStateOf(false) }
+        var showEndPicker by remember { mutableStateOf(false) }
+
+        val calcDays = (ChronoUnit.DAYS.between(startDate, endDate).toInt() + 1).coerceAtLeast(1)
+        val rangeFmt = DateTimeFormatter.ofPattern("MMM dd", Locale.ENGLISH)
+        val formattedRange = if (startDate == endDate) {
+            startDate.format(rangeFmt)
+        } else {
+            "${startDate.format(rangeFmt)} - ${endDate.format(rangeFmt)}"
+        }
 
         AlertDialog(
             onDismissRequest = { showCreateDialog = false },
-            title = { Text(if (isKh) "ស្នើសុំឈប់សម្រាក" else "Request Leave", fontWeight = FontWeight.Bold) },
+            title = {
+                Text(
+                    text = if (isKh) "ស្នើសុំឈប់សម្រាក" else "Request Leave",
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+            },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         listOf("Annual", "Special", "Sick", "Unpaid").forEach { opt ->
+                            val label = if (isKh) {
+                                when (opt) {
+                                    "Annual" -> "ប្រចាំឆ្នាំ"
+                                    "Special" -> "ពិសេស"
+                                    "Sick" -> "ឈឺ"
+                                    else -> "គ្មានប្រាក់ឈ្នួល"
+                                }
+                            } else opt
                             FilterChip(
                                 selected = type == opt,
                                 onClick = { type = opt },
-                                label = { Text(opt, fontSize = 11.sp) }
+                                label = { Text(label, fontSize = 11.sp) }
                             )
                         }
                     }
-                    OutlinedTextField(value = dateRange, onValueChange = { dateRange = it }, label = { Text(if (isKh) "កាលបរិច្ឆេទ" else "Date Range") })
-                    OutlinedTextField(value = days, onValueChange = { days = it }, label = { Text(if (isKh) "ចំនួនថ្ងៃ" else "Days") })
-                    OutlinedTextField(value = reason, onValueChange = { reason = it }, label = { Text(if (isKh) "មូលហេតុ" else "Reason") })
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = BackgroundSoft,
+                            border = BorderStroke(1.dp, BorderSlate),
+                            onClick = { showStartPicker = true },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Text(
+                                    text = if (isKh) "ថ្ងៃចាប់ផ្តើម" else "Start Date",
+                                    fontSize = 10.5.sp,
+                                    color = TextSecondary
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = formatLocalizedDate(startDate, isKh),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextPrimary
+                                )
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = BackgroundSoft,
+                            border = BorderStroke(1.dp, BorderSlate),
+                            onClick = { showEndPicker = true },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Text(
+                                    text = if (isKh) "ថ្ងៃបញ្ចប់" else "End Date",
+                                    fontSize = 10.5.sp,
+                                    color = TextSecondary
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = formatLocalizedDate(endDate, isKh),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextPrimary
+                                )
+                            }
+                        }
+                    }
+
+                    Surface(
+                        color = BlueSoftBg,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = AccentBlue, modifier = Modifier.size(16.dp))
+                                Text(
+                                    text = if (isKh) "ចំនួនថ្ងៃឈប់សម្រាកសរុប" else "Total Leave Days",
+                                    fontSize = 12.sp,
+                                    color = AccentBlue,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            Text(
+                                text = if (isKh) "$calcDays ថ្ងៃ" else "$calcDays day(s)",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = NavyPrimary
+                            )
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = reason,
+                        onValueChange = { reason = it },
+                        label = { Text(if (isKh) "មូលហេតុឈប់សម្រាក" else "Reason") },
+                        placeholder = { Text(if (isKh) "សូមបញ្ជាក់មូលហេតុ..." else "Enter reason...") },
+                        shape = RoundedCornerShape(14.dp),
+                        minLines = 2,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        onSubmitLeave(type, dateRange, days.toIntOrNull() ?: 1, reason)
+                        onSubmitLeave(type, formattedRange, calcDays, reason.trim())
                         showCreateDialog = false
                     },
-                    enabled = reason.isNotBlank() && dateRange.isNotBlank(),
-                    colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary)
-                ) { Text(if (isKh) "ដាក់ស្នើ" else "Submit") }
+                    enabled = reason.isNotBlank(),
+                    colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary),
+                    shape = RoundedCornerShape(12.dp)
+                ) { Text(if (isKh) "ដាក់ស្នើ" else "Submit", fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
                 TextButton(onClick = { showCreateDialog = false }) { Text(if (isKh) "បោះបង់" else "Cancel") }
             }
         )
+
+        if (showStartPicker) {
+            KhmerDatePickerDialog(
+                initialDate = startDate,
+                isKh = isKh,
+                onDismiss = { showStartPicker = false },
+                onConfirm = { picked ->
+                    startDate = picked
+                    if (endDate.isBefore(picked)) endDate = picked
+                    showStartPicker = false
+                }
+            )
+        }
+
+        if (showEndPicker) {
+            KhmerDatePickerDialog(
+                initialDate = endDate,
+                isKh = isKh,
+                onDismiss = { showEndPicker = false },
+                onConfirm = { picked ->
+                    endDate = if (picked.isBefore(startDate)) startDate else picked
+                    showEndPicker = false
+                }
+            )
+        }
     }
 }
 
